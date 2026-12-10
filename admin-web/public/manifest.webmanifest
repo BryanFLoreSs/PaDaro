@@ -1,0 +1,17 @@
+{
+  "name": "PaDaro Administration",
+  "short_name": "PaDaro Admin",
+  "description": "Secure PaDaro administration dashboard for phones and desktop.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f4",
+  "theme_color": "#193e31",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

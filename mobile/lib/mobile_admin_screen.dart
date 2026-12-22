@@ -173,14 +173,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
     final rate = num.tryParse('${row['rental_rate'] ?? ''}');
     final unit = (row['rate_unit'] as String?) ?? 'day';
     final formattedRate = rate == null ? '' : '${_peso(rate)}/$unit';
-    return switch (row['offer_type']) {
-      'rent' => formattedRate.isEmpty ? 'Rent' : '$formattedRate · Rent',
-      'both' =>
-        formattedRate.isEmpty
-            ? 'Borrow or rent'
-            : '$formattedRate · Borrow or rent',
-      _ => 'Free to borrow',
-    };
+    return formattedRate.isEmpty ? 'Rent' : '$formattedRate · Rent';
   }
 
   static bool _isTransactionOverdue(Map<String, dynamic> row, {DateTime? now}) {
@@ -216,7 +209,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
     'paid' => 'Paid (PayMongo)',
     'pending' => 'Payment pending',
     'failed' => 'Payment failed',
-    'waived' => 'Free borrow',
+    'waived' => 'Waived',
     _ => 'Unpaid',
   };
 
@@ -671,7 +664,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                 child: Text(
                   rent != null
                       ? 'Deposit ${_peso(deposit ?? 100)} · Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)} · $payLabel'
-                      : 'Deposit ${_peso(deposit ?? 100)} (Free borrow) · $payLabel',
+                      : 'Deposit ${_peso(deposit ?? 100)} · $payLabel',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -1720,7 +1713,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${rent != null ? 'Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)}' : 'Free borrow'} · $payLabel',
+                          '${rent != null ? 'Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)}' : 'Rental'} · $payLabel',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurface,
                             fontWeight: FontWeight.w600,

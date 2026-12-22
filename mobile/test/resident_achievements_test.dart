@@ -41,7 +41,7 @@ void main() {
       expect(lvl1.level, 1);
       expect(lvl1.discountPercent, 0);
       expect(lvl1.trustPoints, 5);
-      expect(lvl1.canPublishPaidRentals, isFalse);
+      expect(lvl1.canPublishPaidRentals, isTrue);
 
       final rebalancedFallback = NeighborProgress.compute(
         isVerified: true,

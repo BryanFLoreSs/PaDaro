@@ -18,7 +18,7 @@ INSERT INTO public.user_accounts (auth_user_id, full_name, email, account_role, 
 -- 1. Owner creates a listing -> moderator receives listing_review notification.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000002', true);
-SELECT public.create_borrow_listing('Pressure Washer', 'High-pressure washer for driveway');
+SELECT public.create_equipment_listing('Pressure Washer', 'High-pressure washer for driveway', 'rent', 150);
 
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000001', true);
 DO $$
@@ -64,7 +64,7 @@ SELECT public.request_equipment_listing(
     current_setting('padaro.test_notif_listing')::bigint,
     ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date + 2),
     ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date + 3),
-    'borrow'
+    'rent'
 );
 
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000004', true);
@@ -73,7 +73,7 @@ SELECT set_config('padaro.test_notif_b2_request', public.request_equipment_listi
     current_setting('padaro.test_notif_listing')::bigint,
     ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date + 2),
     ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date + 4),
-    'borrow'
+    'rent'
 )::text, true);
 
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000002', true);

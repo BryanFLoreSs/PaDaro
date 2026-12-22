@@ -48,7 +48,6 @@ class _ResidentPreviewState extends State<ResidentPreview> {
   final _incoming = <int, List<_Booking>>{};
   (int, int)? _reviewingRequest;
   String _query = '';
-  bool? _rentFilter;
   String? _categoryFilter;
   final _listings = <ResidentListing>[];
   final _search = TextEditingController();
@@ -345,9 +344,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
           (_categoryFilter == null || tool.category == _categoryFilter) &&
           (dates == null ||
               (_conflict(tool, dates) == null &&
-                  !_reservedFor(tool)
-                      .any((range) => _overlaps(range, dates)))) &&
-          (_rentFilter == null || (_rentFilter! ? tool.rents : tool.canBorrow));
+                  !_reservedFor(tool).any((range) => _overlaps(range, dates))));
     }).toList();
     final columns = twoColumns ? 2 : 1;
     return [
@@ -380,8 +377,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
           }),
           onFilterTap: () => _chooseDates(forExplore: true),
           filterTooltip: 'Filter by dates',
-          hasActiveFilter:
-              dates != null || _rentFilter != null || _categoryFilter != null,
+          hasActiveFilter: dates != null || _categoryFilter != null,
         ),
       ),
       const SizedBox(height: PadaroSpace.sm),
@@ -402,17 +398,6 @@ class _ResidentPreviewState extends State<ResidentPreview> {
             const SizedBox(height: PadaroSpace.sm),
             PadaroFilterBar(
               children: [
-                for (final (label, value, icon) in [
-                  ('All', null, Icons.apps_rounded),
-                  ('Borrow', false, Icons.volunteer_activism_outlined),
-                  ('Rent', true, Icons.sell_outlined),
-                ])
-                  PadaroFilterChip(
-                    label: label,
-                    icon: icon,
-                    selected: _rentFilter == value,
-                    onTap: () => setState(() => _rentFilter = value),
-                  ),
                 PopupMenuButton<String>(
                   tooltip: 'Filter by category',
                   initialValue: _categoryFilter ?? '',
@@ -477,7 +462,6 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                       onPressed: () => setState(() {
                         _search.clear();
                         _query = '';
-                        _rentFilter = null;
                         _categoryFilter = null;
                         _availabilityFilter = null;
                       }),
@@ -680,9 +664,8 @@ class _ResidentPreviewState extends State<ResidentPreview> {
         category: listing.category,
         image: listing.photoAsset,
         owner: 'Ana Santos',
-        rate: listing.dailyRate ?? 0,
+        rate: listing.dailyRate ?? 100,
         owned: true,
-        canBorrowWithRental: listing.offer == ListingOffer.both,
         blockedDates: listing.blockedDates,
       );
 

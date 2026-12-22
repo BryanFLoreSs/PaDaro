@@ -49,7 +49,7 @@ const LABELS = {
   paid: 'Paid (PayMongo)',
   unpaid: 'Unpaid',
   failed: 'Payment failed',
-  waived: 'Free borrow',
+  waived: 'Waived',
   healthy: 'Healthy',
   degraded: 'Attention',
 };

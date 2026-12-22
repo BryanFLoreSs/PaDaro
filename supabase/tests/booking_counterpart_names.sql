@@ -12,7 +12,7 @@ INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUE
 SELECT set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000001', true);
 SELECT public.activate_confirmed_resident();
 UPDATE public.user_accounts SET verification_status = 'verified';
-SELECT public.create_equipment_listing('Counterpart drill', 'Test equipment', 'borrow', NULL);
+SELECT public.create_equipment_listing('Counterpart drill', 'Test equipment', 'rent', 100);
 
 SELECT set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000002', true);
 SELECT public.activate_confirmed_resident();
@@ -41,8 +41,8 @@ BEGIN
     -- Borrower requests the approved listing.
     PERFORM set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000002', true);
     SELECT listing_id INTO STRICT item
-    FROM public.search_equipment_listings('Counterpart drill', today, today, 'borrow');
-    booking := public.request_equipment_listing(item, today, today, 'borrow');
+    FROM public.search_equipment_listings('Counterpart drill', today, today, 'rent');
+    booking := public.request_equipment_listing(item, today, today, 'rent');
 
     -- 1. Borrower sees owner's full name.
     SELECT counterpart_name INTO STRICT found_name

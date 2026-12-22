@@ -18,7 +18,7 @@ in its own repository.
 
 - Verified accounts: users can browse right away, and renting or listing
   unlocks after a moderator approves a government ID.
-- Listings with photos, categories, a daily rate or free lending, blocked dates,
+- Listings with photos, categories, a daily rental rate, blocked dates,
   and a map pickup pin.
 - Requests that owners approve or decline. The database refuses overlapping
   approvals.

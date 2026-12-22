@@ -60,13 +60,7 @@ export function offerLabel(listing) {
     listing.rental_rate == null
       ? ''
       : `${peso.format(listing.rental_rate)}/${listing.rate_unit || 'day'}`;
-  return (
-    {
-      borrow: 'Borrow',
-      rent: `Rent · ${rate}`,
-      both: `Borrow or rent · ${rate}`,
-    }[listing.offer_type] || listing.offer_type
-  );
+  return rate ? `Rent · ${rate}` : 'Rent';
 }
 
 export function filterAccounts(rows, filter) {
@@ -354,7 +348,7 @@ export function buildTransactionsCsv(rows, now = new Date()) {
     const cells = [
       row.transaction_id ?? '',
       listing.item_name || 'Equipment',
-      request.request_type === 'rent' ? 'Rental' : 'Borrowing',
+      'Rental',
       request.requester?.full_name || 'Borrower',
       listing.owner?.full_name || 'Owner',
       row.agreed_rental_fee == null ? '0.00' : Number(row.agreed_rental_fee).toFixed(2),

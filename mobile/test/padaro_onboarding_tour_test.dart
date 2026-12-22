@@ -90,7 +90,7 @@ void main() {
       // Advance to Step 2
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Filter free borrows & rentals'), findsOneWidget);
+      expect(find.text('Filter rentals & dates'), findsOneWidget);
       expect(find.text('Step 2 of 4'), findsOneWidget);
 
       // Go back to Step 1
@@ -104,7 +104,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Borrow or lend anytime'), findsOneWidget);
+      expect(find.text('Rent or list anytime'), findsOneWidget);
       expect(find.text('Step 3 of 4'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
@@ -338,11 +338,11 @@ void main() {
         // Step through all 4 steps on narrow dark mode + 1.35x text scale
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();
-        expect(find.text('Filter free borrows & rentals'), findsOneWidget);
+        expect(find.text('Filter rentals & dates'), findsOneWidget);
 
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();
-        expect(find.text('Borrow or lend anytime'), findsOneWidget);
+        expect(find.text('Rent or list anytime'), findsOneWidget);
 
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();

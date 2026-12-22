@@ -12,7 +12,7 @@ INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUE
 SELECT set_config('request.jwt.claim.sub', '80000000-0000-4000-8000-000000000001', true);
 SELECT public.activate_confirmed_resident();
 UPDATE public.user_accounts SET verification_status = 'verified';
-SELECT public.create_equipment_listing('Visibility saw', 'Circular saw', 'borrow', NULL);
+SELECT public.create_equipment_listing('Visibility saw', 'Circular saw', 'rent', 100);
 
 SELECT set_config('request.jwt.claim.sub', '80000000-0000-4000-8000-000000000002', true);
 SELECT public.activate_confirmed_resident();
@@ -47,7 +47,7 @@ BEGIN
     -- Borrower finds active listing.
     PERFORM set_config('request.jwt.claim.sub', borrower_sub, true);
     SELECT listing_id INTO STRICT item
-    FROM public.search_equipment_listings('Visibility saw', today, today, 'borrow');
+    FROM public.search_equipment_listings('Visibility saw', today, today, 'rent');
 
     -- Non-owner cannot toggle listing visibility.
     BEGIN
@@ -69,12 +69,12 @@ BEGIN
 
     PERFORM set_config('request.jwt.claim.sub', borrower_sub, true);
     IF EXISTS (
-        SELECT 1 FROM public.search_equipment_listings('Visibility saw', today, today, 'borrow')
+        SELECT 1 FROM public.search_equipment_listings('Visibility saw', today, today, 'rent')
     ) THEN
         RAISE EXCEPTION 'Hidden listing remained searchable';
     END IF;
     BEGIN
-        PERFORM public.request_equipment_listing(item, today, today, 'borrow');
+        PERFORM public.request_equipment_listing(item, today, today, 'rent');
         RAISE EXCEPTION USING ERRCODE = 'XX000', MESSAGE = 'Borrower requested a hidden listing';
     EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL;
     END;
@@ -85,13 +85,13 @@ BEGIN
 
     PERFORM set_config('request.jwt.claim.sub', borrower_sub, true);
     IF NOT EXISTS (
-        SELECT 1 FROM public.search_equipment_listings('Visibility saw', today, today, 'borrow')
+        SELECT 1 FROM public.search_equipment_listings('Visibility saw', today, today, 'rent')
     ) THEN
         RAISE EXCEPTION 'Reactivated listing did not reappear in search';
     END IF;
 
     -- Borrower creates a pending request.
-    cancelled_booking := public.request_equipment_listing(item, today, today, 'borrow');
+    cancelled_booking := public.request_equipment_listing(item, today, today, 'rent');
 
     -- Neither owner nor unrelated resident can cancel borrower's request.
     PERFORM set_config('request.jwt.claim.sub', owner_sub, true);
@@ -141,7 +141,7 @@ BEGIN
 
     -- Borrower submits a new request on the same dates, owner approves it, then cancel fails.
     PERFORM set_config('request.jwt.claim.sub', borrower_sub, true);
-    approved_booking := public.request_equipment_listing(item, today, today, 'borrow');
+    approved_booking := public.request_equipment_listing(item, today, today, 'rent');
 
     PERFORM set_config('request.jwt.claim.sub', owner_sub, true);
     PERFORM public.advance_equipment_request(approved_booking, 'approve');

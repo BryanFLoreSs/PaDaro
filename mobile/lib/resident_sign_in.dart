@@ -68,7 +68,7 @@ class ResidentSignIn extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text('Borrow or rent equipment', style: text.displaySmall),
+                  Text('Rent equipment', style: text.displaySmall),
                   const SizedBox(height: 12),
                   Text(
                     'Try finding tools and requesting dates with a sample account.',

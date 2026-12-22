@@ -161,8 +161,7 @@ export function BusinessOverview({ client, refreshKey, onError }) {
               </div>
               <HorizontalBarChart
                 items={[
-                  { id: 'rent', label: 'Paid Rental Requests', value: market.rent_requests || 0, display: `${market.rent_requests || 0}` },
-                  { id: 'borrow', label: 'Free Borrow Requests', value: market.borrow_requests || 0, display: `${market.borrow_requests || 0}` },
+                  { id: 'rent', label: 'Rental Requests', value: market.rent_requests || 0, display: `${market.rent_requests || 0}` },
                   { id: 'approved', label: 'Approved', value: market.requests_approved || 0, display: `${market.requests_approved || 0}` },
                   { id: 'declined', label: 'Declined / Cancelled', value: Number(market.requests_declined || 0) + Number(market.requests_cancelled || 0), display: `${Number(market.requests_declined || 0) + Number(market.requests_cancelled || 0)}` },
                 ]}

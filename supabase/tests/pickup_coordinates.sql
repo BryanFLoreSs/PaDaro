@@ -33,8 +33,8 @@ BEGIN
     pinned_id := public.create_equipment_listing(
         'Coord Ladder',
         '6ft aluminum ladder',
-        'borrow',
-        NULL,
+        'rent',
+        100,
         NULL,
         'Barangay 10 Covered Court',
         100.00,
@@ -54,8 +54,8 @@ BEGIN
     unpinned_id := public.create_equipment_listing(
         'Coord Wrench',
         'Adjustable wrench',
-        'borrow',
-        NULL
+        'rent',
+        100
     );
 
     SELECT pickup_lat, pickup_lng INTO STRICT found_lat, found_lng
@@ -76,8 +76,8 @@ BEGIN
         PERFORM public.create_equipment_listing(
             'Half Coord',
             'Should fail',
-            'borrow',
-            NULL,
+            'rent',
+            100,
             NULL,
             NULL,
             100.00,
@@ -94,8 +94,8 @@ BEGIN
         PERFORM public.create_equipment_listing(
             'Bad Lat',
             'Should fail',
-            'borrow',
-            NULL,
+            'rent',
+            100,
             NULL,
             NULL,
             100.00,
@@ -112,8 +112,8 @@ BEGIN
         PERFORM public.create_equipment_listing(
             'Bad Lng',
             'Should fail',
-            'borrow',
-            NULL,
+            'rent',
+            100,
             NULL,
             NULL,
             100.00,
@@ -159,13 +159,13 @@ DECLARE
 BEGIN
     SELECT listing_id, pickup_lat, pickup_lng
     INTO STRICT found_listing, found_lat, found_lng
-    FROM public.search_equipment_listings('Coord Ladder', today, today, 'borrow');
+    FROM public.search_equipment_listings('Coord Ladder', today, today, 'rent');
 
     IF found_lat <> 10.6765 OR found_lng <> 122.9509 THEN
         RAISE EXCEPTION 'search_equipment_listings returned wrong coords: (%, %)', found_lat, found_lng;
     END IF;
 
-    req_id := public.request_equipment_listing(found_listing, today, today, 'borrow');
+    req_id := public.request_equipment_listing(found_listing, today, today, 'rent');
 
     SELECT pickup_lat, pickup_lng INTO STRICT found_lat, found_lng
     FROM public.list_direct_booking_items(req_id)

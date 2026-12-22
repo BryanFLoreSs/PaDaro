@@ -218,7 +218,7 @@ const privacyPolicy = LegalDocument(
 const termsAndConditions = LegalDocument(
   slug: 'terms',
   title: 'Terms and Conditions',
-  summary: 'The rules for lending, borrowing, renting, and deposits.',
+  summary: 'The rules for listing, renting, and deposits.',
   sections: [
     LegalSection('Agreement', [
       'These Terms and Conditions are an agreement between you and PaDaro, '
@@ -238,7 +238,7 @@ const termsAndConditions = LegalDocument(
           'private and for everything done through your account.',
     ]),
     LegalSection('What PaDaro does', [
-      'PaDaro helps people find, request, and track the rental and lending '
+      'PaDaro helps people find, request, and track the rental '
           'of each other\'s equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, '
           'or insure the items listed. Each booking is an agreement between '
           'the owner and the borrower. PaDaro provides the app '
@@ -253,8 +253,6 @@ const termsAndConditions = LegalDocument(
       '- Keep your available dates, rates, and pickup place up to date.',
       '- New listings may be reviewed by a moderator before other users can '
           'see them. Moderators can hide listings that break these terms.',
-      '- Paid rental listings are available once your account reaches the '
-          'level shown in the app.',
     ]),
     LegalSection('Items you cannot list', [
       '- Weapons, firearms, ammunition, or explosives.',
@@ -264,7 +262,7 @@ const termsAndConditions = LegalDocument(
       '- Anything that is unsafe to use or that the law does not allow to be '
           'lent or rented.',
     ]),
-    LegalSection('Requesting and borrowing', [
+    LegalSection('Requesting and renting', [
       '- A request is not a booking until the owner approves it.',
       '- Use the item only for its normal purpose and with reasonable care.',
       '- Do not lend, rent, or give the item to anyone else.',
@@ -380,7 +378,7 @@ const accountDeletion = LegalDocument(
           'no longer sign in. Booking, payment, and wallet records are kept as '
           'long as needed to settle disputes and meet record-keeping duties, '
           'as described in the Privacy Policy.',
-      'Finish open bookings and return borrowed items before you ask.',
+      'Finish open bookings and return rented items before you ask.',
     ]),
   ],
 );

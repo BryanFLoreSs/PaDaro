@@ -215,7 +215,7 @@ void main() {
                     Padding(
                       padding: const EdgeInsets.all(PadaroSpace.lg),
                       child: PadaroAvailabilityBanner(
-                        headline: 'Free local borrowing',
+                        headline: 'Daily equipment rentals',
                         detail: 'Dec 6–8 · 3 days',
                         ctaLabel: 'Change dates',
                         onTapCta: () {},

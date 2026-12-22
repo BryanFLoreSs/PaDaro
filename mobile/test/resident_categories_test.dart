@@ -178,6 +178,10 @@ void main() {
       find.widgetWithText(TextFormField, 'Description'),
       'Cordless hammer drill with charger',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
+      '150',
+    );
     await tester.ensureVisible(find.text('Create listing'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create listing'));
@@ -276,10 +280,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Power tools · Free to borrow · ₱100 deposit'),
-      findsOneWidget,
-    );
+    expect(find.text('Power tools · Rent · ₱100 deposit'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Edit'));
     await tester.pumpAndSettle();
@@ -297,10 +298,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(savedPatch?['category_id'], 1);
-    expect(
-      find.text('Ladders · Free to borrow · ₱100 deposit'),
-      findsOneWidget,
-    );
+    expect(find.text('Ladders · Rent · ₱100 deposit'), findsOneWidget);
   });
 }
 

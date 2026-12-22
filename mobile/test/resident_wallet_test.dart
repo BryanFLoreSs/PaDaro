@@ -81,7 +81,7 @@ void main() {
 
       expect(
         find.textContaining('Earn 100 more EXP to reach Level 2'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(tester.takeException(), isNull);
     },

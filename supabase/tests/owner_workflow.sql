@@ -10,7 +10,7 @@ INSERT INTO public.resident_wallets (user_id, xp)
 SELECT user_id, 150 FROM public.user_accounts
 WHERE auth_user_id = current_setting('request.jwt.claim.sub')::uuid
 ON CONFLICT (user_id) DO UPDATE SET xp = GREATEST(public.resident_wallets.xp, 150);
-SELECT public.create_equipment_listing('Workflow drill','Test equipment','both',125.50);
+SELECT public.create_equipment_listing('Workflow drill','Test equipment','rent',125.50);
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
 SELECT public.activate_confirmed_resident();
 UPDATE public.user_accounts SET verification_status = 'verified';

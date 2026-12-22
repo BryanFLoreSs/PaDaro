@@ -11,7 +11,7 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
 SELECT set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000001', true);
 SELECT public.activate_confirmed_resident();
 UPDATE public.user_accounts SET verification_status = 'verified';
-SELECT public.create_equipment_listing('Review status drill', 'Test equipment', 'borrow', NULL);
+SELECT public.create_equipment_listing('Review status drill', 'Test equipment', 'rent', 100);
 
 SELECT set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000002', true);
 SELECT public.activate_confirmed_resident();

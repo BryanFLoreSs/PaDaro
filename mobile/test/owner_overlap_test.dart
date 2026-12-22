@@ -31,6 +31,10 @@ void main() {
       find.widgetWithText(TextFormField, 'Description'),
       'Steel garden rake',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Daily rental rate'),
+      '150',
+    );
     final save = find.text('Save listing');
     await tester.scrollUntilVisible(
       save,

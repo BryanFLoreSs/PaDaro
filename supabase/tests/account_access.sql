@@ -11,8 +11,8 @@ VALUES
     ('Active', 'active@example.invalid', '453831b0-1580-4efe-bd04-c8c43171c930', 'active'),
     ('Inactive', 'inactive@example.invalid', '0b2f4b15-5ed6-42a9-9b7c-685a3d7e0c99', 'inactive');
 
-INSERT INTO public.equipment_listings (owner_id, item_name, description, offer_type)
-SELECT user_id, full_name || ' drill', 'Fixture', 'borrow'
+INSERT INTO public.equipment_listings (owner_id, item_name, description, offer_type, rental_rate, rate_unit)
+SELECT user_id, full_name || ' drill', 'Fixture', 'rent', 100.00, 'day'
 FROM public.user_accounts WHERE email IN ('active@example.invalid', 'inactive@example.invalid');
 
 -- An owner and requester share one booking. An inactive participant and an
@@ -30,19 +30,19 @@ WITH request AS (
         listing_id, requester_id, request_type, requested_start_date,
         requested_end_date, request_status, decided_at
     )
-    SELECT listing_id, user_id, 'borrow', DATE '2030-01-05',
+    SELECT listing_id, user_id, 'rent', DATE '2030-01-05',
         DATE '2030-01-05', 'approved', CURRENT_TIMESTAMP
     FROM public.equipment_listings CROSS JOIN public.user_accounts
     WHERE item_name = 'Active drill' AND email = 'borrower@example.invalid'
     RETURNING request_id
 )
-INSERT INTO public.equipment_transactions (request_id, request_type, return_due_at)
-SELECT request_id, 'borrow', TIMESTAMPTZ '2030-01-05 17:00+08' FROM request;
+INSERT INTO public.equipment_transactions (request_id, request_type, return_due_at, agreed_rental_fee)
+SELECT request_id, 'rent', TIMESTAMPTZ '2030-01-05 17:00+08', 100.00 FROM request;
 
 INSERT INTO public.equipment_requests (
     listing_id, requester_id, request_type, requested_start_date, requested_end_date
 )
-SELECT listing_id, user_id, 'borrow', DATE '2030-01-07', DATE '2030-01-07'
+SELECT listing_id, user_id, 'rent', DATE '2030-01-07', DATE '2030-01-07'
 FROM public.equipment_listings CROSS JOIN public.user_accounts
 WHERE item_name = 'Active drill' AND email = 'borrower@example.invalid';
 
@@ -66,7 +66,7 @@ SELECT owner_id, 150 FROM public.equipment_listings WHERE item_name = 'Active dr
 ON CONFLICT (user_id) DO UPDATE SET xp = GREATEST(public.resident_wallets.xp, 150);
 
 UPDATE public.equipment_listings
-SET offer_type = 'both', rental_rate = 100, rate_unit = 'day'
+SET offer_type = 'rent', rental_rate = 100, rate_unit = 'day'
 WHERE item_name = 'Active drill';
 
 INSERT INTO public.equipment_availability (listing_id, blocked_start_date, blocked_end_date)

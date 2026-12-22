@@ -306,10 +306,10 @@ test('filterListings filters by pending, approved, rejected, and all', () => {
   assert.deepEqual(filterListings(listings, 'all').map(r => r.listing_id), [1, 2, 3]);
 });
 
-test('offerLabel formats borrow, rent, and both offers', () => {
-  assert.equal(offerLabel({ offer_type: 'borrow', rental_rate: null }), 'Borrow');
+test('offerLabel formats rental offers', () => {
+  assert.equal(offerLabel({ offer_type: 'rent', rental_rate: null }), 'Rent');
   assert.equal(offerLabel({ offer_type: 'rent', rental_rate: 150, rate_unit: 'day' }), 'Rent · ₱150.00/day');
-  assert.equal(offerLabel({ offer_type: 'both', rental_rate: 75 }), 'Borrow or rent · ₱75.00/day');
+  assert.equal(offerLabel({ offer_type: 'rent', rental_rate: 75 }), 'Rent · ₱75.00/day');
 });
 
 test('buildListingsCsv exports listing catalog with review notes and formula protection', () => {
@@ -319,7 +319,7 @@ test('buildListingsCsv exports listing catalog with review notes and formula pro
       listing_id: 21,
       category_id: 3,
       item_name: '=Drill, Pro',
-      offer_type: 'both',
+      offer_type: 'rent',
       rental_rate: 200,
       rate_unit: 'day',
       listing_status: 'active',
@@ -329,7 +329,7 @@ test('buildListingsCsv exports listing catalog with review notes and formula pro
   ], categories);
 
   assert.match(csv, /^Listing ID,Equipment,Owner,Category,Offer,Listing Status,Review Status,Review Notes/);
-  assert.match(csv, /21,"'=Drill, Pro",Marco Santos,Power Tools,Borrow or rent · ₱200\.00\/day,Active,rejected,Missing serial photo/);
+  assert.match(csv, /21,"'=Drill, Pro",Marco Santos,Power Tools,Rent · ₱200\.00\/day,Active,rejected,Missing serial photo/);
 });
 
 test('normalizeAdminPrefs validates persisted section and filters including approved/rejected', () => {

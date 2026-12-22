@@ -18,8 +18,8 @@ BEGIN
     VALUES ('Sample Admin', 'admin@example.invalid', 'administrator')
     RETURNING user_id INTO admin_id;
 
-    INSERT INTO equipment_listings (owner_id, item_name, description, offer_type)
-    VALUES (owner_id, 'Drill', 'Sample listing', 'borrow') RETURNING listing_id INTO tool_id;
+    INSERT INTO equipment_listings (owner_id, item_name, description, offer_type, rental_rate, rate_unit)
+    VALUES (owner_id, 'Drill', 'Sample listing', 'rent', 100.00, 'day') RETURNING listing_id INTO tool_id;
 
     INSERT INTO listing_reviews (listing_id, administrator_id, review_outcome)
     VALUES (tool_id, admin_id, 'approved');
@@ -29,21 +29,21 @@ BEGIN
 
     INSERT INTO equipment_requests
         (listing_id, requester_id, request_type, requested_start_date, requested_end_date)
-    VALUES (tool_id, borrower_id, 'borrow', DATE '2030-01-05', DATE '2030-01-06')
+    VALUES (tool_id, borrower_id, 'rent', DATE '2030-01-05', DATE '2030-01-06')
     RETURNING request_id INTO approved_request_id;
 
     UPDATE equipment_requests SET request_status = 'approved', decided_at = CURRENT_TIMESTAMP
     WHERE request_id = approved_request_id;
 
-    INSERT INTO equipment_transactions (request_id, request_type, return_due_at)
-    VALUES (approved_request_id, 'borrow', TIMESTAMPTZ '2030-01-06 17:00+08');
+    INSERT INTO equipment_transactions (request_id, request_type, return_due_at, agreed_rental_fee)
+    VALUES (approved_request_id, 'rent', TIMESTAMPTZ '2030-01-06 17:00+08', 200.00);
 
     BEGIN
         INSERT INTO equipment_requests (
             listing_id, requester_id, request_type, requested_start_date,
             requested_end_date, request_status, decided_at
         ) VALUES (
-            tool_id, borrower_id, 'borrow', DATE '2030-01-06',
+            tool_id, borrower_id, 'rent', DATE '2030-01-06',
             DATE '2030-01-07', 'approved', CURRENT_TIMESTAMP
         );
         RAISE EXCEPTION 'Expected a shared boundary day to conflict';
@@ -56,7 +56,7 @@ BEGIN
             listing_id, requester_id, request_type, requested_start_date,
             requested_end_date, request_status, decided_at
         ) VALUES (
-            tool_id, borrower_id, 'borrow', DATE '2030-01-11',
+            tool_id, borrower_id, 'rent', DATE '2030-01-11',
             DATE '2030-01-11', 'approved', CURRENT_TIMESTAMP
         );
         RAISE EXCEPTION 'Expected approval on an owner block to fail';
@@ -65,8 +65,8 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO equipment_transactions (request_id, request_type, return_due_at)
-        VALUES (approved_request_id, 'borrow', TIMESTAMPTZ '2030-01-06 17:00+08');
+        INSERT INTO equipment_transactions (request_id, request_type, return_due_at, agreed_rental_fee)
+        VALUES (approved_request_id, 'rent', TIMESTAMPTZ '2030-01-06 17:00+08', 200.00);
         RAISE EXCEPTION 'Expected a duplicate transaction to fail';
     EXCEPTION WHEN unique_violation THEN
         NULL;

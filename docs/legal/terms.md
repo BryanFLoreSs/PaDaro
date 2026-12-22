@@ -17,7 +17,7 @@ These Terms and Conditions are an agreement between you and PaDaro, the equipmen
 
 ## What PaDaro does
 
-PaDaro helps people find, request, and track the rental and lending of each other's equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the borrower. PaDaro provides the app and help mediate disputes, but are not a party to that agreement.
+PaDaro helps people find, request, and track the rental of each other's equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the borrower. PaDaro provides the app and help mediate disputes, but are not a party to that agreement.
 
 ## Listing your equipment
 
@@ -26,7 +26,6 @@ PaDaro helps people find, request, and track the rental and lending of each othe
 - Make sure the item is safe to use and in working order when you hand it over.
 - Keep your available dates, rates, and pickup place up to date.
 - New listings may be reviewed by a moderator before other users can see them. Moderators can hide listings that break these terms.
-- Paid rental listings are available once your account reaches the level shown in the app.
 
 ## Items you cannot list
 
@@ -36,7 +35,7 @@ PaDaro helps people find, request, and track the rental and lending of each othe
 - Living animals.
 - Anything that is unsafe to use or that the law does not allow to be lent or rented.
 
-## Requesting and borrowing
+## Requesting and renting
 
 - A request is not a booking until the owner approves it.
 - Use the item only for its normal purpose and with reasonable care.

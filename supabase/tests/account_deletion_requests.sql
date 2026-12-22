@@ -41,8 +41,8 @@ BEGIN
     RETURNING user_id INTO v_other_id;
 
     -- Owner has history, so approval must deactivate instead of delete.
-    INSERT INTO public.equipment_listings (owner_id, item_name, description, offer_type, deposit_amount)
-    VALUES (v_owner_id, 'Deletion Test Ladder', 'Seeded', 'borrow', 100.00);
+    INSERT INTO public.equipment_listings (owner_id, item_name, description, offer_type, rental_rate, rate_unit, deposit_amount)
+    VALUES (v_owner_id, 'Deletion Test Ladder', 'Seeded', 'rent', 100.00, 'day', 100.00);
 
     -- 1. Resident requests deletion; a second tap returns the same request.
     PERFORM set_config('request.jwt.claim.sub', v_new_auth::text, true);

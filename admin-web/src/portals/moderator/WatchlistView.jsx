@@ -87,7 +87,7 @@ export function WatchlistView({ rows, busy }) {
                         <span className="muted">#{row.transaction_id}</span>
                       </div>
                       <div className="muted">
-                        {row.request_type === 'rent' ? 'Rental' : 'Borrow'} · {dateRange(row.requested_start_date, row.requested_end_date)}
+                        Rental · {dateRange(row.requested_start_date, row.requested_end_date)}
                       </div>
                     </td>
                     <td>

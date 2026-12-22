@@ -66,14 +66,14 @@ $$;
 -- Shared fixture: the owner creates listings and the moderator approves them.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000002', true);
-SELECT public.create_borrow_listing('Expiry Ladder', 'Ladder for expiry tests');
-SELECT public.create_borrow_listing('Offer Drill', 'Drill for offer tests');
-SELECT public.create_borrow_listing('Edge Saw', 'Saw for edge-case offer tests');
-SELECT public.create_borrow_listing('Blocked Mixer', 'Mixer for blocked accept tests');
-SELECT public.create_borrow_listing('Lonely Pump', 'Pump with no next booking');
-SELECT public.create_borrow_listing('Decline Kit', 'Kit for decline tests');
-SELECT public.create_borrow_listing('Timeout Kit', 'Kit for timeout tests');
-SELECT public.create_borrow_listing('Void Kit', 'Kit for void tests');
+SELECT public.create_equipment_listing('Expiry Ladder', 'Ladder for expiry tests', 'rent', 100);
+SELECT public.create_equipment_listing('Offer Drill', 'Drill for offer tests', 'rent', 100);
+SELECT public.create_equipment_listing('Edge Saw', 'Saw for edge-case offer tests', 'rent', 100);
+SELECT public.create_equipment_listing('Blocked Mixer', 'Mixer for blocked accept tests', 'rent', 100);
+SELECT public.create_equipment_listing('Lonely Pump', 'Pump with no next booking', 'rent', 100);
+SELECT public.create_equipment_listing('Decline Kit', 'Kit for decline tests', 'rent', 100);
+SELECT public.create_equipment_listing('Timeout Kit', 'Kit for timeout tests', 'rent', 100);
+SELECT public.create_equipment_listing('Void Kit', 'Kit for void tests', 'rent', 100);
 RESET ROLE;
 
 INSERT INTO public.listing_reviews (listing_id, administrator_id, review_outcome)
@@ -100,13 +100,13 @@ BEGIN
     SELECT user_id INTO STRICT b1 FROM public.user_accounts WHERE email = 'exp-b1@example.invalid';
 
     INSERT INTO public.equipment_requests (listing_id, requester_id, request_type, requested_start_date, requested_end_date, submitted_at)
-    VALUES (ladder, b1, 'borrow', today - 2, today + 1, now() - interval '3 days')
+    VALUES (ladder, b1, 'rent', today - 2, today + 1, now() - interval '3 days')
     RETURNING request_id INTO past_req;
     INSERT INTO public.equipment_requests (listing_id, requester_id, request_type, requested_start_date, requested_end_date)
-    VALUES (ladder, b1, 'borrow', today, today + 1)
+    VALUES (ladder, b1, 'rent', today, today + 1)
     RETURNING request_id INTO today_req;
     INSERT INTO public.equipment_requests (listing_id, requester_id, request_type, requested_start_date, requested_end_date)
-    VALUES (ladder, b1, 'borrow', today + 4, today + 5)
+    VALUES (ladder, b1, 'rent', today + 4, today + 5)
     RETURNING request_id INTO future_req;
 
     expired_count := public.expire_stale_requests();
@@ -195,17 +195,17 @@ BEGIN
     SELECT user_id INTO STRICT v_user FROM public.user_accounts WHERE email = p_email;
     IF p_state = 'pending' THEN
         INSERT INTO public.equipment_requests (listing_id, requester_id, request_type, requested_start_date, requested_end_date)
-        VALUES (v_listing, v_user, 'borrow', today + p_start_offset, today + p_end_offset)
+        VALUES (v_listing, v_user, 'rent', today + p_start_offset, today + p_end_offset)
         RETURNING request_id INTO v_req;
         RETURN v_req;
     END IF;
     INSERT INTO public.equipment_requests (listing_id, requester_id, request_type, requested_start_date, requested_end_date,
         request_status, submitted_at, decided_at)
-    VALUES (v_listing, v_user, 'borrow', today + p_start_offset, today + p_end_offset,
+    VALUES (v_listing, v_user, 'rent', today + p_start_offset, today + p_end_offset,
         'approved', now() - interval '10 days', now() - interval '9 days')
     RETURNING request_id INTO v_req;
-    INSERT INTO public.equipment_transactions (request_id, request_type, return_due_at, transaction_status, released_at)
-    VALUES (v_req, 'borrow', ((today + p_end_offset) + time '23:59') AT TIME ZONE 'Asia/Manila',
+    INSERT INTO public.equipment_transactions (request_id, request_type, return_due_at, agreed_rental_fee, transaction_status, released_at)
+    VALUES (v_req, 'rent', ((today + p_end_offset) + time '23:59') AT TIME ZONE 'Asia/Manila', 100.00,
         CASE WHEN p_state = 'released' THEN 'released' ELSE 'awaiting_release' END,
         CASE WHEN p_state = 'released' THEN now() - interval '8 days' END);
     RETURN v_req;
@@ -275,7 +275,7 @@ BEGIN
     BEGIN
         PERFORM public.request_equipment_listing(current_setting('padaro.t3_drill')::bigint,
             (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date,
-            (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date, 'borrow');
+            (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date, 'rent');
         RAISE EXCEPTION '3f: held date was requestable';
     EXCEPTION WHEN OTHERS THEN
         IF SQLERRM <> 'This item is unavailable on those dates' THEN
@@ -569,7 +569,7 @@ SELECT set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000005
 SELECT public.request_equipment_listing(
     current_setting('padaro.t4_dec_listing')::bigint,
     (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date,
-    (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date, 'borrow');
+    (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date, 'rent');
 RESET ROLE;
 
 -- ---------------------------------------------------------------------------

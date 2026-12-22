@@ -11,7 +11,6 @@ import 'resident_app_bar.dart';
 import 'padaro_floating_nav_bar.dart';
 import 'resident_theme.dart';
 import 'resident_ui.dart';
-import 'resident_wallet.dart';
 import 'padaro_skeleton.dart';
 
 Future<PostgrestList> loadActiveEquipmentCategories(
@@ -95,30 +94,13 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
   bool _describingPhoto = false;
   String? _describeError;
   bool _saving = false;
-  String _offer = 'borrow';
-  ResidentWalletSummary? _wallet;
   String? _photoError;
   String? _error;
-
-  bool get _paidRentalsLocked =>
-      _wallet != null && !_wallet!.canPublishPaidRentals;
 
   @override
   void initState() {
     super.initState();
     _loadCategories();
-    _loadWallet();
-  }
-
-  Future<void> _loadWallet() async {
-    final wallet = await fetchResidentWalletSummary(widget.client);
-    if (!mounted || wallet == null) return;
-    setState(() {
-      _wallet = wallet;
-      if (!wallet.canPublishPaidRentals) {
-        _offer = 'borrow';
-      }
-    });
   }
 
   Future<void> _loadCategories() async {
@@ -290,10 +272,8 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
         params: {
           'equipment_name': _name.text.trim(),
           'equipment_description': _description.text.trim(),
-          'offer': _offer,
-          'daily_rate': _offer == 'borrow'
-              ? null
-              : num.parse(_rate.text.trim()),
+          'offer': 'rent',
+          'daily_rate': num.parse(_rate.text.trim()),
           if (_categoryId != null) 'target_category_id': _categoryId,
           if (_pickupLocation.text.trim().isNotEmpty)
             'target_pickup_location': _pickupLocation.text.trim(),
@@ -322,14 +302,12 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
       if (mounted) Navigator.pop(context, true);
     } on PostgrestException catch (error) {
       if (mounted) {
-        final isLevelGate =
-            error.message.contains('Level 2') || error.message.contains('EXP');
         setState(() {
           _saving = false;
           _error = error.code == '42501'
-              ? (isLevelGate
-                    ? error.message
-                    : 'Verify your ID before creating a listing.')
+              ? 'Verify your ID before creating a listing.'
+              : error.code == '22023' && error.message.isNotEmpty
+              ? error.message
               : 'Could not create the listing. Try again.';
         });
       }
@@ -713,97 +691,27 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                         },
                       ),
                       const SizedBox(height: PadaroSpace.md),
-                      DropdownButtonFormField<String>(
-                        initialValue: _paidRentalsLocked ? 'borrow' : _offer,
-                        isExpanded: true,
+                      TextFormField(
+                        controller: _rate,
                         decoration: const InputDecoration(
-                          labelText: 'Offer type',
+                          labelText: 'Daily rental rate (₱)',
+                          prefixText: '₱ ',
+                          suffixText: '/ day',
                         ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: 'borrow',
-                            child: Text('Borrowing'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'rent',
-                            enabled: !_paidRentalsLocked,
-                            child: Text(
-                              _paidRentalsLocked
-                                  ? 'Rental (Unlocks at Level 2)'
-                                  : 'Rental',
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: 'both',
-                            enabled: !_paidRentalsLocked,
-                            child: Text(
-                              _paidRentalsLocked
-                                  ? 'Borrowing and rental (Unlocks at Level 2)'
-                                  : 'Borrowing and rental',
-                            ),
-                          ),
-                        ],
-                        onChanged: !detailsEnabled || _paidRentalsLocked
-                            ? null
-                            : (value) => setState(() => _offer = value!),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        enabled: detailsEnabled,
+                        validator: (value) {
+                          final rate = num.tryParse((value ?? '').trim());
+                          return rate == null ||
+                                  !rate.isFinite ||
+                                  rate <= 0 ||
+                                  rate > 9999999999.99
+                              ? 'Enter a positive daily rate.'
+                              : null;
+                        },
                       ),
-                      if (_paidRentalsLocked) ...[
-                        const SizedBox(height: PadaroSpace.sm),
-                        Container(
-                          padding: const EdgeInsets.all(PadaroSpace.md),
-                          decoration: BoxDecoration(
-                            color: status.background[PadaroTone.attention],
-                            borderRadius: BorderRadius.circular(
-                              PadaroRadius.md,
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 18,
-                                color: status.foreground[PadaroTone.attention],
-                              ),
-                              const SizedBox(width: PadaroSpace.sm),
-                              Expanded(
-                                child: Text(
-                                  'Reach Level 2 (150 EXP) to publish paid rentals — ${(150 - _wallet!.xp).clamp(0, 150)} more EXP to go. Free borrow listings are still covered by PaDaro\'s deposit, deadline, and Barangay 10 mediation policy.',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color:
-                                        status.foreground[PadaroTone.attention],
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (_offer != 'borrow') ...[
-                        const SizedBox(height: PadaroSpace.md),
-                        TextFormField(
-                          controller: _rate,
-                          decoration: const InputDecoration(
-                            labelText: 'Daily rental rate (₱)',
-                            prefixText: '₱ ',
-                            suffixText: '/ day',
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          enabled: detailsEnabled,
-                          validator: (value) {
-                            final rate = num.tryParse((value ?? '').trim());
-                            return rate == null ||
-                                    !rate.isFinite ||
-                                    rate <= 0 ||
-                                    rate > 9999999999.99
-                                ? 'Enter a positive daily rate.'
-                                : null;
-                          },
-                        ),
-                      ],
                       const SizedBox(height: PadaroSpace.md),
                       TextFormField(
                         controller: _itemValue,
@@ -953,7 +861,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
   late Future<PostgrestList> _results;
   PostgrestList _categories = const [];
   int? _categoryId;
-  String _mode = 'borrow';
+  final String _mode = 'rent';
 
   @override
   void initState() {
@@ -1389,9 +1297,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: PadaroAvailabilityBanner(
-                    headline: _mode == 'borrow'
-                        ? 'Free local borrowing'
-                        : 'Daily equipment rentals',
+                    headline: 'Daily equipment rentals',
                     detail:
                         '${_bannerDateLabel()} · $_days ${_days == 1 ? 'day' : 'days'}',
                     ctaLabel: 'Change dates',
@@ -1410,22 +1316,6 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                   child: PadaroFilterBar(
                     key: widget.filterBarKey,
                     children: [
-                      for (final (mode, label, icon) in const [
-                        ('borrow', 'Free', Icons.volunteer_activism_outlined),
-                        ('rent', 'Rent', Icons.sell_outlined),
-                      ])
-                        PadaroFilterChip(
-                          label: label,
-                          icon: icon,
-                          selected: _mode == mode,
-                          onTap: () {
-                            if (_mode == mode) return;
-                            setState(() {
-                              _mode = mode;
-                              _results = _search();
-                            });
-                          },
-                        ),
                       PadaroFilterChip(
                         label: 'Today',
                         icon: Icons.today_outlined,
@@ -1593,7 +1483,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                               : 'Nothing available',
                           message: _hasActiveFilters
                               ? 'No available equipment matches your current search or category filter.'
-                              : 'No equipment available for these dates. Try other dates or switch between Borrow and Rent.',
+                              : 'No equipment available for these dates. Try other dates or adjust your filters.',
                           actionLabel: _hasActiveFilters
                               ? 'Clear filters'
                               : null,
@@ -1801,10 +1691,7 @@ class _ProductCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final status = PadaroStatusColors.of(context);
     final name = item['item_name'] as String;
-    final free = item['rental_rate'] == null;
-    final badgeFg = free
-        ? status.foreground[PadaroTone.success]!
-        : status.foreground[PadaroTone.info]!;
+    final badgeFg = status.foreground[PadaroTone.info]!;
     return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -1845,7 +1732,7 @@ class _ProductCard extends StatelessWidget {
                             border: Border.all(color: colors.outlineVariant),
                           ),
                           child: Text(
-                            free ? 'Free' : 'Rent',
+                            'Rent',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: badgeFg,
                               fontWeight: FontWeight.w700,
@@ -1911,7 +1798,7 @@ class _ProductCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           TextSpan(
-                            text: free ? 'Free borrow' : _price(item),
+                            text: _price(item),
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: colors.primary,
                               fontWeight: FontWeight.w800,
@@ -1920,13 +1807,12 @@ class _ProductCard extends StatelessWidget {
                               ],
                             ),
                             children: [
-                              if (!free)
-                                TextSpan(
-                                  text: ' / day',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
+                              TextSpan(
+                                text: ' / day',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
                                 ),
+                              ),
                             ],
                           ),
                         ),
@@ -2053,7 +1939,7 @@ class _ProductPageState extends State<_ProductPage> {
     }
   }
 
-  bool get _rent => widget.mode == 'rent';
+  bool get _rent => true;
   String get _name => widget.listing['item_name'] as String;
 
   int get _activeDays => _customDatesChosen
@@ -2924,7 +2810,7 @@ class _ReviewSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   row('Item', name),
-                  row('Type', rent ? 'Rental' : 'Free borrow'),
+                  row('Type', 'Rental'),
                   row(
                     'Dates',
                     '$dateLabel ($days ${days == 1 ? 'day' : 'days'})',

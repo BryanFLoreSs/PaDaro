@@ -554,6 +554,10 @@ void main() {
         find.widgetWithText(TextFormField, 'Description'),
         'Works well for driveways.',
       );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
+        '150',
+      );
       await tester.drag(find.byType(ListView), const Offset(0, -400));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView), const Offset(0, -400));
@@ -571,7 +575,7 @@ void main() {
   );
 
   testWidgets(
-    'CreateBorrowListing locks paid rentals for Level 1 accounts and unlocks at Level 2',
+    'CreateBorrowListing allows Level 1 accounts to publish paid rentals without lock banner',
     (tester) async {
       final level1Client = (await tester.runAsync(
         () async => SupabaseClient(
@@ -593,7 +597,7 @@ void main() {
                   'discount_percent': 0,
                   'floor_xp': 0,
                   'next_level_xp': 150,
-                  'can_publish_paid_rentals': false,
+                  'can_publish_paid_rentals': true,
                 },
               ]);
             }
@@ -612,54 +616,11 @@ void main() {
 
       expect(
         find.textContaining('Reach Level 2 (150 EXP) to publish paid rentals'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('100 more EXP'), findsOneWidget);
-
-      final level2Client = (await tester.runAsync(
-        () async => SupabaseClient(
-          'https://padaro.example.invalid',
-          'sb_publishable_test',
-          httpClient: MockClient((request) async {
-            if (request.url.path == '/rest/v1/equipment_categories') {
-              return _jsonResponse(request, []);
-            }
-            if (request.url.path == '/rest/v1/rpc/get_my_wallet_summary') {
-              return _jsonResponse(request, [
-                {
-                  'user_id': 1,
-                  'xp': 150,
-                  'trust_points': 150,
-                  'balance_php': 0,
-                  'level': 2,
-                  'level_title': 'Active Sharer',
-                  'discount_percent': 5,
-                  'floor_xp': 150,
-                  'next_level_xp': 350,
-                  'can_publish_paid_rentals': true,
-                },
-              ]);
-            }
-            throw StateError('Unexpected path: ${request.url.path}');
-          }),
-        ),
-      ))!;
-      addTearDown(() => tester.runAsync(level2Client.dispose));
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: CreateBorrowListing(
-            key: const ValueKey('level2'),
-            client: level2Client,
-            requirePhoto: false,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.textContaining('Reach Level 2 (150 EXP) to publish paid rentals'),
         findsNothing,
+      );
+      expect(
+        find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
+        findsOneWidget,
       );
     },
   );

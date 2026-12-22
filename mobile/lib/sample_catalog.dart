@@ -9,9 +9,8 @@ class SampleTool {
     this.image,
     this.owned = false,
     this.listingIndex,
-    this.canBorrowWithRental = false,
     this.blockedDates = const [],
-    this.rate = 0,
+    this.rate = 100,
   });
 
   final String name;
@@ -21,17 +20,11 @@ class SampleTool {
   final String? image;
   final bool owned;
   final int? listingIndex;
-  final bool canBorrowWithRental;
   final List<DateTimeRange> blockedDates;
-  bool get canBorrow => !rents || canBorrowWithRental;
   final int rate;
 
   bool get rents => rate > 0;
-  String get offer => !rents
-      ? 'Free to borrow'
-      : canBorrowWithRental
-      ? 'Borrow or rent · ₱$rate/day'
-      : 'Rent · ₱$rate/day';
+  String get offer => 'Rent · ₱$rate/day';
 }
 
 const catalog = [
@@ -57,6 +50,7 @@ const catalog = [
     owner: 'PaDaro Equipment Hub',
     description: 'A 12-foot extension ladder for reaching higher work areas.',
     image: 'assets/equipment/ladder.jpg',
+    rate: 150,
   ),
   SampleTool(
     name: 'Steel Wheelbarrow',
@@ -64,5 +58,6 @@ const catalog = [
     owner: 'Aling Precy',
     description: 'A steel wheelbarrow for moving soil and garden supplies.',
     image: 'assets/equipment/wheelbarrow.jpg',
+    rate: 100,
   ),
 ];

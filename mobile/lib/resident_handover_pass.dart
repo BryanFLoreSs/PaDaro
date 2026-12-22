@@ -1774,17 +1774,15 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                   height: PadaroSpace.xs,
                                                 ),
                                                 Text(
-                                                  data.offerType == 'Rental' &&
-                                                          data.agreedRentalFee !=
-                                                              null
+                                                  data.agreedRentalFee != null
                                                       ? (!data.depositIsRefundable &&
                                                                 data.trustPointsUsed >
                                                                     0
                                                             ? 'Deposit covered (${data.trustPointsUsed} Trust Points, non-refundable) · Rental ${data.formattedAgreedFee!} · Platform fee ${data.formattedServiceFee} (5%, min ₱10)'
                                                             : 'Deposit ${data.formattedDeposit} · Rental ${data.formattedAgreedFee!} · Platform fee ${data.formattedServiceFee} (5%, min ₱10)')
                                                       : data.depositIsRefundable
-                                                      ? 'Refundable deposit ${data.formattedDeposit} · Free borrow'
-                                                      : 'Deposit covered with ${data.trustPointsUsed} Trust Points (non-refundable) · Free borrow',
+                                                      ? 'Refundable deposit ${data.formattedDeposit} · Rental'
+                                                      : 'Deposit covered with ${data.trustPointsUsed} Trust Points (non-refundable) · Rental',
                                                   style: theme
                                                       .textTheme
                                                       .bodySmall

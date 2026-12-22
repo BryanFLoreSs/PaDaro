@@ -14,7 +14,7 @@ INSERT INTO public.resident_wallets (user_id, xp)
 SELECT user_id, 150 FROM public.user_accounts
 WHERE auth_user_id = current_setting('request.jwt.claim.sub')::uuid
 ON CONFLICT (user_id) DO UPDATE SET xp = GREATEST(public.resident_wallets.xp, 150);
-SELECT public.create_equipment_listing('Transition ladder','Test equipment','both',100);
+SELECT public.create_equipment_listing('Transition ladder','Test equipment','rent',100);
 SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000002',true);
 SELECT public.activate_confirmed_resident();
 SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',true);
@@ -41,7 +41,7 @@ BEGIN
     SELECT listing_id INTO STRICT item FROM public.search_equipment_listings('Transition ladder',today,today+1,'rent');
     active_booking := public.request_equipment_listing(item,today,today+1,'rent');
     PERFORM set_config('request.jwt.claim.sub',other_sub,true);
-    declined_booking := public.request_equipment_listing(item,today+8,today+8,'borrow');
+    declined_booking := public.request_equipment_listing(item,today+8,today+8,'rent');
 
     -- A declined request cannot be approved afterwards.
     PERFORM set_config('request.jwt.claim.sub',owner_sub,true);

@@ -37,8 +37,7 @@ class ResidentWalletSummary {
           (row['discount_percent'] as num?)?.toInt() ?? tier.discountPercent,
       floorXp: (row['floor_xp'] as num?)?.toInt() ?? tier.floorXp,
       nextLevelXp: (row['next_level_xp'] as num?)?.toInt() ?? tier.nextLevelXp,
-      canPublishPaidRentals:
-          (row['can_publish_paid_rentals'] as bool?) ?? (level >= 2),
+      canPublishPaidRentals: (row['can_publish_paid_rentals'] as bool?) ?? true,
     );
   }
 
@@ -294,16 +293,6 @@ class PadaroWalletCard extends StatelessWidget {
               color: colors.onSurfaceVariant,
             ),
           ),
-          if (!summary.canPublishPaidRentals) ...[
-            const SizedBox(height: PadaroSpace.xs + 2),
-            Text(
-              'Earn ${(150 - summary.xp).clamp(0, 150)} more EXP to reach Level 2 and unlock paid rental listings.',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: status.foreground[PadaroTone.attention],
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
           if (onViewHistory != null || onWithdraw != null) ...[
             const SizedBox(height: PadaroSpace.xs),
             Wrap(

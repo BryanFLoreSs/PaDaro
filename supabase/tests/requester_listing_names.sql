@@ -9,8 +9,8 @@ INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
 SELECT set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',true);
 SELECT public.activate_confirmed_resident();
 UPDATE public.user_accounts SET verification_status = 'verified';
-SELECT public.create_equipment_listing('Names rake','Test equipment','borrow',NULL);
-SELECT public.create_equipment_listing('Names unrequested','Test equipment','borrow',NULL);
+SELECT public.create_equipment_listing('Names rake','Test equipment','rent',100);
+SELECT public.create_equipment_listing('Names unrequested','Test equipment','rent',100);
 SELECT set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',true);
 SELECT public.activate_confirmed_resident();
 SELECT set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000003',true);
@@ -28,8 +28,8 @@ DECLARE
     today date := (now() AT TIME ZONE 'Asia/Manila')::date;
 BEGIN
     PERFORM set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',true);
-    SELECT listing_id INTO STRICT item FROM public.search_equipment_listings('Names rake',today,today,'borrow');
-    booking := public.request_equipment_listing(item,today,today,'borrow');
+    SELECT listing_id INTO STRICT item FROM public.search_equipment_listings('Names rake',today,today,'rent');
+    booking := public.request_equipment_listing(item,today,today,'rent');
 
     IF NOT EXISTS (SELECT FROM public.equipment_requests r JOIN public.equipment_listings l USING (listing_id)
         WHERE r.request_id = booking AND l.item_name = 'Names rake') THEN

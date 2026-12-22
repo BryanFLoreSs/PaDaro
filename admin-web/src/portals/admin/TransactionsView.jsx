@@ -223,7 +223,7 @@ export function TransactionsView({ client, refreshKey, busy, onRunAction, onConf
                             <span className="muted">#{row.transaction_id}</span>
                           </div>
                           <div className="muted">
-                            {req.request_type === 'rent' ? 'Rental' : 'Borrow'} · {dateRange(req.requested_start_date, req.requested_end_date)}
+                            Rental · {dateRange(req.requested_start_date, req.requested_end_date)}
                           </div>
                         </td>
                         <td>

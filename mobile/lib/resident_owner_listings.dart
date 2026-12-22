@@ -224,15 +224,15 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       targetKey: _tourFiltersKey,
       spotlightRadius: PadaroRadius.lg,
       icon: Icons.tune_rounded,
-      title: 'Filter free borrows & rentals',
-      description: 'Switch between Free borrows and daily Rentals, use quick date chips, or filter by category.',
+      title: 'Filter rentals & dates',
+      description: 'Use quick date chips or filter by category to find available rentals.',
     ),
     PadaroTourStep(
       targetKey: _tourRoleSwitchKey,
       spotlightRadius: PadaroRadius.pill,
       icon: Icons.swap_horiz_rounded,
-      title: 'Borrow or lend anytime',
-      description: 'Stay in Borrowing to find tools, or switch to Lending to list your own equipment and manage incoming requests.',
+      title: 'Rent or list anytime',
+      description: 'Stay in Renting to find equipment, or switch to Lending to list your own equipment and manage incoming requests.',
     ),
     PadaroTourStep(
       targetKey: _tourNavBarKey,
@@ -2042,14 +2042,7 @@ class _ListingCard extends StatelessWidget {
     final rent = rate is num
         ? '₱${rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2)}/${listing['rate_unit'] ?? 'day'}'
         : null;
-    return switch (listing['offer_type']) {
-      'rent' => rent != null ? '$rent · Rent · $depStr' : 'Rent · $depStr',
-      'both' =>
-        rent != null
-            ? '$rent · Borrow or rent · $depStr'
-            : 'Borrow or rent · $depStr',
-      _ => 'Free to borrow · $depStr',
-    };
+    return rent != null ? '$rent · Rent · $depStr' : 'Rent · $depStr';
   }
 
   @override

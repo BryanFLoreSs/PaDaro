@@ -94,18 +94,22 @@ void main() {
     expect(submissions, isEmpty);
 
     // The review sheet summarizes the request before anything is sent.
-    await tester.tap(find.text('Request to borrow'));
+    await tester.tap(find.text('Request to rent'));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     expect(
       find.descendant(of: sheet, matching: find.text('Dates')),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Cancel'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(submissions, isEmpty);
 
-    await tester.tap(find.text('Request to borrow'));
+    await tester.tap(find.text('Request to rent'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Send request'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Send request'));
     await tester.pumpAndSettle();
@@ -114,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(submissions.single, {
       'target_listing': 6,
-      'mode': 'borrow',
+      'mode': 'rent',
       'start_on': search['start_on'],
       'end_on': search['end_on'],
     });
@@ -208,11 +212,14 @@ void main() {
 
       final exploreScrollable = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(
-        find.text('Aluminum Step Ladder 8ft Heavy Duty'),
+        find.text('Heavy-Duty Folding Table 6ft Extra Long'),
         200,
         scrollable: exploreScrollable,
       );
-      expect(find.text('Aluminum Step Ladder 8ft Heavy Duty'), findsOneWidget);
+      expect(
+        find.text('Heavy-Duty Folding Table 6ft Extra Long'),
+        findsOneWidget,
+      );
 
       await tester.scrollUntilVisible(
         find.byType(TextField),
@@ -238,21 +245,15 @@ void main() {
       await tester.tap(find.text('Clear filters'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Aluminum Step Ladder 8ft Heavy Duty'),
+        find.text('Heavy-Duty Folding Table 6ft Extra Long'),
         200,
         scrollable: exploreScrollable,
       );
-      expect(find.text('Aluminum Step Ladder 8ft Heavy Duty'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.text('Rent'),
-        -200,
-        scrollable: exploreScrollable,
+      expect(
+        find.text('Heavy-Duty Folding Table 6ft Extra Long'),
+        findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Rent'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Rent'));
-      await tester.pumpAndSettle();
+
       await tester.scrollUntilVisible(
         find.text('View details'),
         200,
@@ -399,7 +400,7 @@ void main() {
       await tester.tap(find.text('View details'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Request to borrow'));
+      await tester.tap(find.text('Request to rent'));
       await tester.pumpAndSettle();
       // Stacked action buttons in _ReviewSheet place Send request above Cancel.
       final sendTop = tester.getTopLeft(find.text('Send request')).dy;
@@ -422,7 +423,7 @@ void main() {
   );
 
   testWidgets(
-    'CreateBorrowListing keeps daily rate synced across offer toggles and scales at 1.8x',
+    'CreateBorrowListing requires daily rate and scales cleanly at 1.8x',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 720);
@@ -479,39 +480,17 @@ void main() {
         'Includes 5m hose and nozzle.',
       );
 
-      // Switch to Rental and enter daily rate.
       await tester.drag(find.byType(ListView).first, const Offset(0, -450));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Borrowing'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Borrowing'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Rental').last);
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
-        '350',
-      );
-
-      // Toggle away to Borrowing and back to Rental: field still shows 350.
-      await tester.tap(find.text('Rental'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Borrowing').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Borrowing'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Rental').last);
       await tester.pumpAndSettle();
 
       expect(
         find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
         findsOneWidget,
       );
-      final rateField = tester.widget<TextFormField>(
+      await tester.enterText(
         find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
+        '350',
       );
-      expect(rateField.controller?.text, '350');
 
       await tester.ensureVisible(find.text('Create listing'));
       await tester.pumpAndSettle();

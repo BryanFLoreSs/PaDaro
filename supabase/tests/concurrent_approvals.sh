@@ -11,14 +11,14 @@ INSERT INTO user_accounts (full_name, email)
 VALUES ('Concurrency owner', 'concurrency-owner@example.invalid'),
        ('Concurrency borrower', 'concurrency-borrower@example.invalid');
 
-INSERT INTO equipment_listings (owner_id, item_name, description, offer_type)
-SELECT user_id, 'Concurrency drill', 'Isolated test fixture', 'borrow'
+INSERT INTO equipment_listings (owner_id, item_name, description, offer_type, rental_rate, rate_unit)
+SELECT user_id, 'Concurrency drill', 'Isolated test fixture', 'rent', 100.00, 'day'
 FROM user_accounts WHERE email = 'concurrency-owner@example.invalid';
 
 INSERT INTO equipment_requests (
     listing_id, requester_id, request_type, requested_start_date, requested_end_date
 )
-SELECT listing_id, user_id, 'borrow', start_date, start_date + 1
+SELECT listing_id, user_id, 'rent', start_date, start_date + 1
 FROM equipment_listings CROSS JOIN user_accounts
 CROSS JOIN (VALUES (DATE '2030-01-05'), (DATE '2030-01-06')) AS dates(start_date)
 WHERE item_name = 'Concurrency drill' AND email = 'concurrency-borrower@example.invalid';

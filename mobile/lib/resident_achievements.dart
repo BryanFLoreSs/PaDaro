@@ -68,7 +68,7 @@ class NeighborProgress {
   final List<NeighborQuest> quests;
   final List<NeighborBadge> badges;
 
-  bool get canPublishPaidRentals => level >= 2;
+  bool get canPublishPaidRentals => true;
   int get completedQuests => quests.where((q) => q.completed).length;
   int get unlockedBadges => badges.where((b) => b.unlocked).length;
   int get xpToNextLevel => (nextLevelXp - xp).clamp(0, nextLevelXp);
@@ -390,27 +390,13 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              if (!progress.canPublishPaidRentals) ...[
-                Text(
-                  '·',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  'Level 2 unlocks paid rentals',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
             ],
           ),
           const SizedBox(height: PadaroSpace.xs + 2),
           Text(
             progress.completedQuests == progress.quests.length
-                ? 'All starter sharing milestones complete — Trusted Earner unlocked!'
-                : 'Complete free sharing milestones (${progress.completedQuests}/${progress.quests.length}) to earn Trusted Earner.',
+                ? 'All starter rental milestones complete — Trusted Earner unlocked!'
+                : 'Complete starter milestones (${progress.completedQuests}/${progress.quests.length}) to earn Trusted Earner.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
             ),

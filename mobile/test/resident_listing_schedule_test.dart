@@ -302,6 +302,13 @@ void main() {
       await tester.tap(find.text('Ana Santos').first);
       await tester.pumpAndSettle();
 
+      if (targetDay.month != today.month || targetDay.year != today.year) {
+        await tester.ensureVisible(find.byTooltip('Next month'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Next month'));
+        await tester.pumpAndSettle();
+      }
+
       final targetDayFinder = find.text('${targetDay.day}');
       await tester.drag(find.byType(ListView).first, const Offset(0, -240));
       await tester.pumpAndSettle();

@@ -66,15 +66,15 @@ BEGIN
     categorized_listing := public.create_equipment_listing(
         'Category hammer',
         'Framed hammer',
-        'borrow',
-        NULL,
+        'rent',
+        100,
         power_tools_id
     );
     uncategorized_listing := public.create_equipment_listing(
         'Category tarp',
         'Blue tarp',
-        'borrow',
-        NULL
+        'rent',
+        100
     );
 
     -- Creating with an inactive category fails with 22023.
@@ -82,8 +82,8 @@ BEGIN
         PERFORM public.create_equipment_listing(
             'Category archived',
             'Should fail',
-            'borrow',
-            NULL,
+            'rent',
+            100,
             archived_id
         );
         RAISE EXCEPTION 'Inactive category creation should have failed';
@@ -161,40 +161,40 @@ BEGIN
 
     -- 4. 4-arg search returns both listings and includes category_name when categorized.
     SELECT count(*) INTO all_count
-    FROM public.search_equipment_listings('Category ', today, today, 'borrow');
+    FROM public.search_equipment_listings('Category ', today, today, 'rent');
     IF all_count <> 2 THEN
         RAISE EXCEPTION 'Expected 2 matching listings in 4-arg search, got %', all_count;
     END IF;
 
     SELECT category_name INTO hammer_category
-    FROM public.search_equipment_listings('Category hammer', today, today, 'borrow');
+    FROM public.search_equipment_listings('Category hammer', today, today, 'rent');
     IF hammer_category <> 'Ladders' THEN
         RAISE EXCEPTION 'Expected Ladders for Category hammer, got %', hammer_category;
     END IF;
 
     SELECT category_name INTO tarp_category
-    FROM public.search_equipment_listings('Category tarp', today, today, 'borrow');
+    FROM public.search_equipment_listings('Category tarp', today, today, 'rent');
     IF tarp_category IS NOT NULL THEN
         RAISE EXCEPTION 'Expected NULL category_name for uncategorized tarp, got %', tarp_category;
     END IF;
 
     -- 5. 5-arg search filters strictly to matching active category.
     SELECT count(*) INTO filtered_count
-    FROM public.search_equipment_listings('Category ', today, today, 'borrow', ladders_id);
+    FROM public.search_equipment_listings('Category ', today, today, 'rent', ladders_id);
     IF filtered_count <> 1 THEN
         RAISE EXCEPTION 'Expected 1 listing in Ladders filter, got %', filtered_count;
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM public.search_equipment_listings('Category ', today, today, 'borrow', power_tools_id)
+        FROM public.search_equipment_listings('Category ', today, today, 'rent', power_tools_id)
     ) THEN
         RAISE EXCEPTION 'Expected 0 listings in Power tools filter';
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM public.search_equipment_listings('Category ', today, today, 'borrow', archived_id)
+        FROM public.search_equipment_listings('Category ', today, today, 'rent', archived_id)
     ) THEN
         RAISE EXCEPTION 'Expected 0 listings for inactive category filter';
     END IF;

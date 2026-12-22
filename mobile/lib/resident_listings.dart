@@ -5,9 +5,7 @@ import 'resident_app_bar.dart';
 import 'sample_catalog.dart';
 
 enum ListingOffer {
-  borrow('Borrow'),
-  rent('Rent'),
-  both('Borrow or rent');
+  rent('Rent');
 
   const ListingOffer(this.label);
   final String label;
@@ -128,7 +126,7 @@ class _ListingEditorState extends State<_ListingEditor> {
     text: widget.listing?.dailyRate?.toString(),
   );
   late String? _category = widget.listing?.category;
-  late ListingOffer _offer = widget.listing?.offer ?? ListingOffer.borrow;
+  final ListingOffer _offer = ListingOffer.rent;
 
   static const _categories = [
     'Power tools',
@@ -206,7 +204,7 @@ class _ListingEditorState extends State<_ListingEditor> {
         offer: _offer,
         blockedDates: List.unmodifiable(_blockedDates),
         photoAsset: _photoAsset,
-        dailyRate: _offer == ListingOffer.borrow ? null : int.parse(_rate.text),
+        dailyRate: int.parse(_rate.text),
       ),
     );
   }
@@ -252,33 +250,19 @@ class _ListingEditorState extends State<_ListingEditor> {
                   : 'Describe the equipment.',
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<ListingOffer>(
-              initialValue: _offer,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Offer type'),
-              items: [
-                for (final offer in ListingOffer.values)
-                  DropdownMenuItem(value: offer, child: Text(offer.label)),
-              ],
-              onChanged: (offer) {
-                if (offer != null) setState(() => _offer = offer);
-              },
-            ),
-            if (_offer != ListingOffer.borrow) ...[
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _rate,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Daily rental rate',
-                  prefixText: '₱ ',
-                ),
-                validator: (value) => (int.tryParse(value ?? '') ?? 0) > 0
-                    ? null
-                    : 'Enter a daily rate greater than zero.',
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _rate,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: 'Daily rental rate',
+                prefixText: '₱ ',
               ),
-            ],
+              validator: (value) => (int.tryParse(value ?? '') ?? 0) > 0
+                  ? null
+                  : 'Enter a daily rate greater than zero.',
+            ),
             const SizedBox(height: 20),
             Text(
               'Availability',

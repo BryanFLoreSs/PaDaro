@@ -31,7 +31,7 @@ SELECT public.activate_confirmed_resident();
 RESET ROLE;
 UPDATE public.user_accounts SET verification_status = 'verified' WHERE email = 'signup-owner@example.invalid';
 SET LOCAL ROLE authenticated;
-SELECT public.create_borrow_listing('Sample ladder', 'Aluminum ladder');
+SELECT public.create_equipment_listing('Sample ladder', 'Aluminum ladder', 'rent', 100);
 
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 SELECT public.activate_confirmed_resident();
@@ -40,7 +40,7 @@ UPDATE public.user_accounts SET verification_status = 'verified' WHERE email = '
 SET LOCAL ROLE authenticated;
 DO $$
 BEGIN
-    IF EXISTS (SELECT FROM public.search_borrow_listings('', DATE '2030-01-10', DATE '2030-01-10')) THEN
+    IF EXISTS (SELECT FROM public.search_equipment_listings('', DATE '2030-01-10', DATE '2030-01-10', 'rent')) THEN
         RAISE EXCEPTION 'Unreviewed listing appeared in the catalog';
     END IF;
     IF EXISTS (SELECT FROM public.equipment_listings WHERE item_name = 'Sample ladder') THEN
@@ -68,20 +68,20 @@ DECLARE
     request bigint;
 BEGIN
     SELECT listing_id INTO STRICT listing
-    FROM public.search_borrow_listings('Aluminum', DATE '2030-01-10', DATE '2030-01-10');
+    FROM public.search_equipment_listings('Aluminum', DATE '2030-01-10', DATE '2030-01-10', 'rent');
     BEGIN
         INSERT INTO public.equipment_requests
             (listing_id, requester_id, request_type, requested_start_date, requested_end_date)
-        SELECT listing, user_id, 'borrow', DATE '2030-01-11', DATE '2030-01-11'
+        SELECT listing, user_id, 'rent', DATE '2030-01-11', DATE '2030-01-11'
         FROM public.user_accounts WHERE auth_user_id = auth.uid();
         RAISE EXCEPTION 'Direct request inserts bypassed the booking checks';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
-    IF EXISTS (SELECT FROM public.search_borrow_listings('ladder', DATE '2030-01-10', DATE '2030-01-11')) THEN
+    IF EXISTS (SELECT FROM public.search_equipment_listings('ladder', DATE '2030-01-10', DATE '2030-01-11', 'rent')) THEN
         RAISE EXCEPTION 'A range sharing the start of a date block appeared available';
     END IF;
     BEGIN
-        PERFORM public.request_borrow_listing(listing, DATE '2030-01-10', DATE '2030-01-11');
+        PERFORM public.request_equipment_listing(listing, DATE '2030-01-10', DATE '2030-01-11', 'rent');
         RAISE EXCEPTION USING ERRCODE = 'XX000', MESSAGE = 'Booked a blocked boundary date';
     EXCEPTION WHEN raise_exception THEN NULL;
     END;

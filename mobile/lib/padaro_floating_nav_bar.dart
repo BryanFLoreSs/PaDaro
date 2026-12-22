@@ -73,16 +73,9 @@ class PadaroFloatingNavBar extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0.0, 0.35, 0.75, 1.0],
-          colors: [
-            canvas.withValues(alpha: 0.0),
-            canvas.withValues(alpha: 0.85),
-            canvas,
-            canvas,
-          ],
+        color: canvas,
+        border: Border(
+          top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.7)),
         ),
       ),
       child: SafeArea(

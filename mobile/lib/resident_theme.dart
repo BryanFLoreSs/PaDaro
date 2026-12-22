@@ -34,19 +34,19 @@ Future<void> setPadaroThemeMode(ThemeMode mode) async {
   }
 }
 
-/// PaDaro brand green. The logo always uses it, in light and dark mode.
-const forest = Color(0xff193e31);
+/// PaDaro brand ink (warm charcoal). Used for high-contrast headers and brand marks.
+const forest = Color(0xff1c1917);
 
-/// Deep pressed forest shade for brand headers and pressed states.
-const forestDeep = Color(0xff112b22);
+/// Deep warm charcoal for pressed or dark-header states.
+const forestDeep = Color(0xff141312);
 
-/// Refined emerald highlight for positive KPIs and active accents.
-const padaroEmeraldLight = Color(0xff0f7656);
-const padaroEmeraldDark = Color(0xff6ee7b7);
+/// Flat harvest orange for primary actions and active accents (WCAG AA with white & canvas).
+const padaroEmeraldLight = Color(0xffb84111);
+const padaroEmeraldDark = Color(0xfff08a4b);
 
-/// Warm terracotta/amber accent for focus, urgency, and conversion callouts.
-const padaroAccentLight = Color(0xffb84a16);
-const padaroAccentDark = Color(0xfff4a26b);
+/// Warm harvest orange accent for focus, urgency, and conversion callouts.
+const padaroAccentLight = Color(0xffb84111);
+const padaroAccentDark = Color(0xfff08a4b);
 
 /// Spacing scale on a 4-point grid. Use these instead of raw numbers.
 abstract final class PadaroSpace {
@@ -71,16 +71,7 @@ abstract final class PadaroRadius {
 
 /// Crisp, grounded elevation shadows without wide SaaS glow.
 abstract final class PadaroShadows {
-  static List<BoxShadow> card(ColorScheme colors) =>
-      colors.brightness == Brightness.light
-      ? [
-          BoxShadow(
-            color: colors.onSurface.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ]
-      : const [];
+  static List<BoxShadow> card(ColorScheme colors) => const [];
 
   static List<BoxShadow> floating(ColorScheme colors) =>
       colors.brightness == Brightness.light
@@ -212,35 +203,35 @@ class PadaroStatusColors extends ThemeExtension<PadaroStatusColors> {
 
 const _lightScheme = ColorScheme(
   brightness: Brightness.light,
-  primary: forest,
+  primary: padaroEmeraldLight,
   onPrimary: Colors.white,
-  primaryContainer: Color(0xffd6eadf),
-  onPrimaryContainer: Color(0xff0c291e),
-  secondary: Color(0xff466153),
+  primaryContainer: Color(0xfffce8df),
+  onPrimaryContainer: Color(0xff4a1806),
+  secondary: Color(0xff57534e),
   onSecondary: Colors.white,
-  secondaryContainer: Color(0xffe4efe8),
-  onSecondaryContainer: Color(0xff121c17),
-  tertiary: padaroAccentLight,
+  secondaryContainer: Color(0xffefede8),
+  onSecondaryContainer: Color(0xff1c1917),
+  tertiary: forest,
   onTertiary: Colors.white,
-  tertiaryContainer: Color(0xfffef0e6),
-  onTertiaryContainer: Color(0xff522108),
+  tertiaryContainer: Color(0xffe8e5df),
+  onTertiaryContainer: Color(0xff1c1917),
   error: Color(0xff9e281b),
   onError: Colors.white,
   errorContainer: Color(0xfffce4df),
   onErrorContainer: Color(0xff4a1209),
   surface: Colors.white,
-  onSurface: Color(0xff121c17),
-  onSurfaceVariant: Color(0xff4b5a52),
+  onSurface: Color(0xff1c1917),
+  onSurfaceVariant: Color(0xff57534e),
   surfaceContainerLowest: Colors.white,
-  surfaceContainerLow: Color(0xfff2f5f2),
-  surfaceContainer: Color(0xffedf2ee),
-  surfaceContainerHigh: Color(0xffe6ede8),
-  surfaceContainerHighest: Color(0xffdfe8e2),
-  outline: Color(0xff7c8d83),
-  outlineVariant: Color(0xffdbe3de),
-  inverseSurface: Color(0xff1e2a24),
-  onInverseSurface: Color(0xffedf4ef),
-  inversePrimary: Color(0xff86cfa6),
+  surfaceContainerLow: Color(0xfff6f5f2),
+  surfaceContainer: Color(0xffefede8),
+  surfaceContainerHigh: Color(0xffe8e5df),
+  surfaceContainerHighest: Color(0xffe2dfd9),
+  outline: Color(0xff8c867e),
+  outlineVariant: Color(0xffe5e2dc),
+  inverseSurface: Color(0xff1c1917),
+  onInverseSurface: Color(0xfff6f5f2),
+  inversePrimary: Color(0xfff08a4b),
   shadow: Colors.black,
   scrim: Colors.black,
 );
@@ -248,34 +239,34 @@ const _lightScheme = ColorScheme(
 const _darkScheme = ColorScheme(
   brightness: Brightness.dark,
   primary: padaroEmeraldDark,
-  onPrimary: Color(0xff052e1e),
-  primaryContainer: Color(0xff163329),
-  onPrimaryContainer: Color(0xffd1fae5),
-  secondary: Color(0xffb4b4be),
-  onSecondary: Color(0xff18181c),
-  secondaryContainer: Color(0xff25252c),
-  onSecondaryContainer: Color(0xffe4e4ea),
+  onPrimary: Color(0xff2d0f04),
+  primaryContainer: Color(0xff3a1d10),
+  onPrimaryContainer: Color(0xfffde3d6),
+  secondary: Color(0xffa8a29e),
+  onSecondary: Color(0xff181615),
+  secondaryContainer: Color(0xff23201e),
+  onSecondaryContainer: Color(0xfff5f5f4),
   tertiary: padaroAccentDark,
-  onTertiary: Color(0xff3b1a07),
-  tertiaryContainer: Color(0xff362216),
-  onTertiaryContainer: Color(0xfffde6d6),
+  onTertiary: Color(0xff2d0f04),
+  tertiaryContainer: Color(0xff3a1d10),
+  onTertiaryContainer: Color(0xfffde3d6),
   error: Color(0xfff5b1a4),
   onError: Color(0xff4a1c15),
   errorContainer: Color(0xff421c17),
   onErrorContainer: Color(0xfffbdcd5),
-  surface: Color(0xff18181c),
-  onSurface: Color(0xfff4f4f6),
-  onSurfaceVariant: Color(0xffa1a1aa),
-  surfaceContainerLowest: Color(0xff09090b),
-  surfaceContainerLow: Color(0xff0e0e11),
-  surfaceContainer: Color(0xff1e1e23),
-  surfaceContainerHigh: Color(0xff26262c),
-  surfaceContainerHighest: Color(0xff2f2f37),
-  outline: Color(0xff52525b),
-  outlineVariant: Color(0xff2a2a32),
-  inverseSurface: Color(0xfff4f4f6),
-  onInverseSurface: Color(0xff121215),
-  inversePrimary: forest,
+  surface: Color(0xff1e1c1a),
+  onSurface: Color(0xfff5f5f4),
+  onSurfaceVariant: Color(0xffa8a29e),
+  surfaceContainerLowest: Color(0xff141312),
+  surfaceContainerLow: Color(0xff181615),
+  surfaceContainer: Color(0xff23201e),
+  surfaceContainerHigh: Color(0xff2b2825),
+  surfaceContainerHighest: Color(0xff34302c),
+  outline: Color(0xff57534e),
+  outlineVariant: Color(0xff2e2b28),
+  inverseSurface: Color(0xfff5f5f4),
+  onInverseSurface: Color(0xff141312),
+  inversePrimary: padaroEmeraldLight,
   shadow: Colors.black,
   scrim: Colors.black,
 );

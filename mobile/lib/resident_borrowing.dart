@@ -2142,21 +2142,6 @@ class _ProductPageState extends State<_ProductPage> {
                               size: 54,
                               photoFuture: widget.coverPhotoFuture,
                             ),
-                            IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.black.withValues(alpha: 0.52),
-                                      Colors.transparent,
-                                    ],
-                                    stops: const [0.0, 0.42],
-                                  ),
-                                ),
-                              ),
-                            ),
                             Positioned(
                               left: 0,
                               right: 0,

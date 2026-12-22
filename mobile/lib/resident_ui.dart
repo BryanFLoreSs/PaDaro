@@ -681,33 +681,8 @@ class PadaroExploreHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = colors.brightness == Brightness.dark;
-    final isLending = tone == PadaroHeroTone.lending;
-    final topColor = isLending
-        ? (isDark ? const Color(0xff1e1a13) : const Color(0xfff6efe2))
-        : (isDark ? const Color(0xff0f1e17) : const Color(0xffe8f3ec));
-    final bottomColor = isLending
-        ? (isDark ? const Color(0xff2c2417) : const Color(0xffe7d7bc))
-        : (isDark ? const Color(0xff193226) : const Color(0xffcbe3d4));
-    final hillBack = isLending
-        ? (isDark
-              ? const Color(0xff3b301d).withValues(alpha: 0.72)
-              : const Color(0xffdac5a1).withValues(alpha: 0.60))
-        : (isDark
-              ? const Color(0xff203d2f).withValues(alpha: 0.72)
-              : const Color(0xffb1d3be).withValues(alpha: 0.65));
-    final hillFront = isLending
-        ? (isDark
-              ? const Color(0xff4a3b22).withValues(alpha: 0.80)
-              : const Color(0xffccb186).withValues(alpha: 0.45))
-        : (isDark
-              ? const Color(0xff284a39).withValues(alpha: 0.85)
-              : const Color(0xff94bfa5).withValues(alpha: 0.52));
-    final glowColor = isDark
-        ? (isLending
-              ? const Color(0xff5c4828).withValues(alpha: 0.45)
-              : const Color(0xff2f5242).withValues(alpha: 0.45))
-        : Colors.white.withValues(alpha: 0.55);
+    final headerBg = colors.surface;
+    final headerBorder = colors.outlineVariant;
 
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final compact =
@@ -729,104 +704,90 @@ class PadaroExploreHero extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [topColor, bottomColor],
-            ),
+            color: headerBg,
+            border: Border(bottom: BorderSide(color: headerBorder)),
           ),
-          child: ClipRect(
-            child: CustomPaint(
-              painter: _ExploreBackdropPainter(
-                hillBack: hillBack,
-                hillFront: hillFront,
-                glowColor: glowColor,
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  PadaroSpace.lg,
-                  topInset + topPad,
-                  PadaroSpace.lg,
-                  gradientBottomPad + sheetLipHeight + extraScalePadding,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              PadaroSpace.lg,
+              topInset + topPad,
+              PadaroSpace.lg,
+              gradientBottomPad + sheetLipHeight + extraScalePadding,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (topBar case final bar?) ...[
+                  bar,
+                  SizedBox(height: topBarGap),
+                ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.start,
+                    style:
+                        (useDense
+                                ? theme.textTheme.titleLarge
+                                : theme.textTheme.headlineMedium)
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: colors.onSurface,
+                            ),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (topBar case final bar?) ...[
-                      bar,
-                      SizedBox(height: topBarGap),
-                    ],
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.start,
-                        style:
-                            (useDense
-                                    ? theme.textTheme.titleLarge
-                                    : theme.textTheme.headlineMedium)
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.onSurface,
-                                ),
-                      ),
+                if (subtitleAction case final action?)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final subtitleStyle = theme.textTheme.bodyMedium
+                          ?.copyWith(color: colors.onSurfaceVariant);
+                      if (textScale >= 1.35 || constraints.maxWidth < 300) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: PadaroSpace.xs),
+                            Text(
+                              subtitle,
+                              textAlign: TextAlign.start,
+                              style: subtitleStyle,
+                            ),
+                            const SizedBox(height: PadaroSpace.xs),
+                            action,
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: subtitleStyle,
+                            ),
+                          ),
+                          const SizedBox(width: PadaroSpace.sm),
+                          action,
+                        ],
+                      );
+                    },
+                  )
+                else if (!compact) ...[
+                  const SizedBox(height: PadaroSpace.xs),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.start,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
-                    if (subtitleAction case final action?)
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final subtitleStyle = theme.textTheme.bodyMedium
-                              ?.copyWith(color: colors.onSurfaceVariant);
-                          if (textScale >= 1.35 || constraints.maxWidth < 300) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: PadaroSpace.xs),
-                                Text(
-                                  subtitle,
-                                  textAlign: TextAlign.start,
-                                  style: subtitleStyle,
-                                ),
-                                const SizedBox(height: PadaroSpace.xs),
-                                action,
-                              ],
-                            );
-                          }
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  subtitle,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: subtitleStyle,
-                                ),
-                              ),
-                              const SizedBox(width: PadaroSpace.sm),
-                              action,
-                            ],
-                          );
-                        },
-                      )
-                    else if (!compact) ...[
-                      const SizedBox(height: PadaroSpace.xs),
-                      Text(
-                        subtitle,
-                        textAlign: TextAlign.start,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    if (modeSwitch case final switcher?) ...[
-                      SizedBox(
-                        height: useDense ? PadaroSpace.sm : PadaroSpace.md,
-                      ),
-                      switcher,
-                    ],
-                  ],
-                ),
-              ),
+                  ),
+                ],
+                if (modeSwitch case final switcher?) ...[
+                  SizedBox(height: useDense ? PadaroSpace.sm : PadaroSpace.md),
+                  switcher,
+                ],
+              ],
             ),
           ),
         ),
@@ -853,54 +814,6 @@ class PadaroExploreHero extends StatelessWidget {
       ],
     );
   }
-}
-
-class _ExploreBackdropPainter extends CustomPainter {
-  const _ExploreBackdropPainter({
-    required this.hillBack,
-    required this.hillFront,
-    required this.glowColor,
-  });
-
-  final Color hillBack;
-  final Color hillFront;
-  final Color glowColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    canvas.drawCircle(
-      Offset(w * 0.82, h * 0.24),
-      h * 0.26,
-      Paint()..color = glowColor,
-    );
-
-    final back = Path()
-      ..moveTo(0, h * 0.62)
-      ..quadraticBezierTo(w * 0.26, h * 0.36, w * 0.54, h * 0.58)
-      ..quadraticBezierTo(w * 0.80, h * 0.76, w, h * 0.46)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(back, Paint()..color = hillBack);
-
-    final front = Path()
-      ..moveTo(0, h * 0.78)
-      ..quadraticBezierTo(w * 0.24, h * 0.60, w * 0.52, h * 0.74)
-      ..quadraticBezierTo(w * 0.80, h * 0.88, w, h * 0.66)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(front, Paint()..color = hillFront);
-  }
-
-  @override
-  bool shouldRepaint(_ExploreBackdropPainter oldDelegate) =>
-      oldDelegate.hillBack != hillBack ||
-      oldDelegate.hillFront != hillFront ||
-      oldDelegate.glowColor != glowColor;
 }
 
 /// Pill-shaped floating search input with a circular trailing action button.
@@ -1048,10 +961,7 @@ class PadaroAvailabilityBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = colors.brightness == Brightness.dark;
-    final startColor = isDark
-        ? const Color(0xff192a22)
-        : const Color(0xffeaf3ed);
-    final endColor = isDark ? const Color(0xff20362b) : const Color(0xffdcece2);
+    final bannerColor = colors.surface;
 
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final stack = textScale >= 1.35;
@@ -1096,16 +1006,11 @@ class PadaroAvailabilityBanner extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [startColor, endColor],
-        ),
+        color: bannerColor,
         borderRadius: BorderRadius.circular(PadaroRadius.lg),
         border: Border.all(
-          color: colors.primary.withValues(alpha: isDark ? 0.28 : 0.16),
+          color: colors.outlineVariant.withValues(alpha: isDark ? 0.9 : 1.0),
         ),
-        boxShadow: PadaroShadows.card(colors),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(

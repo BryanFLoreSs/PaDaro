@@ -1234,13 +1234,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                 // High-Contrast Field Pass Header
                 Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [forest, forestDeep],
-                    ),
-                  ),
+                  color: forest,
                   padding: const EdgeInsets.fromLTRB(
                     PadaroSpace.lg,
                     PadaroSpace.xs,

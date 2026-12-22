@@ -629,7 +629,7 @@ class PadaroRoleModeSwitch extends StatelessWidget {
           Flexible(
             child: buildSegment(
               value: PadaroRoleMode.borrowing,
-              label: 'Borrowing',
+              label: 'Renting',
               icon: Icons.explore_outlined,
               badgeCount: borrowingBadgeCount,
             ),
@@ -637,7 +637,7 @@ class PadaroRoleModeSwitch extends StatelessWidget {
           Flexible(
             child: buildSegment(
               value: PadaroRoleMode.lending,
-              label: 'Lending',
+              label: 'Listing',
               icon: Icons.handyman_outlined,
               badgeCount: lendingBadgeCount,
             ),

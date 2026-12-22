@@ -211,7 +211,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
               ),
               const SizedBox(height: PadaroSpace.xs),
               Text(
-                'Shown to other users when you apply to borrow or appear on a lender\'s schedule.',
+                'Shown to other users when you request a rental or appear on an owner\'s schedule.',
                 style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
                   color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
                 ),
@@ -883,7 +883,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.receipt_long_outlined),
-                      title: const Text('Borrowing & rental history'),
+                      title: const Text('Rental history'),
                       subtitle: const Text(
                         'Track bookings, GCash deposits, and returns',
                       ),

@@ -415,7 +415,7 @@ class _ListingScheduleCalendarScreenState
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text(
-                  'No pending borrowers need date arrangement right now.',
+                  'No pending renters need date arrangement right now.',
                 ),
               ),
             );
@@ -671,7 +671,7 @@ class _ListingScheduleCalendarScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Automatically place pending borrowers into the earliest open dates while keeping approved bookings and blocked dates untouched.',
+                        'Automatically place pending renters into the earliest open dates while keeping approved bookings and blocked dates untouched.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -889,8 +889,8 @@ class _ListingScheduleCalendarScreenState
     if (!mounted) return;
 
     final message = firstError == null
-        ? 'Auto-assigned dates for $appliedCount ${appliedCount == 1 ? 'borrower' : 'borrowers'}.'
-        : 'Assigned $appliedCount of ${toApply.length} borrowers. $firstError';
+        ? 'Auto-assigned dates for $appliedCount ${appliedCount == 1 ? 'renter' : 'renters'}.'
+        : 'Assigned $appliedCount of ${toApply.length} renters. $firstError';
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
@@ -943,7 +943,7 @@ class _ListingScheduleCalendarScreenState
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: PadaroSpace.md),
                   child: Text(
-                    blocked ? 'This date is blocked on your listing.' : 'Open date — drag any borrower avatar onto this day to schedule them.',
+                    blocked ? 'This date is blocked on your listing.' : 'Open date — drag any renter avatar onto this day to schedule them.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -1156,7 +1156,7 @@ class _ListingScheduleCalendarScreenState
                       const SizedBox(width: PadaroSpace.xs),
                       Expanded(
                         child: Text(
-                          'Borrowers to arrange (${_items.length})',
+                          'Renters to arrange (${_items.length})',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
@@ -1190,7 +1190,7 @@ class _ListingScheduleCalendarScreenState
                   Text(
                     _selectedToPlace != null
                         ? 'Tap any open day on the calendar to move ${_selectedToPlace!.requesterName} (${_selectedToPlace!.durationDays}d), or tap again to cancel.'
-                        : 'Press & drag a borrower\'s avatar onto a calendar day to arrange their schedule, or tap to select.',
+                        : 'Press & drag a renter\'s avatar onto a calendar day to arrange their schedule, or tap to select.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -1200,13 +1200,13 @@ class _ListingScheduleCalendarScreenState
                     const PadaroSkeletonList(
                       style: PadaroSkeletonStyle.row,
                       count: 3,
-                      label: 'Loading borrower requests',
+                      label: 'Loading renter requests',
                       padding: EdgeInsets.zero,
                       scrollable: false,
                     )
                   else if (_items.isEmpty)
                     Text(
-                      'No active or pending borrower requests for this listing yet.',
+                      'No active or pending renter requests for this listing yet.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),

@@ -203,7 +203,7 @@ class NeighborProgress {
         accentColor: forest,
       ),
       NeighborBadge(
-        title: 'Good Borrower',
+        title: 'Good Renter',
         description: 'Complete an on-time return or earn a 4.5+ rating.',
         icon: Icons.workspace_premium_rounded,
         unlocked: goodBorrower,

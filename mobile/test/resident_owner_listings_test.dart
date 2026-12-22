@@ -98,7 +98,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -216,7 +216,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -344,7 +344,7 @@ void main() {
       expect(verifyCalls, 1);
 
       // Switch to My listings when empty: shows verification empty state.
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -445,7 +445,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -712,7 +712,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(

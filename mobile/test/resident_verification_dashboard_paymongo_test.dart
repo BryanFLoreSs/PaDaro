@@ -129,9 +129,9 @@ void main() {
         ),
       );
 
-      expect(find.text('Borrow & rental dashboard'), findsOneWidget);
+      expect(find.text('Rental dashboard'), findsOneWidget);
       expect(find.text('Not verified'), findsOneWidget);
-      expect(find.text('1 rent · 0 borrow'), findsOneWidget);
+      expect(find.text('1 rental'), findsOneWidget);
       expect(find.text('Tap a pass to pay'), findsOneWidget);
 
       await tester.tap(find.text('Upload ID'));
@@ -191,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Not verified'), findsOneWidget);
-      expect(find.text('1 rent · 0 borrow'), findsOneWidget);
+      expect(find.text('1 rental'), findsOneWidget);
       expect(find.text('Tap a pass to pay'), findsOneWidget);
 
       await tester.tap(find.text('Upload ID'));
@@ -246,7 +246,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No rental dues'), findsOneWidget);
+      expect(find.text('All rentals settled'), findsOneWidget);
       expect(
         tester.getSize(find.widgetWithText(TextButton, 'Upload ID')).height,
         greaterThanOrEqualTo(48),

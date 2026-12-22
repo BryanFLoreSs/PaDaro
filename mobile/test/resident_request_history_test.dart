@@ -99,7 +99,7 @@ void main() {
     expect(find.text('Garden rake'), findsOneWidget);
     expect(find.text('Rental request #72'), findsOneWidget);
     expect(find.text('Awaiting pickup'), findsOneWidget);
-    expect(find.text('Borrowing request #71'), findsOneWidget);
+    expect(find.text('Rental request #71'), findsOneWidget);
     expect(find.text('Declined'), findsOneWidget);
   });
 
@@ -723,7 +723,7 @@ void main() {
                     searchBar: PadaroSearchBar(
                       controller: controller,
                       semanticLabel: 'Search requests',
-                      hintText: 'Search item, borrower, or #id…',
+                      hintText: 'Search item, renter, or #id…',
                     ),
                   ),
                 ),

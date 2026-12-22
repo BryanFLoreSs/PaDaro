@@ -441,7 +441,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
       searchBar: PadaroSearchBar(
         controller: _search,
         semanticLabel: 'Search requests',
-        hintText: 'Search item, borrower, or #id…',
+        hintText: 'Search item, renter, or #id…',
         onChanged: (value) => setState(() => _searchQuery = value),
         onClear: () => setState(() => _searchQuery = ''),
       ),
@@ -629,7 +629,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                           controller: _search,
                           semanticLabel: 'Search requests',
                           hintText: isOwner
-                              ? 'Search item, borrower, or #id…'
+                              ? 'Search item, renter, or #id…'
                               : 'Search item, owner, or #id…',
                           onChanged: (value) =>
                               setState(() => _searchQuery = value),

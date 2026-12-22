@@ -36,10 +36,6 @@ class ResidentDashboardSummary extends StatelessWidget {
     final status = PadaroStatusColors.of(context);
 
     final activeItems = items.where((item) => !item.isHistory).toList();
-    final rentalCount = activeItems
-        .where((item) => item.offerType == 'Rental')
-        .length;
-    final borrowCount = activeItems.length - rentalCount;
     final overdueCount = activeItems.where((item) => item.isOverdue).length;
     final totalRentalItems = items
         .where((item) => item.offerType == 'Rental')
@@ -62,7 +58,8 @@ class ResidentDashboardSummary extends StatelessWidget {
     final activeTile = _MetricTile(
       label: 'Active',
       value: '${activeItems.length}',
-      detail: '$rentalCount rent · $borrowCount borrow',
+      detail:
+          '${activeItems.length} ${activeItems.length == 1 ? 'rental' : 'rentals'}',
     );
     final secondaryTile = _MetricTile(
       label: isOwner ? 'Rental volume' : 'PayMongo due',
@@ -160,7 +157,7 @@ class ResidentDashboardSummary extends StatelessWidget {
                 const SizedBox(width: PadaroSpace.xs + 2),
                 Expanded(
                   child: Text(
-                    isOwner ? 'Lending dashboard' : 'Borrow & rental dashboard',
+                    isOwner ? 'Owner dashboard' : 'Rental dashboard',
                     maxLines: stackHeader ? 3 : 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -192,7 +189,7 @@ class ResidentDashboardSummary extends StatelessWidget {
                         Text(
                           hasIdDocument
                               ? 'ID submitted — waiting for admin approval.'
-                              : 'Account not verified. Upload your ID photo to borrow or list.',
+                              : 'Account not verified. Upload your ID photo to rent or list.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -210,7 +207,7 @@ class ResidentDashboardSummary extends StatelessWidget {
                           child: Text(
                             hasIdDocument
                                 ? 'ID submitted — waiting for admin approval.'
-                                : 'Account not verified. Upload your ID photo to borrow or list.',
+                                : 'Account not verified. Upload your ID photo to rent or list.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),

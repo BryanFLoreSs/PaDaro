@@ -220,7 +220,7 @@ class _RequestDeletionSheetState extends State<_RequestDeletionSheet> {
             ),
             const SizedBox(height: PadaroSpace.sm),
             for (final line in const [
-              'Return any borrowed items and finish open bookings first.',
+              'Return any rented items and finish open bookings first.',
               'If you have no listings or bookings, your account and sign-in '
                   'are deleted.',
               'If you have past listings or bookings, your account is closed '

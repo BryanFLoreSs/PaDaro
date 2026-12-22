@@ -1132,7 +1132,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
       (
         '4',
         'Return & build trust',
-        'Return by 11:59 PM on your last booked day. Owners rate borrowers to keep the community safe.',
+        'Return by 11:59 PM on your last booked day. Owners rate renters to keep the community safe.',
       ),
     ];
     showModalBottomSheet<void>(
@@ -2202,7 +2202,7 @@ class _ProductPageState extends State<_ProductPage> {
                                     TextSpan(
                                       text: _rent
                                           ? _price(widget.listing)
-                                          : 'Free to borrow',
+                                          : 'Rental',
                                       style: theme.textTheme.titleLarge
                                           ?.copyWith(
                                             color: colors.primary,
@@ -2625,7 +2625,7 @@ class _ProductPageState extends State<_ProductPage> {
                                             ? (_total != null
                                                   ? 'Request · $_total'
                                                   : 'Request to rent')
-                                            : 'Request to borrow',
+                                            : 'Request to rent',
                                         maxLines: 2,
                                         textAlign: TextAlign.center,
                                         overflow: TextOverflow.ellipsis,

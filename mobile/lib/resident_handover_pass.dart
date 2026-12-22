@@ -82,9 +82,7 @@ class HandoverPassData {
         _ => 'Pending',
       },
     };
-    final offerType = request['request_type'] == 'rent'
-        ? 'Rental'
-        : 'Borrowing';
+    final offerType = request['request_type'] == 'rent' ? 'Rental' : 'Rental';
     final requestId = request['request_id'] as int;
     final itemName = switch (request['equipment_listings']) {
       {'item_name': final String name} => name,
@@ -208,7 +206,7 @@ class HandoverPassData {
   }
 
   String get displayTitle => itemName ?? reference;
-  String get roleLabel => isOwner ? 'Lending' : 'Borrowing';
+  String get roleLabel => isOwner ? 'Listing' : 'Renting';
   bool get isDeclined => statusLabel == 'Declined';
   bool get isCancelled => statusLabel == 'Cancelled';
   bool get isExpired => statusLabel == 'Expired';
@@ -264,7 +262,7 @@ class HandoverPassData {
   String? get counterpartLabel {
     final name = counterpartName?.trim();
     if (name == null || name.isEmpty) return null;
-    return isOwner ? 'Borrower: $name' : 'Owner: $name';
+    return isOwner ? 'Renter: $name' : 'Owner: $name';
   }
 
   /// Current handover step (1..4). 5 means completed (all 4 notches done).
@@ -293,13 +291,13 @@ class HandoverPassData {
     }
     if (isReturned) {
       return isOwner && bookingRating == null
-          ? 'Returned · Tap to rate borrower'
+          ? 'Returned · Tap to rate renter'
           : 'View booking summary';
     }
     if (isClosed) return 'View booking summary';
     if (isAwaitingDeposit) {
       return isOwner
-          ? 'Waiting for borrower’s GCash deposit'
+          ? 'Waiting for renter’s GCash deposit'
           : 'Tap to pay ${formattedTotalPayable ?? formattedDeposit} via GCash';
     }
     if (isReadyToRelease) {
@@ -360,7 +358,7 @@ class HandoverPassData {
     if (isExpired) return 'Closed · Request expired';
     if (isAwaitingDeposit) {
       return isOwner
-          ? 'Waiting on borrower · Step 2 of 4'
+          ? 'Waiting on renter · Step 2 of 4'
           : 'Action needed · Step 2 of 4';
     }
     if (isOwner) return 'Action needed · Step $currentStep of 4';
@@ -416,8 +414,8 @@ class HandoverPassData {
       2 =>
         isOwner
             ? (offerType == 'Rental'
-                  ? 'Waiting for the borrower to pay the refundable deposit and rental fee via PayMongo GCash. Pickup unlocks automatically once paid.'
-                  : 'Waiting for the borrower to pay the refundable deposit via PayMongo GCash. Pickup unlocks automatically once paid.')
+                  ? 'Waiting for the renter to pay the refundable deposit and rental fee via PayMongo GCash. Pickup unlocks automatically once paid.'
+                  : 'Waiting for the renter to pay the refundable deposit via PayMongo GCash. Pickup unlocks automatically once paid.')
             : (offerType == 'Rental'
                   ? 'Pay the refundable deposit and rental fee via PayMongo GCash below. Pickup unlocks automatically once confirmed.'
                   : 'Pay the refundable security deposit via PayMongo GCash below. Pickup unlocks automatically once confirmed.'),
@@ -532,20 +530,20 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
         _submittedComment = comment.isEmpty ? null : comment;
         _changed = true;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Borrower rating submitted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Renter rating submitted.')));
     } on PostgrestException catch (e) {
       if (!mounted) return;
       setState(() {
         _ratingError = e.message.isNotEmpty
             ? e.message
-            : 'Could not submit borrower rating. Try again.';
+            : 'Could not submit renter rating. Try again.';
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _ratingError = 'Could not submit borrower rating. Try again.';
+        _ratingError = 'Could not submit renter rating. Try again.';
       });
     } finally {
       if (mounted) setState(() => _submittingRating = false);
@@ -804,7 +802,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                     ),
                     const SizedBox(height: PadaroSpace.xs),
                     Text(
-                      'Let the lender know you are ready to return the item early. Only the lender can confirm the return.',
+                      'Let the owner know you are ready to return the item early. Only the owner can confirm the return.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -917,7 +915,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
       if (!mounted) return;
       setState(() => _data = refreshed);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Early return request sent to lender.')),
+        const SnackBar(content: Text('Early return request sent to owner.')),
       );
     } catch (_) {
       if (!mounted) return;
@@ -1463,7 +1461,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                 ),
                                 label: Text(
                                   data.isOwner
-                                      ? 'Message borrower'
+                                      ? 'Message renter'
                                       : 'Message owner',
                                 ),
                               ),
@@ -2106,7 +2104,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                     client: widget.client,
                                                     objectPath: photoPath,
                                                     label:
-                                                        'Borrower return proof',
+                                                        'Renter return proof',
                                                   ),
                                                 ],
                                               ],
@@ -2131,7 +2129,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                             ReturnProofPhotoCard(
                                               client: widget.client,
                                               objectPath: bPhoto,
-                                              label: 'Borrower return proof',
+                                              label: 'Renter return proof',
                                             ),
                                             const SizedBox(
                                               height: PadaroSpace.xs,
@@ -2299,7 +2297,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                           const SizedBox(width: PadaroSpace.sm),
                                           Expanded(
                                             child: Text(
-                                              '3. Release item is locked until the borrower settles the deposit via PayMongo GCash.',
+                                              '3. Release item is locked until the renter settles the deposit via PayMongo GCash.',
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
                                                     color:

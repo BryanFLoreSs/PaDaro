@@ -118,7 +118,7 @@ void main() {
       expect(requestFetches, 3);
 
       // Switch to Lending mode: lands on Inbox with Lending 3-tab bar.
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       expect(find.byType(PadaroFloatingNavBar), findsOneWidget);
       expect(find.text('Incoming requests'), findsOneWidget);
@@ -140,7 +140,7 @@ void main() {
       expect(find.text('My own ladder'), findsOneWidget);
 
       // Switch back to Borrowing mode: typed search text in Explore is preserved.
-      await tester.tap(find.text('Borrowing').first);
+      await tester.tap(find.text('Renting').first);
       await tester.pumpAndSettle();
       expect(find.text('drill'), findsOneWidget);
 

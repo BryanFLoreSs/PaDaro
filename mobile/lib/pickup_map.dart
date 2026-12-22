@@ -400,7 +400,7 @@ class _PickupPinFieldState extends State<PickupPinField> {
                           ? (_resolvedLabel != null
                                 ? '$_resolvedLabel (${widget.coordinates!.formatted})'
                                 : 'GPS: ${widget.coordinates!.formatted} · Live directions enabled after approval.')
-                          : 'Drag the map to pin your handover spot so approved borrowers get live GPS directions.',
+                          : 'Drag the map to pin your handover spot so approved renters get live GPS directions.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),

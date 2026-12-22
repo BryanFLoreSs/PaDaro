@@ -57,7 +57,7 @@ class ChatItemCardData {
             : 'Active',
         offer: (decoded['offer'] as String?)?.trim().isNotEmpty == true
             ? (decoded['offer'] as String).trim()
-            : 'Borrowing',
+            : 'Rental',
         pickup: (decoded['pickup'] as String?)?.trim(),
       );
     } catch (_) {
@@ -265,7 +265,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
           final fee = row['agreed_rental_fee'] as num?;
           final offer = isRent && fee != null
               ? 'Rental · ₱${fee.toStringAsFixed(fee % 1 == 0 ? 0 : 2)} · #$reqId'
-              : '${isRent ? 'Rental' : 'Borrowing'} · #$reqId';
+              : 'Rental · #$reqId';
           items.add(
             ChatItemCardData(
               listingId: id,

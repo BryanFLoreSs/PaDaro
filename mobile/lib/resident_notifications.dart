@@ -532,7 +532,7 @@ class _ResidentNotificationsScreenState
                       title: _filter == NotificationFilterGroup.all
                           ? 'No notifications yet'
                           : 'No ${_filter.label.toLowerCase()} notifications',
-                      message: 'Updates for listings, borrower schedules, messages, and promotions will show up here.',
+                      message: 'Updates for listings, renter schedules, messages, and promotions will show up here.',
                       actionLabel: _filter == NotificationFilterGroup.all
                           ? null
                           : 'Show all',

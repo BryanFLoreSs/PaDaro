@@ -208,7 +208,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lending').first);
+      await tester.tap(find.text('Listing').first);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -218,7 +218,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Recent applying to borrow (4)'), findsOneWidget);
+      expect(find.text('Recent rental requests (4)'), findsOneWidget);
       expect(find.text('+1 more'), findsOneWidget);
       expect(find.text('Ana Santos'), findsOneWidget);
       expect(find.text('Ben Cruz'), findsOneWidget);

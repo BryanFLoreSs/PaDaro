@@ -72,12 +72,12 @@ void main() {
         ),
       );
 
-      expect(find.text('Waiting on borrower · Step 2 of 4'), findsOneWidget);
+      expect(find.text('Waiting on renter · Step 2 of 4'), findsOneWidget);
       expect(find.text('1. Request approved'), findsOneWidget);
       expect(find.text('Confirm deposit received'), findsNothing);
       expect(
         find.text(
-          '3. Release item is locked until the borrower settles the deposit via PayMongo GCash.',
+          '3. Release item is locked until the renter settles the deposit via PayMongo GCash.',
         ),
         findsOneWidget,
       );
@@ -218,12 +218,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Borrower: Marco Reyes · ₱300'), findsOneWidget);
+      expect(find.text('Renter: Marco Reyes · ₱300'), findsOneWidget);
 
       await tester.tap(find.text('Heavy-Duty Folding Table'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Borrower: Marco Reyes'), findsOneWidget);
+      expect(find.text('Renter: Marco Reyes'), findsOneWidget);
       expect(find.text('Agreed fee'), findsOneWidget);
       expect(find.text('₱300'), findsOneWidget);
     },

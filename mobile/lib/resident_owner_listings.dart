@@ -232,7 +232,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       spotlightRadius: PadaroRadius.pill,
       icon: Icons.swap_horiz_rounded,
       title: 'Rent or list anytime',
-      description: 'Stay in Renting to find equipment, or switch to Lending to list your own equipment and manage incoming requests.',
+      description: 'Stay in Renting to find equipment, or switch to Listing to list your own equipment and manage incoming requests.',
     ),
     PadaroTourStep(
       targetKey: _tourNavBarKey,
@@ -1100,7 +1100,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         ? 'Reason: ${widget.verificationNotes}'
         : (widget.hasIdDocument
               ? 'Your valid ID is under review.'
-              : 'Upload any valid ID photo to borrow or list items.');
+              : 'Upload any valid ID photo to rent or list items.');
 
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final actionButton = widget.onOpenVerification == null
@@ -2304,8 +2304,8 @@ class _RecentApplicantsStrip extends StatelessWidget {
               Expanded(
                 child: Text(
                   pending.isNotEmpty
-                      ? 'Recent applying to borrow (${pending.length})'
-                      : 'Scheduled borrowers (${applicants.length})',
+                      ? 'Recent rental requests (${pending.length})'
+                      : 'Scheduled renters (${applicants.length})',
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: colors.onSurface,

@@ -270,7 +270,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lending').first);
+    await tester.tap(find.text('Listing').first);
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(

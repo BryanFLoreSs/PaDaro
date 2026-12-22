@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
 
   const hookSecret = Deno.env.get('SEND_EMAIL_HOOK_SECRET');
   const apiKey = Deno.env.get('RESEND_API_KEY');
-  const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'PaDaro <onboarding@resend.dev>';
+  const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || Deno.env.get('RESEND_FROM') || 'PaDaro <onboarding@resend.dev>';
   if (!hookSecret) {
     return new Response(JSON.stringify({ error: 'SEND_EMAIL_HOOK_SECRET is not configured' }), {
       status: 500,

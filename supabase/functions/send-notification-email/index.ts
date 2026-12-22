@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const resendKey = Deno.env.get('RESEND_API_KEY') || '';
-  const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'PaDaro <onboarding@resend.dev>';
+  const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || Deno.env.get('RESEND_FROM') || 'PaDaro <onboarding@resend.dev>';
 
   if (!supabaseUrl || !serviceKey) {
     return new Response(JSON.stringify({ error: 'Server environment not configured' }), {

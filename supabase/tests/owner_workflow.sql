@@ -95,7 +95,7 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE='XX000', MESSAGE='Borrower uploaded another owner photo';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
-    IF NOT EXISTS (SELECT FROM public.search_borrow_listings('Workflow drill',today+1,today+2)) THEN
+    IF NOT EXISTS (SELECT FROM public.search_equipment_listings('Workflow drill',today+1,today+2,'rent')) THEN
         RAISE EXCEPTION 'Early return did not free later dates';
     END IF;
 END;

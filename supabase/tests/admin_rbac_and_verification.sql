@@ -34,7 +34,7 @@ SELECT public.submit_resident_id_document('90000000-0000-4000-8000-000000000003/
 DO $$
 BEGIN
     BEGIN
-        PERFORM public.create_borrow_listing('Blocked drill', 'Should fail until verified');
+        PERFORM public.create_equipment_listing('Blocked drill', 'Should fail until verified', 'rent', 150.00);
         RAISE EXCEPTION USING ERRCODE = 'XX000', MESSAGE = 'Unverified resident created a listing';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
@@ -80,7 +80,7 @@ END;
 $$;
 
 SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000003', true);
-SELECT public.create_borrow_listing('Verified drill', 'Created after ID verification');
+SELECT public.create_equipment_listing('Verified drill', 'Created after ID verification', 'rent', 150.00);
 
 SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000002', true);
 INSERT INTO public.listing_reviews (listing_id, administrator_id, review_outcome)

@@ -3,50 +3,7 @@
 //   supabase secrets set PAYMONGO_WEBHOOK_SECRET=whsk_... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=...
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-
-const WEBHOOK_TOLERANCE_SECONDS = 300;
-
-async function verifyPaymongoSignature(
-  rawBody: string,
-  header: string,
-  secret: string,
-  requireLive: boolean,
-): Promise<boolean> {
-  const parts = Object.fromEntries(
-    header.split(',').map(part => {
-      const [k, ...v] = part.trim().split('=');
-      return [k, v.join('=')];
-    }),
-  );
-  const timestamp = parts.t;
-  const expected = requireLive ? parts.li : (parts.li || parts.te);
-  if (!timestamp || !expected) return false;
-
-  const tsSeconds = Number(timestamp);
-  if (!Number.isInteger(tsSeconds) || tsSeconds <= 0) return false;
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  if (Math.abs(nowSeconds - tsSeconds) > WEBHOOK_TOLERANCE_SECONDS) return false;
-
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(`${timestamp}.${rawBody}`));
-  const computed = Array.from(new Uint8Array(mac))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-
-  if (computed.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < computed.length; i++) {
-    diff |= computed.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return diff === 0;
-}
+import { verifyPaymongoSignature } from '../_shared/paymongo_signature.ts';
 
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') {

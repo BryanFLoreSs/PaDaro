@@ -1,0 +1,36 @@
+appId: com.padaro.app
+name: PaDaro Sample Preview Smoke Flow
+tags:
+  - preview
+  - smoke
+---
+- launchApp
+- assertVisible: "Rent equipment"
+- assertVisible: "Enter sample preview"
+- tapOn: "Enter sample preview"
+
+# Explore screen
+- assertVisible: ".*Tools near you.*"
+- assertVisible: "Search equipment"
+- assertVisible: "DeWalt 18V Cordless Drill.*"
+
+# Open listing detail and return
+- tapOn: "DeWalt 18V Cordless Drill.*"
+- assertVisible: "Equipment details"
+- assertVisible: "Request dates"
+- tapOn: "Back"
+- assertVisible: ".*Tools near you.*"
+
+# Switch to My requests tab
+- tapOn: "My requests.*"
+- assertVisible: "My requests"
+- assertVisible: "No requests yet"
+
+# Switch to Owner tab
+- tapOn: "Owner.*"
+- assertVisible: "Owner workspace"
+- assertVisible: "My listings.*"
+
+# Return to Explore tab
+- tapOn: "Explore.*"
+- assertVisible: ".*Tools near you.*"

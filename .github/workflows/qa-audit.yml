@@ -1,0 +1,33 @@
+name: QA audit checks
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/tests/**'
+      - 'landing/**'
+      - '.maestro/**'
+      - '.agents/qa-project-context.md'
+      - 'scripts/qa-check.mjs'
+      - '.github/workflows/qa-audit.yml'
+  push:
+    branches: [main, development]
+    paths:
+      - 'supabase/tests/**'
+      - 'landing/**'
+      - '.maestro/**'
+      - '.agents/qa-project-context.md'
+      - 'scripts/qa-check.mjs'
+      - '.github/workflows/qa-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  qa-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/qa-check.mjs

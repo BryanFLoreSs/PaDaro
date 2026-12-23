@@ -1,6 +1,7 @@
 -- Minimal Supabase Auth interface for disposable PostgreSQL test databases.
 CREATE ROLE anon;
 CREATE ROLE authenticated;
+CREATE ROLE service_role BYPASSRLS;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (
     id uuid PRIMARY KEY,

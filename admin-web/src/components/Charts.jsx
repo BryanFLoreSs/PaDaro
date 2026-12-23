@@ -27,14 +27,8 @@ export function TrendChart({ points, valueKey, formatValue, label }) {
   return (
     <div className="trend-chart">
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="padaroTrendFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
         <line x1={padX} y1={padY + innerH} x2={width - padX} y2={padY + innerH} stroke="var(--line)" strokeWidth="1" />
-        <polygon points={area} fill="url(#padaroTrendFill)" />
+        <polygon points={area} fill="var(--primary)" fillOpacity="0.10" />
         <polyline fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={polyline} />
         {coords.map(({ x, y, point }) => (
           <circle key={point.bucket_date} cx={x} cy={y} r="3.5" fill="var(--primary)">

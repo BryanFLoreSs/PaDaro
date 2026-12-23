@@ -37,7 +37,7 @@ const LABELS = {
   rejected: 'Rejected',
   pending: 'Pending review',
   awaiting_release: 'Awaiting pickup',
-  released: 'With borrower',
+  released: 'With renter',
   returned: 'Returned',
   overdue: 'Overdue',
   resident: 'User',
@@ -61,11 +61,14 @@ export function Badge({ value, children }) {
 export function BrandMark({ size = 40 }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="PaDaro">
-      <rect width="100" height="100" rx="28" fill="#193e31" />
-      <rect x="27" y="24" width="15" height="52" rx="7.5" fill="#e7eddf" />
-      <rect x="58" y="24" width="15" height="52" rx="7.5" fill="#e7eddf" />
-      <rect x="34.5" y="44.5" width="31" height="11" rx="5.5" fill="#8fbf8a" />
-      <circle cx="50" cy="35.5" r="3.75" fill="#d8eadd" />
+      <rect width="100" height="100" rx="28" fill="#b84111" />
+      <path
+        fillRule="evenodd"
+        fill="#fffdf9"
+        d="M 25 27.5 A 6.5 6.5 0 0 1 31.5 21 H 56 A 18 18 0 0 1 56 57 H 38 V 72.5 A 6.5 6.5 0 0 1 25 72.5 Z M 38 33 H 55 A 6 6 0 0 1 55 45 H 38 Z"
+      />
+      <path d="M 47 67 Q 60 61.5 73 64" fill="none" stroke="#f9d5be" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M 47 76 Q 57 71.5 67 73.5" fill="none" stroke="#f9d5be" strokeWidth="6.5" strokeLinecap="round" />
     </svg>
   );
 }

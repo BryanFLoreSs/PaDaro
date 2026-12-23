@@ -147,7 +147,7 @@ export function BusinessOverview({ client, refreshKey, onError }) {
                     tone: 'good',
                   },
                   { label: 'Active Equipment Owners', count: funnel.active_owners || 0, tone: 'info' },
-                  { label: 'Active Borrowers / Renters', count: funnel.active_borrowers || 0, tone: 'info' },
+                  { label: 'Active Renters', count: funnel.active_borrowers || 0, tone: 'info' },
                 ]}
               />
             </article>

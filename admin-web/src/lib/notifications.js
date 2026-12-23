@@ -26,7 +26,7 @@ export const NOTIFICATION_TEMPLATES = [
     audience: 'overdue_borrowers',
     category: 'overdue_alert',
     title: 'Action needed: Overdue equipment return',
-    body: 'Your borrowed or rented item in PaDaro is past its return due date. Please coordinate with the equipment owner right away to return the item and complete the handover.',
+    body: 'Your rented item in PaDaro is past its return due date. Please coordinate with the equipment owner right away to return the item and complete the handover.',
   },
   {
     id: 'announcement',

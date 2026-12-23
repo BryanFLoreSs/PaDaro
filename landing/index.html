@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PaDaro · Rent equipment, machinery, and vehicles</title>
   <meta name="description" content="PaDaro is a rental marketplace for equipment, machinery, vehicles, and tools. Renters get the equipment they need; owners put idle machines to work. Verified accounts, no double bookings, refundable deposits.">
-  <meta name="theme-color" content="#193E31">
+  <meta name="theme-color" content="#B84111">
   <meta property="og:title" content="PaDaro · Rent equipment, machinery, and vehicles">
   <meta property="og:description" content="Book a combine harvester, a cargo truck, or a power drill from owners near you. Mag-PaDaro ta.">
   <meta property="og:image" content="assets/og-banner-1200x630-forest.png">
@@ -13,60 +13,65 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon-180x180.png">
   <style>
     :root {
-      --forest: #193E31;
-      --forest-deep: #112B22;
-      --forest-tint: #E8F1EC;
-      --bg: #F3F4F2;
+      --brand: #B84111;
+      --brand-hover: #9A340C;
+      --brand-tint: #FCE8DF;
+      --on-brand: #FFFFFF;
+      --charcoal: #1C1917;
+      --charcoal-deep: #141312;
+      --bg: #F6F5F2;
       --surface: #FFFFFF;
-      --surface-subtle: #F7F9F7;
-      --ink: #141C18;
-      --muted: #505E56;
-      --border: #DDE3DE;
-      --dashed: #BFC9C2;
-      --success-fg: #1E6B3F; --success-bg: #DDF1E3;
-      --attention-fg: #7A4206; --attention-bg: #FDEBCF;
-      --info-fg: #1F4E7A; --info-bg: #E1ECF7;
-      --on-forest: #FFFFFF;
-      --on-forest-muted: rgba(255, 255, 255, 0.74);
-      --shadow: 0 1px 2px rgba(17, 43, 34, 0.06), 0 8px 24px rgba(17, 43, 34, 0.08);
-      --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-sheet: 22px;
+      --surface-subtle: #EFEDE8;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --border: #E5E2DC;
+      --border-strong: #D4CFC7;
+      --dashed: #B5AFA7;
+      --success-fg: #16653A; --success-bg: #DCF4E4;
+      --attention-fg: #8A4604; --attention-bg: #FEECD0;
+      --info-fg: #1B4F7D; --info-bg: #E0EEF9;
+      --on-charcoal: #F5F5F4;
+      --on-charcoal-muted: rgba(245, 245, 244, 0.78);
+      --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-sheet: 20px;
       --max: 1120px;
       color-scheme: light;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --forest: #2F6B55;
-        --forest-deep: #0C1F18;
-        --forest-tint: #1B2E26;
-        --bg: #0F1513;
-        --surface: #17201C;
-        --surface-subtle: #1C2621;
-        --ink: #E9EFEB;
-        --muted: #A6B4AC;
-        --border: #2A3731;
-        --dashed: #3A4A42;
-        --success-fg: #8FD3A8; --success-bg: #183626;
-        --attention-fg: #F3C37E; --attention-bg: #3A2A12;
-        --info-fg: #9CC3EA; --info-bg: #172A3C;
-        --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+        --brand: #F08A4B;
+        --brand-hover: #F5A06B;
+        --brand-tint: #3A1D10;
+        --on-brand: #2D0F04;
+        --bg: #181615;
+        --surface: #1E1C1A;
+        --surface-subtle: #23201E;
+        --ink: #F5F5F4;
+        --muted: #A8A29E;
+        --border: #2E2B28;
+        --border-strong: #3F3B37;
+        --dashed: #57534E;
+        --success-fg: #8EE0AE; --success-bg: #143324;
+        --attention-fg: #F7C97E; --attention-bg: #36270E;
+        --info-fg: #A3CAF2; --info-bg: #16293D;
         color-scheme: dark;
       }
     }
     :root[data-theme="dark"] {
-      --forest: #2F6B55;
-      --forest-deep: #0C1F18;
-      --forest-tint: #1B2E26;
-      --bg: #0F1513;
-      --surface: #17201C;
-      --surface-subtle: #1C2621;
-      --ink: #E9EFEB;
-      --muted: #A6B4AC;
-      --border: #2A3731;
-      --dashed: #3A4A42;
-      --success-fg: #8FD3A8; --success-bg: #183626;
-      --attention-fg: #F3C37E; --attention-bg: #3A2A12;
-      --info-fg: #9CC3EA; --info-bg: #172A3C;
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+      --brand: #F08A4B;
+      --brand-hover: #F5A06B;
+      --brand-tint: #3A1D10;
+      --on-brand: #2D0F04;
+      --bg: #181615;
+      --surface: #1E1C1A;
+      --surface-subtle: #23201E;
+      --ink: #F5F5F4;
+      --muted: #A8A29E;
+      --border: #2E2B28;
+      --border-strong: #3F3B37;
+      --dashed: #57534E;
+      --success-fg: #8EE0AE; --success-bg: #143324;
+      --attention-fg: #F7C97E; --attention-bg: #36270E;
+      --info-fg: #A3CAF2; --info-bg: #16293D;
       color-scheme: dark;
     }
 
@@ -88,35 +93,36 @@
     .num { font-variant-numeric: tabular-nums; }
     .skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: 8px 12px; border-radius: var(--r-sm); z-index: 10; }
     .skip:focus { left: 8px; }
-    :focus-visible { outline: 3px solid #5FB38D; outline-offset: 3px; border-radius: 6px; }
+    :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
 
     /* Header */
     header.site {
-      background: var(--forest-deep);
-      color: var(--on-forest);
+      background: var(--surface);
+      color: var(--ink);
+      border-bottom: 1px solid var(--border);
     }
     .nav { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 16px; }
     .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: 0.06em; font-size: 18px; }
-    .brand img { width: 34px; height: 34px; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
     .nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-    .nav ul a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; text-decoration: none; color: var(--on-forest-muted); font-size: 15px; font-weight: 600; border-radius: var(--r-sm); }
-    .nav ul a:hover { color: var(--on-forest); }
+    .nav ul a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 600; border-radius: var(--r-sm); }
+    .nav ul a:hover { color: var(--ink); background: var(--surface-subtle); }
     @media (max-width: 640px) { .nav ul li:not(:last-child) { display: none; } }
 
     /* Hero */
-    .hero { background: var(--forest-deep); color: var(--on-forest); padding: 40px 0 72px; overflow: hidden; }
+    .hero { background: var(--bg); color: var(--ink); padding: 40px 0 72px; overflow: hidden; }
     .hero-grid { display: grid; gap: 48px; align-items: center; }
     @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.1fr 0.9fr; padding-top: 24px; } }
-    .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A9D9C2; margin: 0 0 16px; }
+    .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); margin: 0 0 16px; }
     .hero h1 { font-size: clamp(36px, 7vw, 60px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; font-weight: 800; max-width: 14ch; }
-    .hero p.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--on-forest-muted); max-width: 46ch; margin: 0 0 32px; }
+    .hero p.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 32px; }
     .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; }
-    .btn-light { background: #FFFFFF; color: #112B22; }
-    .btn-light:hover { background: #E8F1EC; }
-    .btn-ghost { border: 1.5px solid rgba(255, 255, 255, 0.4); color: #FFFFFF; }
-    .btn-ghost:hover { border-color: #FFFFFF; }
-    .hero-note { margin: 20px 0 0; font-size: 14px; color: var(--on-forest-muted); }
+    .btn-primary { background: var(--brand); color: var(--on-brand); }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border: 1.5px solid var(--border-strong); }
+    .btn-secondary:hover { background: var(--surface-subtle); }
+    .hero-note { margin: 20px 0 0; font-size: 14px; color: var(--muted); }
 
     /* Real app screenshot (iOS Simulator, Explore tab) in a phone frame */
     .phone {
@@ -124,8 +130,9 @@
       margin: 0 auto;
       border-radius: 48px;
       padding: 10px;
-      background: #0A1813;
-      box-shadow: 0 0 0 1.5px #3E5A4D, 0 0 90px rgba(95, 179, 141, 0.28), 0 30px 60px rgba(0, 0, 0, 0.4);
+      background: var(--charcoal);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 28px rgba(28, 25, 23, 0.14);
       transform: rotate(-2deg);
     }
     .phone img { width: 100%; height: auto; border-radius: 38px; }
@@ -134,7 +141,7 @@
     /* Sections */
     section { padding: 80px 0; }
     .section-head { max-width: 640px; margin-bottom: 40px; }
-    .section-head .eyebrow { color: var(--success-fg); }
+    .section-head .eyebrow { color: var(--brand); }
     h2 { font-size: clamp(28px, 4.5vw, 40px); line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 14px; font-weight: 800; }
     .section-head p { color: var(--muted); margin: 0; font-size: 18px; }
 
@@ -145,7 +152,7 @@
     .steps li::before {
       counter-increment: step; content: counter(step);
       display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center;
-      border-radius: 12px; background: var(--forest-tint); color: var(--success-fg); font-weight: 800; margin-bottom: 16px;
+      border-radius: 12px; background: var(--brand-tint); color: var(--brand); font-weight: 800; margin-bottom: 16px;
     }
     .steps h3 { margin: 0 0 8px; font-size: 20px; }
     .steps p { margin: 0; color: var(--muted); }
@@ -155,7 +162,7 @@
     .rules { display: grid; gap: 16px; }
     @media (min-width: 760px) { .rules { grid-template-columns: repeat(2, 1fr); } }
     .rule { display: grid; grid-template-columns: 48px 1fr; gap: 16px; padding: 22px; border-radius: var(--r-lg); background: var(--surface-subtle); border: 1px solid var(--border); }
-    .rule .ico { width: 48px; height: 48px; border-radius: 14px; background: var(--forest); color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+    .rule .ico { width: 48px; height: 48px; border-radius: 14px; background: var(--brand); color: var(--on-brand); display: flex; align-items: center; justify-content: center; }
     .rule .ico svg { width: 24px; height: 24px; }
     .rule h3 { margin: 2px 0 6px; font-size: 18px; }
     .rule p { margin: 0; color: var(--muted); font-size: 16px; }
@@ -178,11 +185,11 @@
     @media (min-width: 640px) { .team { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 1024px) { .team { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .member { height: 100%; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-sheet); overflow: hidden; display: flex; flex-direction: column; }
-    .member figure { margin: 0; aspect-ratio: 1 / 1; background: var(--forest-tint); overflow: hidden; }
+    .member figure { margin: 0; aspect-ratio: 1 / 1; background: var(--brand-tint); overflow: hidden; }
     .member img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
-    .member .initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 800; letter-spacing: 0.02em; color: var(--success-fg); }
+    .member .initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 800; letter-spacing: 0.02em; color: var(--brand); }
     .member .body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-    .member .role { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--success-fg); }
+    .member .role { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
     .member h3 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
     .member p.desc { margin: 0; color: var(--muted); font-size: 15.5px; }
     /* Course: subjects and instructors */
@@ -191,19 +198,21 @@
     .subjects { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
     @media (min-width: 760px) { .subjects { grid-template-columns: repeat(3, 1fr); } }
     .subject { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
-    .subject .role { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--success-fg); }
+    .subject .role { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
     .subject p { margin: 0; font-size: 17px; font-weight: 600; }
 
     /* Get the app */
-    .get { background: var(--forest-deep); color: var(--on-forest); }
+    .get { background: var(--charcoal); color: var(--on-charcoal); }
     .get-card { display: grid; gap: 28px; align-items: center; }
     @media (min-width: 860px) { .get-card { grid-template-columns: 1.3fr 0.7fr; } }
     .get h2 { color: #FFFFFF; }
-    .get p { color: var(--on-forest-muted); margin: 0 0 24px; font-size: 18px; max-width: 52ch; }
-    .get-mark { justify-self: center; width: 160px; height: 160px; border-radius: 40px; background: var(--forest); display: flex; align-items: center; justify-content: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+    .get p { color: var(--on-charcoal-muted); margin: 0 0 24px; font-size: 18px; max-width: 52ch; }
+    .get .btn-primary { background: #B84111; color: #FFFFFF; }
+    .get .btn-primary:hover { background: #9A340C; }
+    .get-mark { justify-self: center; width: 160px; height: 160px; border-radius: 40px; background: #B84111; display: flex; align-items: center; justify-content: center; }
     .get-mark img { width: 120px; height: 120px; }
 
-    footer { background: var(--forest-deep); color: var(--on-forest-muted); border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 28px 0 36px; font-size: 14px; }
+    footer { background: var(--charcoal-deep); color: rgba(245, 245, 244, 0.74); border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 28px 0 36px; font-size: 14px; }
     .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
     footer a { color: #FFFFFF; }
   </style>
@@ -214,7 +223,7 @@
   <header class="site">
     <nav class="wrap nav" aria-label="Main">
       <a class="brand" href="#top">
-        <img src="assets/padaro-glyph-white.svg" alt="" width="34" height="34">
+        <img src="assets/favicon.svg" alt="" width="34" height="34">
         <span>PaDaro</span>
       </a>
       <ul>
@@ -234,8 +243,8 @@
           <h1>Mag-PaDaro ta. Get the tough jobs done.</h1>
           <p class="lede">Book a combine harvester for the season, a cargo truck for harvest hauling, or a power drill for the weekend. Every account is verified, and no item can be booked twice for the same day.</p>
           <div class="ctas">
-            <a class="btn btn-light" href="#get">Get PaDaro for Android</a>
-            <a class="btn btn-ghost" href="#how">See how it works</a>
+            <a class="btn btn-primary" href="#get">Get PaDaro for Android</a>
+            <a class="btn btn-secondary" href="#how">See how it works</a>
           </div>
           <p class="hero-note">Rentals are paid per day in pesos with refundable GCash deposits.</p>
         </div>
@@ -318,7 +327,7 @@
       <div class="wrap">
         <div class="about-intro">
           <div>
-            <p class="eyebrow" style="color: var(--success-fg);">Why PaDaro</p>
+            <p class="eyebrow">Why PaDaro</p>
             <h2>Pa-deliver, Pa-hakot, Pa-arkila… PaDaro</h2>
           </div>
           <p>“Mag-PaDaro ta” sounds natural in everyday talk around Bukidnon and across the country. For renters, it means getting the equipment you need without buying it. For owners, it is a reason to put idle machinery and vehicles to work.</p>
@@ -347,7 +356,7 @@
           <h2>Get PaDaro for Android</h2>
           <p>PaDaro is in early testing in Bukidnon. Ask the PaDaro team for the Android app, sign up with your email, and upload a valid ID to start renting.</p>
           <div class="ctas">
-            <a class="btn btn-light" href="https://github.com/BryanFLoreSs/PaDaro">View the project on GitHub</a>
+            <a class="btn btn-primary" href="https://github.com/BryanFLoreSs/PaDaro">View the project on GitHub</a>
           </div>
         </div>
         <div class="get-mark" aria-hidden="true"><img src="assets/padaro-glyph-white.svg" alt="" width="120" height="120"></div>

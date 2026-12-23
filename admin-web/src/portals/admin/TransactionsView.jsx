@@ -188,7 +188,7 @@ export function TransactionsView({ client, refreshKey, busy, onRunAction, onConf
 
           <SearchBar
             label="Search transactions"
-            placeholder="Search #ref, equipment, borrower, or owner…"
+            placeholder="Search #ref, equipment, renter, or owner…"
             value={query}
             onChange={next => { setQuery(next); setPage(0); }}
             resultCount={filtered.length}
@@ -227,7 +227,7 @@ export function TransactionsView({ client, refreshKey, busy, onRunAction, onConf
                           </div>
                         </td>
                         <td>
-                          <div>Borrower: {req.requester?.full_name || 'Unknown'}</div>
+                          <div>Renter: {req.requester?.full_name || 'Unknown'}</div>
                           <div className="muted">Owner: {listing.owner?.full_name || 'Unknown'}</div>
                         </td>
                         <td>

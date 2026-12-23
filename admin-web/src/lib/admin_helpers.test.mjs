@@ -132,7 +132,7 @@ test('searchListings matches item name, owner, category, and #id', () => {
   assert.deepEqual(searchListings(listings, '18v', categories).map(r => r.listing_id), [21]);
 });
 
-test('searchTransactions matches #ref, item, borrower, owner, and payment status', () => {
+test('searchTransactions matches #ref, item, renter, owner, and payment status', () => {
   const txs = [
     {
       transaction_id: 42,
@@ -195,7 +195,7 @@ test('buildTransactionsCsv exports header, fees, milestones, booking dates, and 
     },
   ], now);
 
-  assert.match(csv, /^Ref,Equipment,Type,Borrower,Owner,Rental Fee \(PHP\),Maintainer Service Fee \(PHP\),Payment Status,Transaction Status,Return Due \(ISO\),Paid At \(ISO\),Overdue,Booking Dates,Payment Method,Deposit Confirmed \(ISO\),Released \(ISO\),Returned \(ISO\)/);
+  assert.match(csv, /^Ref,Equipment,Type,Renter,Owner,Rental Fee \(PHP\),Maintainer Service Fee \(PHP\),Payment Status,Transaction Status,Return Due \(ISO\),Paid At \(ISO\),Overdue,Booking Dates,Payment Method,Deposit Confirmed \(ISO\),Released \(ISO\),Returned \(ISO\)/);
   assert.match(csv, /42,Pressure Washer,Rental,"Ana, Santos",Marco Reyes,300\.00,15\.00,paid,released,2026-11-28T15:59:00Z,2026-11-27T08:30:00Z,Yes,2026-11-28 to 2026-11-29,paymongo,2026-11-27T08:30:00Z,2026-11-28T01:00:00Z,/);
 });
 

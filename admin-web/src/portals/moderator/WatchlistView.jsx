@@ -48,7 +48,7 @@ export function WatchlistView({ rows, busy }) {
 
       <SearchBar
         label="Search watchlist"
-        placeholder="Search #ref, equipment, borrower, or owner…"
+        placeholder="Search #ref, equipment, renter, or owner…"
         value={query}
         onChange={next => { setQuery(next); setPage(0); }}
         resultCount={filtered.length}
@@ -71,7 +71,7 @@ export function WatchlistView({ rows, busy }) {
             <thead>
               <tr>
                 <th>Equipment & Booking</th>
-                <th>Borrower & Owner</th>
+                <th>Renter & Owner</th>
                 <th>Handover Status</th>
                 <th>Due / Return</th>
               </tr>
@@ -91,7 +91,7 @@ export function WatchlistView({ rows, busy }) {
                       </div>
                     </td>
                     <td>
-                      <div>Borrower: {row.borrower_name}</div>
+                      <div>Renter: {row.borrower_name}</div>
                       <div className="muted">Owner: {row.owner_name}</div>
                     </td>
                     <td>

@@ -5,7 +5,7 @@ import { reportWebError } from '../../lib/telemetry.js';
 
 const AUDIENCES = [
   { id: 'all_residents', label: 'All Active Users' },
-  { id: 'overdue_borrowers', label: 'Overdue Borrowers' },
+  { id: 'overdue_borrowers', label: 'Overdue Renters' },
   { id: 'moderators', label: 'All Moderators' },
   { id: 'user', label: 'Specific User' },
 ];

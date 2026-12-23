@@ -86,8 +86,8 @@ BEGIN
     EXCEPTION WHEN raise_exception THEN NULL;
     END;
 
-    request := public.request_borrow_listing(listing, DATE '2030-01-10', DATE '2030-01-10');
-    IF request <> public.request_borrow_listing(listing, DATE '2030-01-10', DATE '2030-01-10')
+    request := public.request_equipment_listing(listing, DATE '2030-01-10', DATE '2030-01-10', 'rent');
+    IF request <> public.request_equipment_listing(listing, DATE '2030-01-10', DATE '2030-01-10', 'rent')
         OR NOT EXISTS (SELECT FROM public.equipment_requests WHERE request_id = request AND request_status = 'pending') THEN
         RAISE EXCEPTION 'Expected one visible pending same-day request';
     END IF;

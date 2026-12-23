@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     return json(404, { error: 'Booking not found' });
   }
   if (claim.claim_status === 'forbidden') {
-    return json(403, { error: 'Only the borrower can pay for this booking' });
+    return json(403, { error: 'Only the renter can pay for this booking' });
   }
   if (claim.claim_status === 'not_approved') {
     return json(400, { error: 'Only approved bookings require PayMongo GCash deposit payment' });

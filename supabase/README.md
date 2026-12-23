@@ -11,12 +11,12 @@ Use a development project and sample accounts to verify row-level security and s
 1. In the [Supabase Dashboard](https://supabase.com/dashboard), use the group’s existing development project if one exists. Otherwise, create a project named `padaro-dev` in the group’s organization with the agreed region and plan. Store the database password in the team’s password manager.
 2. From the project’s **Connect** panel, get the HTTPS project URL and publishable key. Set those values in your local client configuration using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. The Flutter integration in issue #29 will consume this configuration.
 3. Under **Integrations → Data API**, verify the API is enabled. Leave automatic table exposure off. Add grants and row-level security policies with the reviewed migrations before exposing application tables.
-4. After applying the resident sign-up migration, enable email sign-ups and keep email confirmation enabled. Use two test inboxes controlled by the group to create a listing owner and borrower through the app. Keep the administrator account separately provisioned through trusted administration.
+4. After applying the resident sign-up migration, enable email sign-ups and keep email confirmation enabled. Use two test inboxes controlled by the group to create a listing owner and renter through the app. Keep the administrator account separately provisioned through trusted administration.
 
 | Test identity | Example placeholder email | Intended application access |
 | --- | --- | --- |
 | Equipment owner | `padaro-owner@example.invalid` | Resident who owns sample equipment. |
-| Borrower or renter | `padaro-borrower@example.invalid` | Different resident who requests sample equipment. |
+| Renter | `padaro-renter@example.invalid` | Different resident who requests sample equipment. |
 | Administrator | `padaro-admin@example.invalid` | Administrator for account, listing, and transaction checks. |
 
 The email addresses above are placeholders. These identities only establish sign-in. The reviewed schema and authorization policies in issues #27 and #28 will assign application permissions. An app administrator is separate from a Supabase dashboard member.
@@ -78,9 +78,9 @@ emails wait with `email_status = 'queued'`.
 2. Export the matching equipment photo objects separately and record the bucket
    and object paths. Record Auth users and any custom roles or policies that
    require separate recovery steps.
-3. Restore to an isolated project. Sign in as the sample owner, borrower, and
+3. Restore to an isolated project. Sign in as the sample owner, renter, and
    administrator and test authorized and denied actions for each. Compare a
-   booking with its owner, borrower, release and return state, and photo.
+   booking with its owner, renter, release and return state, and photo.
 4. Record the backup date, restore date, operator, and pass or fail for Auth,
    role boundaries, booking data, and photo access. Keep credentials and backup
    contents out of the handoff.

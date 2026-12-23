@@ -1,0 +1,12 @@
+project_id = "padaro"
+
+[auth]
+site_url = "https://padaro.vercel.app/"
+additional_redirect_urls = [
+  "io.supabase.padaro://login-callback/",
+  "https://padaro.vercel.app/",
+  "https://padaro.vercel.app/**",
+]
+
+[auth.email]
+otp_length = 6

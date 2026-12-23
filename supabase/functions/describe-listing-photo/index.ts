@@ -25,7 +25,7 @@ const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png']);
 const MAX_DESCRIPTION_LENGTH = 600;
 
 const PROMPT = [
-  'You help people in the Philippines list equipment, machinery, and vehicles that others can rent or borrow.',
+  'You help people in the Philippines list equipment, machinery, and vehicles that others can rent.',
   'Look at the photo and write a short listing description (2 to 4 sentences, under 500 characters).',
   'Say what the item is, its visible condition, and any visible accessories or parts.',
   'Only describe what you can actually see. Do not guess brand, price, age, or specs you cannot see.',

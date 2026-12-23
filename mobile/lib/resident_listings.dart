@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'resident_app_bar.dart';
+import 'resident_theme.dart';
 import 'sample_catalog.dart';
 
 enum ListingOffer {
@@ -80,7 +81,7 @@ class _ResidentListingsState extends State<ResidentListings> {
             child: ListTile(
               leading: switch (listing.photoAsset) {
                 final String photo => ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(PadaroRadius.sm),
                   child: Image.asset(
                     photo,
                     width: 48,
@@ -97,6 +98,9 @@ class _ResidentListingsState extends State<ResidentListings> {
                   listing.offer.label,
                   if (listing.dailyRate case final int rate) '₱$rate/day',
                 ].join(' · '),
+                style: PadaroTextStyles.numeric(
+                  Theme.of(context).listTileTheme.subtitleTextStyle,
+                ),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _edit(index),
@@ -299,7 +303,7 @@ class _ListingEditorState extends State<_ListingEditor> {
             ),
             if (_photoAsset case final String photo)
               ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(PadaroRadius.lg),
                 child: Image.asset(photo, height: 144, fit: BoxFit.cover),
               ),
             Align(

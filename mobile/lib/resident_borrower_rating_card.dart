@@ -62,7 +62,7 @@ class BorrowerRatingCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         isOwner
-                            ? 'Your rating for this borrower'
+                            ? 'Your rating for this renter'
                             : 'Owner rating',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -110,7 +110,7 @@ class BorrowerRatingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Rate this borrower',
+                  'Rate this renter',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -171,7 +171,7 @@ class BorrowerRatingCard extends StatelessWidget {
                     onPressed: submitting ? null : onSubmit,
                     icon: const Icon(Icons.star_rounded, size: 18),
                     label: Text(
-                      submitting ? 'Submitting…' : 'Submit borrower rating',
+                      submitting ? 'Submitting…' : 'Submit renter rating',
                     ),
                   ),
                 ),

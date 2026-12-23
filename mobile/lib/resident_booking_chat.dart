@@ -744,7 +744,6 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                                     .textTheme
                                                     .labelSmall
                                                     ?.copyWith(
-                                                      fontSize: 10,
                                                       color: colors
                                                           .onSurfaceVariant,
                                                     ),
@@ -857,13 +856,17 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                         ? colors.primary
                                         : colors.surfaceContainerHighest,
                                     borderRadius: BorderRadius.only(
-                                      topLeft: const Radius.circular(16),
-                                      topRight: const Radius.circular(16),
+                                      topLeft: const Radius.circular(
+                                        PadaroRadius.lg,
+                                      ),
+                                      topRight: const Radius.circular(
+                                        PadaroRadius.lg,
+                                      ),
                                       bottomLeft: Radius.circular(
-                                        isMine ? 16 : 4,
+                                        isMine ? PadaroRadius.lg : 4,
                                       ),
                                       bottomRight: Radius.circular(
-                                        isMine ? 4 : 16,
+                                        isMine ? 4 : PadaroRadius.lg,
                                       ),
                                     ),
                                   ),
@@ -898,7 +901,6 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                           time,
                                           style: theme.textTheme.labelSmall
                                               ?.copyWith(
-                                                fontSize: 10,
                                                 color: isMine
                                                     ? colors.onPrimary
                                                           .withValues(

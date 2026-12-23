@@ -53,7 +53,7 @@ void main() {
         await tap('Owner');
         if (!approve) {
           await tap('Decline request', scroll: true);
-          await tap('My requests');
+          await tap('Activity');
           expect(find.text('Declined'), findsOneWidget);
           expect(find.text('The owner declined this request.'), findsOneWidget);
           expect(find.text('Dates approved'), findsNothing);
@@ -67,7 +67,7 @@ void main() {
         expect(find.text('Deposit confirmed'), findsOneWidget);
         await tap('Mark as released', scroll: true);
         await tap('Mark as returned', scroll: true);
-        await tap('My requests');
+        await tap('Activity');
         expect(find.text('Returned'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

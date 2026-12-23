@@ -31,7 +31,7 @@ String buildAdminTransactionsCsv(
     'Ref',
     'Equipment',
     'Type',
-    'Borrower',
+    'Renter',
     'Owner',
     'Rental Fee (PHP)',
     'Maintainer Service Fee (PHP)',
@@ -59,8 +59,8 @@ String buildAdminTransactionsCsv(
     final cells = [
       row['transaction_id'] ?? '',
       listing['item_name'] ?? 'Equipment',
-      isRent ? 'Rental' : 'Borrowing',
-      (request['requester'] as Map?)?['full_name'] ?? 'Borrower',
+      'Rental',
+      (request['requester'] as Map?)?['full_name'] ?? 'Renter',
       (listing['owner'] as Map?)?['full_name'] ?? 'Owner',
       agreedFee == null ? '0.00' : agreedFee.toStringAsFixed(2),
       serviceFee.toStringAsFixed(2),
@@ -199,7 +199,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
     if (_isTransactionOverdue(row)) return ('Overdue', PadaroTone.danger);
     return switch (status) {
       'awaiting_release' => ('Awaiting pickup', PadaroTone.attention),
-      'released' => ('With borrower', PadaroTone.info),
+      'released' => ('With renter', PadaroTone.info),
       'returned' => ('Returned', PadaroTone.success),
       _ => (status.isEmpty ? 'Unknown' : status, PadaroTone.neutral),
     };
@@ -571,7 +571,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
     final req = (row['equipment_requests'] as Map?) ?? const {};
     final listing = (req['equipment_listings'] as Map?) ?? const {};
     final itemName = '${listing['item_name'] ?? 'Equipment'}';
-    final borrower = (req['requester'] as Map?)?['full_name'] ?? 'Borrower';
+    final borrower = (req['requester'] as Map?)?['full_name'] ?? 'Renter';
     final owner = (listing['owner'] as Map?)?['full_name'] as String?;
     final dueAt = row['return_due_at'] as String?;
     final paidAt = row['paid_at'] as String?;
@@ -665,8 +665,10 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                   rent != null
                       ? 'Deposit ${_peso(deposit ?? 100)} · Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)} · $payLabel'
                       : 'Deposit ${_peso(deposit ?? 100)} · $payLabel',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: PadaroTextStyles.numeric(
+                    theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -805,7 +807,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
 
   String get _searchHint => switch (_tab) {
     0 => 'Search equipment, owner, or description…',
-    1 => 'Search item, borrower, owner, or ref #…',
+    1 => 'Search item, renter, owner, or ref #…',
     _ => 'Search name, role, status, or ID #…',
   };
 
@@ -1106,10 +1108,10 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                         },
                       ),
                       if (visibleRows.isNotEmpty) ...[
-                        const SizedBox(height: PadaroSpace.xs),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Semantics(
+                        const SizedBox(height: PadaroSpace.sm),
+                        PadaroSectionHeader(
+                          'Transactions',
+                          trailing: Semantics(
                             button: true,
                             label:
                                 'Copy ${visibleRows.length} visible transactions as CSV',
@@ -1258,9 +1260,11 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
         ),
         Text(
           value,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: valueColor,
-            fontWeight: FontWeight.w800,
+          style: PadaroTextStyles.numeric(
+            theme.textTheme.titleLarge?.copyWith(
+              color: valueColor,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
@@ -1588,7 +1592,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
     if (_tab == 1) {
       final req = (row['equipment_requests'] as Map?) ?? const {};
       final listing = (req['equipment_listings'] as Map?) ?? const {};
-      final borrower = (req['requester'] as Map?)?['full_name'] ?? 'Borrower';
+      final borrower = (req['requester'] as Map?)?['full_name'] ?? 'Renter';
       final owner = (listing['owner'] as Map?)?['full_name'] as String?;
       final startDate = req['requested_start_date'] as String?;
       final endDate = req['requested_end_date'] as String?;
@@ -1598,7 +1602,6 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
       final payLabel = _paymentLabel(row['payment_status'] as String?);
       final (txLabel, txTone) = _transactionBadge(row);
       final isOverdue = txLabel == 'Overdue';
-      final isRent = req['request_type'] == 'rent';
 
       return Container(
         margin: const EdgeInsets.only(bottom: PadaroSpace.sm),
@@ -1632,7 +1635,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                         ),
                       ),
                       Text(
-                        'Ref #${row['transaction_id']} · ${isRent ? 'Rental' : 'Borrowing'}',
+                        'Ref #${row['transaction_id']} · Rental',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -1654,8 +1657,8 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                     Expanded(
                       child: Text(
                         owner != null && owner.isNotEmpty
-                            ? 'Borrower: $borrower · Owner: $owner'
-                            : 'Borrower: $borrower',
+                            ? 'Renter: $borrower · Owner: $owner'
+                            : 'Renter: $borrower',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -1714,9 +1717,11 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                       Expanded(
                         child: Text(
                           '${rent != null ? 'Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)}' : 'Rental'} · $payLabel',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurface,
-                            fontWeight: FontWeight.w600,
+                          style: PadaroTextStyles.numeric(
+                            theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),

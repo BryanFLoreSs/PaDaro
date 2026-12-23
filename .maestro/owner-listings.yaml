@@ -7,8 +7,8 @@ tags:
 - launchApp
 - assertVisible: "Equipment, machinery & vehicles"
 
-# Switch to Lending mode and open My listings tab
-- tapOn: "Lending mode.*"
+# Switch to Listing mode and open My listings tab
+- tapOn: "Listing mode.*"
 - tapOn: "My listings.*"
 - assertVisible: "[\\s\\S]*Your listings[\\s\\S]*"
 - assertVisible: "Add listing"
@@ -29,4 +29,4 @@ tags:
 # Cancel back to My listings without creating data
 - tapOn: "Back"
 - assertVisible: "[\\s\\S]*Your listings[\\s\\S]*"
-- tapOn: "Borrowing mode.*"
+- tapOn: "Renting mode.*"

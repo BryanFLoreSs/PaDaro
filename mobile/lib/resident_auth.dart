@@ -314,7 +314,16 @@ class _AuthScreenState extends State<AuthScreen> {
       _notice = null;
     });
     try {
-      await auth.signInWithOAuth(provider, redirectTo: _oauthRedirectUrl);
+      final launched = await auth.signInWithOAuth(
+        provider,
+        redirectTo: _oauthRedirectUrl,
+      );
+      if (!launched && mounted) {
+        setState(() {
+          _error =
+              'Could not open the browser to complete ${provider == OAuthProvider.google ? 'Google' : 'Facebook'} sign-in.';
+        });
+      }
     } on AuthException {
       if (!mounted) return;
       setState(() {
@@ -2320,7 +2329,7 @@ class _PasswordStrengthCard extends StatelessWidget {
               duration: PadaroMotion.of(context, PadaroMotion.medium),
               curve: PadaroMotion.enter,
               builder: (context, value, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(PadaroRadius.pill),
                 child: LinearProgressIndicator(
                   key: const ValueKey('password_strength_bar'),
                   value: value,

@@ -100,7 +100,7 @@ class ResidentDashboardSummary extends StatelessWidget {
               label: '$overdueCount overdue, filter overdue requests',
               child: InkWell(
                 onTap: onTapOverdue,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(PadaroRadius.pill),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     minWidth: 48,

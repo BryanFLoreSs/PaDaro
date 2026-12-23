@@ -98,12 +98,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Listing').first);
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(PadaroFloatingNavBar),
-          matching: find.text('My listings'),
+          matching: find.text('Listings'),
         ),
       );
       await tester.pumpAndSettle();
@@ -216,12 +214,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Listing').first);
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(PadaroFloatingNavBar),
-          matching: find.text('My listings'),
+          matching: find.text('Listings'),
         ),
       );
       await tester.pumpAndSettle();
@@ -331,6 +327,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Open listing in Explore: shows verification prompt instead of Request.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -240));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Cordless Jigsaw'));
       await tester.pumpAndSettle();
 
@@ -344,12 +342,10 @@ void main() {
       expect(verifyCalls, 1);
 
       // Switch to My listings when empty: shows verification empty state.
-      await tester.tap(find.text('Listing').first);
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(PadaroFloatingNavBar),
-          matching: find.text('My listings'),
+          matching: find.text('Listings'),
         ),
       );
       await tester.pumpAndSettle();
@@ -445,12 +441,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Listing').first);
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(PadaroFloatingNavBar),
-          matching: find.text('My listings'),
+          matching: find.text('Listings'),
         ),
       );
       await tester.pumpAndSettle();
@@ -712,12 +706,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Listing').first);
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(PadaroFloatingNavBar),
-          matching: find.text('My listings'),
+          matching: find.text('Listings'),
         ),
       );
       await tester.pumpAndSettle();

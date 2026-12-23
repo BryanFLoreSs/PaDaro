@@ -90,7 +90,7 @@ const privacyPolicy = LegalDocument(
           'cancel, and handover, return, and early-return records.',
       '- Messages you send in booking chat.',
       '- Optional return proof photos.',
-      '- Ratings you give borrowers.',
+      '- Ratings you give renters.',
     ]),
     LegalSection('Information collected when you use PaDaro', [
       '- Payment records: deposit and fee amounts, payment status, and '
@@ -241,7 +241,7 @@ const termsAndConditions = LegalDocument(
       'PaDaro helps people find, request, and track the rental '
           'of each other\'s equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, '
           'or insure the items listed. Each booking is an agreement between '
-          'the owner and the borrower. PaDaro provides the app '
+          'the owner and the renter. PaDaro provides the app '
           'and help mediate disputes, but are not a party to that agreement.',
     ]),
     LegalSection('Listing your equipment', [
@@ -299,13 +299,13 @@ const termsAndConditions = LegalDocument(
           'and may be adjusted to fix errors or abuse.',
     ]),
     LegalSection('Damage, loss, and disputes', [
-      '- The borrower is responsible for the item from release until the '
+      '- The renter is responsible for the item from release until the '
           'owner records its return.',
       '- If an item is damaged, lost, or returned late, the owner and '
-          'borrower should first try to settle it between themselves.',
+          'renter should first try to settle it between themselves.',
       '- If they cannot agree, either side can ask PaDaro to review it, and PaDaro '
           'which may decide how the deposit is handled and whether the '
-          'borrower should pay for repair or replacement.',
+          'renter should pay for repair or replacement.',
       '- Return proof photos and booking chat can be used as records during '
           'mediation.',
       'This does not replace barangay conciliation (Katarungang Pambarangay) '

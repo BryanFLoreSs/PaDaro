@@ -380,7 +380,7 @@ class PadaroStepProgress extends StatelessWidget {
               duration: PadaroMotion.of(context, PadaroMotion.slow),
               curve: PadaroMotion.enter,
               builder: (context, value, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(PadaroRadius.pill),
                 child: LinearProgressIndicator(
                   value: value,
                   minHeight: 6,
@@ -502,7 +502,7 @@ String padaroTimeGreeting({String? fullName, DateTime? now}) {
   return '$prefix, $first';
 }
 
-/// Segmented pill switch toggling between Borrowing and Lending modes.
+/// Segmented pill switch toggling between Renting and Listing modes.
 class PadaroRoleModeSwitch extends StatelessWidget {
   const PadaroRoleModeSwitch({
     super.key,
@@ -580,7 +580,7 @@ class PadaroRoleModeSwitch extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: fg,
-                      fontSize: compact ? 11.5 : 12.5,
+                      fontSize: compact ? 12 : 12.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
@@ -598,12 +598,13 @@ class PadaroRoleModeSwitch extends StatelessWidget {
                     ),
                     child: Text(
                       badgeCount > 9 ? '9+' : '$badgeCount',
-                      style: TextStyle(
-                        color: colors.onTertiary,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      style: PadaroTextStyles.numeric(
+                        theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onTertiary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
                       ),
                     ),
                   ),
@@ -665,6 +666,9 @@ class PadaroExploreHero extends StatelessWidget {
     this.subtitleAction,
     this.dense = false,
     this.tone = PadaroHeroTone.borrowing,
+    this.backgroundArtAsset,
+    this.darkBackgroundArtAsset,
+    this.heightFraction,
   });
 
   final String title;
@@ -676,6 +680,9 @@ class PadaroExploreHero extends StatelessWidget {
   final Widget? subtitleAction;
   final bool dense;
   final PadaroHeroTone tone;
+  final String? backgroundArtAsset;
+  final String? darkBackgroundArtAsset;
+  final double? heightFraction;
 
   @override
   Widget build(BuildContext context) {
@@ -683,6 +690,11 @@ class PadaroExploreHero extends StatelessWidget {
     final colors = theme.colorScheme;
     final headerBg = colors.surface;
     final headerBorder = colors.outlineVariant;
+    final isDark = theme.brightness == Brightness.dark;
+    final resolvedArtAsset = isDark
+        ? (darkBackgroundArtAsset ?? backgroundArtAsset)
+        : backgroundArtAsset;
+    final hasArt = resolvedArtAsset != null;
 
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final compact =
@@ -699,98 +711,193 @@ class PadaroExploreHero extends StatelessWidget {
               ? PadaroSpace.xl + PadaroSpace.sm
               : PadaroSpace.xxl + PadaroSpace.md);
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: headerBg,
-            border: Border(bottom: BorderSide(color: headerBorder)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              PadaroSpace.lg,
-              topInset + topPad,
-              PadaroSpace.lg,
-              gradientBottomPad + sheetLipHeight + extraScalePadding,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (topBar case final bar?) ...[
-                  bar,
-                  SizedBox(height: topBarGap),
-                ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.start,
-                    style:
-                        (useDense
-                                ? theme.textTheme.titleLarge
-                                : theme.textTheme.headlineMedium)
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: colors.onSurface,
-                            ),
-                  ),
-                ),
-                if (subtitleAction case final action?)
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final subtitleStyle = theme.textTheme.bodyMedium
-                          ?.copyWith(color: colors.onSurfaceVariant);
-                      if (textScale >= 1.35 || constraints.maxWidth < 300) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: PadaroSpace.xs),
-                            Text(
-                              subtitle,
-                              textAlign: TextAlign.start,
-                              style: subtitleStyle,
-                            ),
-                            const SizedBox(height: PadaroSpace.xs),
-                            action,
-                          ],
-                        );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: subtitleStyle,
-                            ),
+    final double? targetHeight = heightFraction != null
+        ? MediaQuery.sizeOf(context).height * heightFraction!
+        : null;
+
+    final titleWidget = Semantics(
+      header: true,
+      child: Text(
+        title,
+        textAlign: TextAlign.start,
+        style:
+            (useDense
+                    ? theme.textTheme.titleLarge
+                    : theme.textTheme.headlineMedium)
+                ?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: hasArt ? Colors.white : colors.onSurface,
+                  shadows: hasArt
+                      ? const [
+                          Shadow(
+                            color: Color(0x59000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 1),
                           ),
-                          const SizedBox(width: PadaroSpace.sm),
-                          action,
-                        ],
-                      );
-                    },
-                  )
-                else if (!compact) ...[
-                  const SizedBox(height: PadaroSpace.xs),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.start,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+                        ]
+                      : null,
+                ),
+      ),
+    );
+
+    final subtitleColor = hasArt
+        ? Colors.white.withValues(alpha: 0.92)
+        : colors.onSurfaceVariant;
+
+    final bottomContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        titleWidget,
+        if (subtitleAction case final action?)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final subtitleStyle = theme.textTheme.bodyMedium?.copyWith(
+                color: subtitleColor,
+              );
+              if (textScale >= 1.35 || constraints.maxWidth < 300) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: PadaroSpace.xs),
+                    Text(
+                      subtitle,
+                      textAlign: TextAlign.start,
+                      style: subtitleStyle,
+                    ),
+                    const SizedBox(height: PadaroSpace.xs),
+                    action,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: subtitleStyle,
                     ),
                   ),
+                  const SizedBox(width: PadaroSpace.sm),
+                  action,
                 ],
-                if (modeSwitch case final switcher?) ...[
-                  SizedBox(height: useDense ? PadaroSpace.sm : PadaroSpace.md),
-                  switcher,
-                ],
-              ],
-            ),
+              );
+            },
+          )
+        else if (!compact || hasArt) ...[
+          const SizedBox(height: PadaroSpace.xs),
+          Text(
+            subtitle,
+            textAlign: TextAlign.start,
+            style: theme.textTheme.bodyMedium?.copyWith(color: subtitleColor),
           ),
-        ),
+        ],
+        if (modeSwitch case final switcher?) ...[
+          SizedBox(height: useDense ? PadaroSpace.sm : PadaroSpace.md),
+          switcher,
+        ],
+      ],
+    );
+
+    final Widget heroBody = hasArt
+        ? Stack(
+            children: [
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: Image.asset(
+                    resolvedArtAsset,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    errorBuilder: (_, _, _) => const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xff2c5e3b), Color(0xff1e3a28)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.28, 0.56, 1.0],
+                      colors: [
+                        const Color(0x80141312),
+                        const Color(0x14141312),
+                        const Color(0x1A141312),
+                        Color(isDark ? 0xCC141312 : 0xB8141312),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: targetHeight ?? 0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: headerBorder)),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      PadaroSpace.lg,
+                      topInset + topPad,
+                      PadaroSpace.lg,
+                      gradientBottomPad + sheetLipHeight + extraScalePadding,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (topBar case final bar?) ...[
+                          bar,
+                          SizedBox(height: topBarGap),
+                        ],
+                        bottomContent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: headerBg,
+              border: Border(bottom: BorderSide(color: headerBorder)),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                PadaroSpace.lg,
+                topInset + topPad,
+                PadaroSpace.lg,
+                gradientBottomPad + sheetLipHeight + extraScalePadding,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (topBar case final bar?) ...[
+                    bar,
+                    SizedBox(height: topBarGap),
+                  ],
+                  bottomContent,
+                ],
+              ),
+            ),
+          );
+
+    final result = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        heroBody,
         Positioned(
           left: 0,
           right: 0,
@@ -812,6 +919,12 @@ class PadaroExploreHero extends StatelessWidget {
           child: searchBar,
         ),
       ],
+    );
+
+    if (!hasArt) return result;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: result,
     );
   }
 }
@@ -994,7 +1107,7 @@ class PadaroAvailabilityBanner extends StatelessWidget {
       onPressed: onTapCta,
       style: FilledButton.styleFrom(
         shape: const StadiumBorder(),
-        minimumSize: const Size(48, 38),
+        minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(
           horizontal: PadaroSpace.md,
           vertical: PadaroSpace.xs,

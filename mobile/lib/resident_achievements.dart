@@ -140,7 +140,7 @@ class NeighborProgress {
         icon: Icons.verified_user_outlined,
       ),
       NeighborQuest(
-        title: 'Borrow a free item',
+        title: 'Rent your first item',
         xp: 100,
         completed: requestsCount > 0,
         icon: Icons.handshake_outlined,
@@ -189,7 +189,7 @@ class NeighborProgress {
         accentColor: const Color(0xff0f7656),
       ),
       NeighborBadge(
-        title: 'First Borrow',
+        title: 'First Rental',
         description: 'Send your first rental request.',
         icon: Icons.handshake_rounded,
         unlocked: requestsCount > 0,
@@ -311,36 +311,43 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(PadaroRadius.pill),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.military_tech_rounded,
-                      size: 15,
-                      color: colors.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Level ${progress.level} · ${progress.levelTitle}',
-                      style: theme.textTheme.labelSmall?.copyWith(
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(PadaroRadius.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.military_tech_rounded,
+                        size: 15,
                         color: colors.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Level ${progress.level} · ${progress.levelTitle}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onPrimaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: PadaroSpace.sm),
               Text(
                 '${progress.xp} / ${progress.nextLevelXp} XP',
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -532,7 +539,6 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 10.5,
                               height: 1.2,
                               color: badge.unlocked
                                   ? colors.onSurface

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'farm_jobs_tab.dart';
 import 'resident_app_bar.dart';
 import 'padaro_floating_nav_bar.dart';
 import 'padaro_onboarding_tour.dart';
@@ -91,13 +92,14 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
   int _requestsRefresh = 0;
   int _inboxRefresh = 0;
   int _profileRefresh = 0;
+  int _jobsRefresh = 0;
+  bool _activityIsOwner = false;
   String _editingStatus = 'active';
   String? _blockError;
   _OwnerListingFilter _listingFilter = _OwnerListingFilter.all;
   final _exploreScrollController = ScrollController();
   final _tourSearchKey = GlobalKey();
   final _tourFiltersKey = GlobalKey();
-  final _tourRoleSwitchKey = GlobalKey();
   final _tourNavBarKey = GlobalKey();
   bool _tourActive = false;
   int _tourCheckGeneration = 0;
@@ -228,18 +230,11 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       description: 'Use quick date chips or filter by category to find available rentals.',
     ),
     PadaroTourStep(
-      targetKey: _tourRoleSwitchKey,
-      spotlightRadius: PadaroRadius.pill,
-      icon: Icons.swap_horiz_rounded,
-      title: 'Rent or list anytime',
-      description: 'Stay in Renting to find equipment, or switch to Listing to list your own equipment and manage incoming requests.',
-    ),
-    PadaroTourStep(
       targetKey: _tourNavBarKey,
       spotlightRadius: PadaroRadius.pill,
       icon: Icons.explore_outlined,
-      title: 'Track requests & your profile',
-      description: 'Use Explore to browse, Requests to follow approvals and handovers, and Profile for ID verification, wallet, and help.',
+      title: 'Navigate all of PaDaro',
+      description: 'Switch between Explore (equipment), Jobs (farm work & hiring), Listings (your equipment), Activity (requests & owner inbox), and Profile anytime.',
     ),
   ];
 
@@ -264,34 +259,16 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
     }
   }
 
-  void _setRoleMode(PadaroRoleMode mode) {
-    if (_roleMode == mode) return;
-    setState(() {
-      _roleMode = mode;
-      if (mode == PadaroRoleMode.borrowing) {
-        if (_tabIndex != 4) {
-          _tabIndex = 0;
-          _visitedTabs.add(0);
-        }
-      } else {
-        if (_tabIndex != 4) {
-          final alreadyVisited = _visitedTabs.contains(2);
-          _visitedTabs.add(2);
-          _tabIndex = 2;
-          if (alreadyVisited) _inboxRefresh++;
-        }
-      }
-    });
-  }
-
   void _selectTab(int index, {bool forceRefresh = false}) {
     setState(() {
       final alreadyVisited = _visitedTabs.contains(index);
       _visitedTabs.add(index);
       _tabIndex = index;
-      if (index == 0 || index == 1) {
+      if (index == 1) {
+        _activityIsOwner = false;
         _roleMode = PadaroRoleMode.borrowing;
-      } else if (index == 2 || index == 3) {
+      } else if (index == 2) {
+        _activityIsOwner = true;
         _roleMode = PadaroRoleMode.lending;
       }
       if (index == 1 && (alreadyVisited || forceRefresh)) {
@@ -304,6 +281,8 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         }
       } else if (index == 4 && (alreadyVisited || forceRefresh)) {
         _profileRefresh++;
+      } else if (index == 5 && (alreadyVisited || forceRefresh)) {
+        _jobsRefresh++;
       }
     });
   }
@@ -466,6 +445,8 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       case 'open_explore':
       case 'request_new_dates':
         _selectTab(0);
+      case 'open_jobs':
+        _selectTab(5, forceRefresh: true);
       case 'respond_date_offer':
         final offerId = item.offerId;
         if (offerId == null) {
@@ -854,34 +835,18 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
     final navClearance =
         PadaroFloatingNavBar.barHeight +
         PadaroFloatingNavBar.bottomMargin +
+        PadaroSpace.md +
         MediaQuery.paddingOf(context).bottom +
-        PadaroSpace.sm;
+        PadaroSpace.xs;
     final borrowerBadgeCount = _requestsActionCount > 0
         ? _requestsActionCount
         : _requestsActiveCount;
-    final compactModeAction = Padding(
-      padding: const EdgeInsets.only(right: PadaroSpace.xs),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 168),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: PadaroRoleModeSwitch(
-              mode: _roleMode,
-              onChanged: _setRoleMode,
-              borrowingBadgeCount: borrowerBadgeCount,
-              lendingBadgeCount: _inboxActionCount,
-              compact: true,
-            ),
-          ),
-        ),
-      ),
-    );
-    final headerActionsWithMode = [compactModeAction, ...actions];
-    final isBorrowing = _roleMode == PadaroRoleMode.borrowing;
-    final visibleTabIndices = isBorrowing ? const [0, 1, 4] : const [2, 3, 4];
-    final navSelectedIndex = visibleTabIndices.indexOf(_tabIndex).clamp(0, 2);
+    final activityBadgeCount = borrowerBadgeCount + _inboxActionCount;
+    const visibleTabIndices = [0, 5, 3, 1, 4];
+    final effectiveNavTab = _tabIndex == 2 ? 1 : _tabIndex;
+    final navSelectedIndex = visibleTabIndices
+        .indexOf(effectiveNavTab)
+        .clamp(0, visibleTabIndices.length - 1);
 
     final scaffold = Scaffold(
       extendBody: true,
@@ -908,7 +873,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                   onVerifyId: widget.onOpenVerification,
                   greetingName: _residentName,
                   roleMode: _roleMode,
-                  onRoleModeChanged: _setRoleMode,
+                  onRoleModeChanged: null,
                   lendingBadgeCount: _inboxActionCount,
                   activeRequestsCount: _requestsActiveCount,
                   onOpenRequests: () => _selectTab(1),
@@ -917,46 +882,60 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                   onShowGuide: _startOnboardingTour,
                   searchBarKey: _tourSearchKey,
                   filterBarKey: _tourFiltersKey,
-                  roleModeSwitchKey: _tourRoleSwitchKey,
                 ),
                 if (_visitedTabs.contains(1))
-                  ResidentRequestHistory(
-                    client: widget.client,
-                    authUserId: widget.userId,
-                    refreshToken: _requestsRefresh,
-                    appBarActions: headerActionsWithMode,
-                    isVerified: widget.verificationStatus == 'verified',
-                    hasIdDocument: widget.hasIdDocument,
-                    onVerifyId: widget.onOpenVerification,
-                    emptyActionLabel: 'Browse tools',
-                    onEmptyAction: () => _selectTab(0),
-                    onActionCountChanged: (count) =>
-                        setState(() => _requestsActionCount = count),
-                    onActiveCountChanged: (count) =>
-                        setState(() => _requestsActiveCount = count),
+                  _ActivityWorkspace(
+                    isOwner: false,
+                    borrowerBadgeCount: borrowerBadgeCount,
+                    ownerBadgeCount: _inboxActionCount,
+                    actions: actions,
+                    onToggleOwner: (owner) => _selectTab(owner ? 2 : 1),
+                    onOpenMyListings: () => _selectTab(3),
+                    onAddListing: widget.signingOut ? null : _addListing,
+                    child: ResidentRequestHistory(
+                      client: widget.client,
+                      authUserId: widget.userId,
+                      showAppBar: false,
+                      refreshToken: _requestsRefresh,
+                      appBarActions: actions,
+                      isVerified: widget.verificationStatus == 'verified',
+                      hasIdDocument: widget.hasIdDocument,
+                      onVerifyId: widget.onOpenVerification,
+                      emptyActionLabel: 'Browse tools',
+                      onEmptyAction: () => _selectTab(0),
+                      onActionCountChanged: (count) =>
+                          setState(() => _requestsActionCount = count),
+                      onActiveCountChanged: (count) =>
+                          setState(() => _requestsActiveCount = count),
+                    ),
                   )
                 else
                   const SizedBox.shrink(),
                 if (_visitedTabs.contains(2))
-                  ResidentRequestHistory(
-                    client: widget.client,
-                    authUserId: widget.userId,
-                    allIncoming: true,
-                    refreshToken: _inboxRefresh,
-                    appBarActions: actions,
-                    isVerified: widget.verificationStatus == 'verified',
-                    hasIdDocument: widget.hasIdDocument,
-                    onVerifyId: widget.onOpenVerification,
-                    emptyActionLabel: 'View my listings',
-                    onEmptyAction: () => _selectTab(3),
-                    greetingName: _residentName,
-                    roleMode: _roleMode,
-                    onRoleModeChanged: _setRoleMode,
-                    borrowingBadgeCount: borrowerBadgeCount,
+                  _ActivityWorkspace(
+                    isOwner: true,
+                    borrowerBadgeCount: borrowerBadgeCount,
+                    ownerBadgeCount: _inboxActionCount,
+                    actions: actions,
+                    onToggleOwner: (owner) => _selectTab(owner ? 2 : 1),
+                    onOpenMyListings: () => _selectTab(3),
                     onAddListing: widget.signingOut ? null : _addListing,
-                    onShowGuide: _startOnboardingTour,
-                    onActionCountChanged: (count) =>
-                        setState(() => _inboxActionCount = count),
+                    child: ResidentRequestHistory(
+                      client: widget.client,
+                      authUserId: widget.userId,
+                      allIncoming: true,
+                      showAppBar: false,
+                      refreshToken: _inboxRefresh,
+                      appBarActions: actions,
+                      isVerified: widget.verificationStatus == 'verified',
+                      hasIdDocument: widget.hasIdDocument,
+                      onVerifyId: widget.onOpenVerification,
+                      emptyActionLabel: 'View my listings',
+                      onEmptyAction: () => _selectTab(3),
+                      onAddListing: widget.signingOut ? null : _addListing,
+                      onActionCountChanged: (count) =>
+                          setState(() => _inboxActionCount = count),
+                    ),
                   )
                 else
                   const SizedBox.shrink(),
@@ -978,7 +957,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                           ),
                         ],
                       ),
-                      actions: headerActionsWithMode,
+                      actions: actions,
                     ),
                     body: SafeArea(bottom: false, child: _listingList()),
                   )
@@ -1005,6 +984,17 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                   )
                 else
                   const SizedBox.shrink(),
+                if (_visitedTabs.contains(5))
+                  FarmJobsTab(
+                    client: widget.client,
+                    isVerified: widget.verificationStatus == 'verified',
+                    hasIdDocument: widget.hasIdDocument,
+                    onVerifyId: widget.onOpenVerification,
+                    appBarActions: actions,
+                    refreshToken: _jobsRefresh,
+                  )
+                else
+                  const SizedBox.shrink(),
               ],
             ),
           ),
@@ -1023,44 +1013,42 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       bottomNavigationBar: PadaroFloatingNavBar(
         pillKey: _tourNavBarKey,
         selectedIndex: navSelectedIndex,
-        onDestinationSelected: (i) => _selectTab(visibleTabIndices[i]),
-        destinations: isBorrowing
-            ? [
-                const PadaroNavDestination(
-                  icon: Icons.explore_outlined,
-                  selectedIcon: Icons.explore_rounded,
-                  label: 'Explore',
-                ),
-                PadaroNavDestination(
-                  icon: Icons.receipt_long_outlined,
-                  selectedIcon: Icons.receipt_long_rounded,
-                  label: 'Requests',
-                  badgeCount: borrowerBadgeCount,
-                ),
-                const PadaroNavDestination(
-                  icon: Icons.person_outline_rounded,
-                  selectedIcon: Icons.person_rounded,
-                  label: 'Profile',
-                ),
-              ]
-            : [
-                PadaroNavDestination(
-                  icon: Icons.inbox_outlined,
-                  selectedIcon: Icons.inbox_rounded,
-                  label: 'Inbox',
-                  badgeCount: _inboxActionCount,
-                ),
-                const PadaroNavDestination(
-                  icon: Icons.handyman_outlined,
-                  selectedIcon: Icons.handyman_rounded,
-                  label: 'My listings',
-                ),
-                const PadaroNavDestination(
-                  icon: Icons.person_outline_rounded,
-                  selectedIcon: Icons.person_rounded,
-                  label: 'Profile',
-                ),
-              ],
+        onDestinationSelected: (i) {
+          final target = visibleTabIndices[i];
+          if (target == 1 && _activityIsOwner) {
+            _selectTab(2);
+          } else {
+            _selectTab(target);
+          }
+        },
+        destinations: [
+          const PadaroNavDestination(
+            icon: Icons.explore_outlined,
+            selectedIcon: Icons.explore_rounded,
+            label: 'Explore',
+          ),
+          const PadaroNavDestination(
+            icon: Icons.agriculture_outlined,
+            selectedIcon: Icons.agriculture_rounded,
+            label: 'Jobs',
+          ),
+          const PadaroNavDestination(
+            icon: Icons.inventory_2_outlined,
+            selectedIcon: Icons.inventory_2_rounded,
+            label: 'Listings',
+          ),
+          PadaroNavDestination(
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long_rounded,
+            label: 'Activity',
+            badgeCount: activityBadgeCount,
+          ),
+          const PadaroNavDestination(
+            icon: Icons.person_outline_rounded,
+            selectedIcon: Icons.person_rounded,
+            label: 'Profile',
+          ),
+        ],
       ),
     );
     return PopScope(
@@ -1286,7 +1274,10 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                   selected: _listingFilter == _OwnerListingFilter.rejected,
                   isEmpty: rejectedCount == 0,
                   onTap: () => setState(
-                    () => _listingFilter = _OwnerListingFilter.rejected,
+                    () => _listingFilter =
+                        _listingFilter == _OwnerListingFilter.rejected
+                        ? _OwnerListingFilter.all
+                        : _OwnerListingFilter.rejected,
                   ),
                 ),
               ],
@@ -2115,9 +2106,11 @@ class _ListingCard extends StatelessWidget {
                             const SizedBox(height: PadaroSpace.xs),
                             Text(
                               metaLabel,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w700,
+                              style: PadaroTextStyles.numeric(
+                                theme.textTheme.labelLarge?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             const SizedBox(height: PadaroSpace.xs),
@@ -2384,6 +2377,118 @@ class _RecentApplicantsStrip extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityWorkspace extends StatelessWidget {
+  const _ActivityWorkspace({
+    required this.isOwner,
+    required this.borrowerBadgeCount,
+    required this.ownerBadgeCount,
+    required this.actions,
+    required this.onToggleOwner,
+    required this.onOpenMyListings,
+    this.onAddListing,
+    required this.child,
+  });
+
+  final bool isOwner;
+  final int borrowerBadgeCount;
+  final int ownerBadgeCount;
+  final List<Widget> actions;
+  final ValueChanged<bool> onToggleOwner;
+  final VoidCallback onOpenMyListings;
+  final VoidCallback? onAddListing;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: ResidentAppBar(
+        title: 'Activity',
+        titleWidget: Row(
+          children: [
+            const ResidentBrandMark(size: 28),
+            const SizedBox(width: PadaroSpace.sm),
+            Expanded(
+              child: Text(
+                'Activity',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge,
+              ),
+            ),
+          ],
+        ),
+        actions: actions,
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PadaroSpace.lg,
+              PadaroSpace.sm,
+              PadaroSpace.lg,
+              PadaroSpace.xs,
+            ),
+            child: PadaroSegmentedNav<bool>(
+              selected: isOwner,
+              onChanged: onToggleOwner,
+              segments: [
+                PadaroNavSegment(
+                  value: false,
+                  label: 'My requests',
+                  count: borrowerBadgeCount,
+                  semanticLabel: borrowerBadgeCount > 0
+                      ? 'My requests ($borrowerBadgeCount)'
+                      : 'My requests',
+                ),
+                PadaroNavSegment(
+                  value: true,
+                  label: 'Owner inbox',
+                  count: ownerBadgeCount,
+                  semanticLabel: ownerBadgeCount > 0
+                      ? 'Owner inbox ($ownerBadgeCount)'
+                      : 'Owner inbox',
+                ),
+              ],
+            ),
+          ),
+          if (isOwner)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PadaroSpace.lg,
+                0,
+                PadaroSpace.lg,
+                PadaroSpace.xs,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: onOpenMyListings,
+                      icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                      label: const Text('My listings'),
+                    ),
+                  ),
+                  if (onAddListing != null) ...[
+                    const SizedBox(width: PadaroSpace.sm),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: onAddListing,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add listing'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          Expanded(child: child),
         ],
       ),
     );

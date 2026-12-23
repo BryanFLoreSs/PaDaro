@@ -84,37 +84,32 @@ void main() {
 
       // Step 1
       expect(find.text('Search & pick your dates'), findsOneWidget);
-      expect(find.text('Step 1 of 4'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
       expect(find.text('Back'), findsNothing);
 
       // Advance to Step 2
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Filter rentals & dates'), findsOneWidget);
-      expect(find.text('Step 2 of 4'), findsOneWidget);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
 
       // Go back to Step 1
       await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Search & pick your dates'), findsOneWidget);
-      expect(find.text('Step 1 of 4'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
 
-      // Step 2 -> 3 -> 4 -> Get started
+      // Step 2 -> 3 -> Get started
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Rent or list anytime'), findsOneWidget);
-      expect(find.text('Step 3 of 4'), findsOneWidget);
-
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Track requests & your profile'), findsOneWidget);
-      expect(find.text('Step 4 of 4'), findsOneWidget);
+      expect(find.text('Navigate all of PaDaro'), findsOneWidget);
+      expect(find.text('Step 3 of 3'), findsOneWidget);
 
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
-      expect(find.text('Track requests & your profile'), findsNothing);
+      expect(find.text('Navigate all of PaDaro'), findsNothing);
 
       // Remount with same userId: tour should NOT auto-show
       await tester.pumpWidget(const SizedBox.shrink());
@@ -232,7 +227,7 @@ void main() {
     await tester.tap(find.byTooltip('App guide'));
     await tester.pumpAndSettle();
     expect(find.text('Search & pick your dates'), findsOneWidget);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -291,7 +286,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Search & pick your dates'), findsOneWidget);
-      expect(find.text('Step 1 of 4'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -335,18 +330,14 @@ void main() {
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
 
-        // Step through all 4 steps on narrow dark mode + 1.35x text scale
+        // Step through all 3 steps on narrow dark mode + 1.35x text scale
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();
         expect(find.text('Filter rentals & dates'), findsOneWidget);
 
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();
-        expect(find.text('Rent or list anytime'), findsOneWidget);
-
-        await tester.tap(find.text('Next'));
-        await tester.pumpAndSettle();
-        expect(find.text('Track requests & your profile'), findsOneWidget);
+        expect(find.text('Navigate all of PaDaro'), findsOneWidget);
 
         await tester.tap(find.text('Get started'));
         await tester.pumpAndSettle();

@@ -312,7 +312,7 @@ class HandoverPassData {
             : 'Early return requested · Waiting for owner';
       }
       return isOwner
-          ? 'Borrowed · Tap when returned'
+          ? 'Rented · Tap when returned'
           : 'In your care · View return details';
     }
     return isOwner ? 'Tap to review & approve' : 'Waiting for owner approval';
@@ -1272,7 +1272,9 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: BorderRadius.circular(
+                                  PadaroRadius.pill,
+                                ),
                                 border: Border.all(
                                   color: Colors.white.withValues(alpha: 0.24),
                                 ),
@@ -1412,7 +1414,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                     decoration: BoxDecoration(
                       color: theme.scaffoldBackgroundColor,
                       borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
+                        top: Radius.circular(PadaroRadius.xl),
                       ),
                     ),
                     child: SafeArea(

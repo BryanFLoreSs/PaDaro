@@ -10,7 +10,7 @@ tags:
 
 # Open Requests tab and verify dashboard & filter chips
 - tapOn: "Requests.*"
-- assertVisible: "Borrow & rental dashboard[\\s\\S]*"
+- assertVisible: "Rental dashboard[\\s\\S]*"
 - tapOn: "Action needed.*"
 - tapOn: "All \\(.*"
 
@@ -26,10 +26,10 @@ tags:
 - tapOn: "Back"
 - assertVisible: "Booked dates"
 - tapOn: "Back"
-- assertVisible: "Borrow & rental dashboard[\\s\\S]*"
+- assertVisible: "Rental dashboard[\\s\\S]*"
 
-# Switch to Lending mode and open Owner Inbox tab
-- tapOn: "Lending mode.*"
+# Switch to Listing mode and open Owner Inbox tab
+- tapOn: "Listing mode.*"
 - tapOn: "Inbox.*"
-- assertVisible: "Lending dashboard[\\s\\S]*"
-- tapOn: "Borrowing mode.*"
+- assertVisible: "Listing dashboard[\\s\\S]*"
+- tapOn: "Renting mode.*"

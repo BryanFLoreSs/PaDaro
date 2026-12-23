@@ -62,7 +62,7 @@ class BorrowerTrustSummary {
     if (!hasRatings) {
       return completedReturnsCount > 0
           ? 'New · $completedReturnsCount ${completedReturnsCount == 1 ? 'return' : 'returns'}'
-          : 'New borrower';
+          : 'New renter';
     }
     return '${averageRating!.toStringAsFixed(1)} ($ratingCount) · $tierLabel';
   }
@@ -126,7 +126,6 @@ class BorrowerTrustBadge extends StatelessWidget {
               style: theme.textTheme.labelSmall?.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w700,
-                fontSize: compact ? 11 : 11.5,
               ),
             ),
           ),

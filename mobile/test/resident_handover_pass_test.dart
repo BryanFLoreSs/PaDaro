@@ -579,12 +579,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('4.8 (5) · Trusted'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Submit borrower rating'), 200);
+      await tester.scrollUntilVisible(find.text('Submit renter rating'), 200);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('4 stars'));
       await tester.enterText(find.byType(TextField), 'Returned clean on time');
-      await tester.tap(find.text('Submit borrower rating'));
+      await tester.tap(find.text('Submit renter rating'));
       await tester.pumpAndSettle();
 
       expect(submittedPayload, {
@@ -592,7 +592,7 @@ void main() {
         'target_rating': 4,
         'target_comment': 'Returned clean on time',
       });
-      expect(find.text('Your rating for this borrower'), findsOneWidget);
+      expect(find.text('Your rating for this renter'), findsOneWidget);
       expect(find.text('4 / 5'), findsOneWidget);
       expect(find.text('Returned clean on time'), findsOneWidget);
     },

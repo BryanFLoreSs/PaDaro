@@ -328,7 +328,7 @@ void main() {
       expect(find.text('Paid rental volume'), findsNothing);
       expect(find.text('Pressure Washer'), findsOneWidget);
       expect(
-        find.text('Borrower: Ana Santos · Owner: Marco Reyes'),
+        find.text('Renter: Ana Santos · Owner: Marco Reyes'),
         findsOneWidget,
       );
       expect(find.text('Overdue'), findsOneWidget);
@@ -704,7 +704,7 @@ void main() {
       expect(lines.length, 3);
       expect(
         lines.first,
-        'Ref,Equipment,Type,Borrower,Owner,Rental Fee (PHP),'
+        'Ref,Equipment,Type,Renter,Owner,Rental Fee (PHP),'
         'Maintainer Service Fee (PHP),Payment Status,Transaction Status,'
         'Return Due (ISO),Paid At (ISO),Overdue',
       );
@@ -715,7 +715,7 @@ void main() {
       );
       expect(
         lines[2],
-        '8,Step Ladder,Borrowing,Lito Gomez,Elena Cruz,0.00,0.00,'
+        '8,Step Ladder,Rental,Lito Gomez,Elena Cruz,0.00,0.00,'
         'waived,returned,2026-11-20T15:59:00Z,,No',
       );
     },

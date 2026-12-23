@@ -328,7 +328,7 @@ class ResidentNotificationBellButton extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: colors.onError,
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w800,
                       height: 1.2,
                     ),

@@ -556,7 +556,9 @@ void main() {
       );
       expect(otpField.controller!.text, '123456');
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Verify OTP'));
+      final verifyOtpButton = find.widgetWithText(FilledButton, 'Verify OTP');
+      await tester.ensureVisible(verifyOtpButton);
+      await tester.tap(verifyOtpButton);
       await tester.pump(const Duration(milliseconds: 950));
       await tester.pumpAndSettle();
 

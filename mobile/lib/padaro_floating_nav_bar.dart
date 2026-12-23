@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -56,18 +58,24 @@ class PadaroFloatingNavBar extends StatelessWidget {
       const Duration(milliseconds: 260),
     );
     final safeIndex = selectedIndex.clamp(0, destinations.length - 1);
+    final effectiveBarHeight = math.max(
+      barHeight,
+      36.0 + MediaQuery.textScalerOf(context).scale(24.0) * 1.15,
+    );
 
     final barFill = colors.surface;
     final barBorder = colors.outlineVariant.withValues(
       alpha: isDark ? 0.9 : 0.85,
     );
     final indicatorFill = isDark
-        ? Colors.white.withValues(alpha: 0.14)
+        ? colors.primaryContainer
         : colors.primaryContainer.withValues(alpha: 0.9);
     final indicatorBorder = isDark
-        ? Colors.white.withValues(alpha: 0.10)
+        ? colors.primary.withValues(alpha: 0.28)
         : colors.primary.withValues(alpha: 0.12);
-    final activeForeground = colors.primary;
+    final activeForeground = isDark
+        ? colors.onPrimaryContainer
+        : colors.primary;
     final inactiveForeground = colors.onSurfaceVariant;
     final canvas = theme.scaffoldBackgroundColor;
 
@@ -108,26 +116,26 @@ class PadaroFloatingNavBar extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(PadaroRadius.pill),
-              child: Container(
-                height: barHeight,
-                padding: const EdgeInsets.all(5),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final count = destinations.length;
-                    final slotWidth = constraints.maxWidth / count;
-                    final indicatorLeft = slotWidth * safeIndex;
+              child: SizedBox(
+                height: effectiveBarHeight,
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final count = destinations.length;
+                      final slotWidth = constraints.maxWidth / count;
+                      final indicatorLeft = slotWidth * safeIndex;
 
-                    return Stack(
-                      children: [
-                        AnimatedPositioned(
-                          duration: motionDuration,
-                          curve: Curves.easeOutCubic,
-                          left: indicatorLeft,
-                          top: 0,
-                          bottom: 0,
-                          width: slotWidth,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
+                      return Stack(
+                        children: [
+                          Positioned(
+                            left: indicatorLeft,
+                            top: 0,
+                            bottom: 0,
+                            width: slotWidth,
+                            child: AnimatedContainer(
+                              duration: motionDuration,
+                              curve: Curves.easeOutCubic,
                               decoration: BoxDecoration(
                                 color: indicatorFill,
                                 borderRadius: BorderRadius.circular(
@@ -140,32 +148,32 @@ class PadaroFloatingNavBar extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ),
-                        Row(
-                          children: [
-                            for (var i = 0; i < count; i++)
-                              Expanded(
-                                child: _NavPillItem(
-                                  destination: destinations[i],
-                                  selected: i == safeIndex,
-                                  activeColor: activeForeground,
-                                  inactiveColor: inactiveForeground,
-                                  badgeBackground: colors.tertiary,
-                                  badgeForeground: colors.onTertiary,
-                                  motionDuration: motionDuration,
-                                  onTap: () {
-                                    if (i != safeIndex) {
-                                      HapticFeedback.selectionClick();
-                                    }
-                                    onDestinationSelected(i);
-                                  },
+                          Row(
+                            children: [
+                              for (var i = 0; i < count; i++)
+                                Expanded(
+                                  child: _NavPillItem(
+                                    destination: destinations[i],
+                                    selected: i == safeIndex,
+                                    activeColor: activeForeground,
+                                    inactiveColor: inactiveForeground,
+                                    badgeBackground: colors.tertiary,
+                                    badgeForeground: colors.onTertiary,
+                                    motionDuration: motionDuration,
+                                    onTap: () {
+                                      if (i != safeIndex) {
+                                        HapticFeedback.selectionClick();
+                                      }
+                                      onDestinationSelected(i);
+                                    },
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -221,6 +229,7 @@ class _NavPillItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      excludeSemantics: true,
       label: destination.badgeCount > 0
           ? '${destination.label}, ${destination.badgeCount} unread'
           : destination.label,
@@ -230,6 +239,7 @@ class _NavPillItem extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(PadaroRadius.pill),
           splashColor: activeColor.withValues(alpha: 0.12),
+          focusColor: activeColor.withValues(alpha: 0.18),
           highlightColor: Colors.transparent,
           child: Center(
             child: Padding(
@@ -248,19 +258,24 @@ class _NavPillItem extends StatelessWidget {
                   AnimatedDefaultTextStyle(
                     duration: motionDuration,
                     curve: Curves.easeOutCubic,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 10.5,
-                      height: 1.15,
-                      letterSpacing: -0.15,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                    style:
+                        (Theme.of(context).textTheme.labelSmall ??
+                                const TextStyle())
+                            .copyWith(
+                              color: color,
+                              fontSize: 12,
+                              height: 1.15,
+                              letterSpacing: -0.15,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                     child: Text(
                       destination.label,
-                      maxLines: 1,
-                      softWrap: false,
+                      maxLines: 2,
+                      softWrap: true,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      textScaler: TextScaler.noScaling,
                     ),
                   ),
                 ],

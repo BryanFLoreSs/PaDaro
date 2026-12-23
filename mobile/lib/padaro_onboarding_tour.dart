@@ -250,15 +250,17 @@ class _PadaroSpotlightTourOverlayState extends State<PadaroSpotlightTourOverlay>
             const caretHeight = 10.0;
             const cardGap = PadaroSpace.md;
             final textScale = media.textScaler.scale(1);
-            final neededSpace = (260.0 * textScale.clamp(1.0, 1.5)).clamp(
-              260.0,
-              420.0,
+            final neededSpace = (280.0 * textScale.clamp(1.0, 1.5)).clamp(
+              280.0,
+              440.0,
             );
 
             bool? placeBelow;
             if (spotlight != null) {
-              final spaceBelow = safeBottom - spotlight.bottom - cardGap;
-              final spaceAbove = spotlight.top - safeTop - cardGap;
+              final spaceBelow =
+                  safeBottom - spotlight.bottom - cardGap - caretHeight;
+              final spaceAbove =
+                  spotlight.top - safeTop - cardGap - caretHeight;
               if (spaceBelow >= neededSpace) {
                 placeBelow = true;
               } else if (spaceAbove >= neededSpace) {

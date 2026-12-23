@@ -37,6 +37,7 @@ class ResidentRequestHistory extends StatefulWidget {
     this.onAddListing,
     this.onActiveCountChanged,
     this.onShowGuide,
+    this.showAppBar = true,
   });
 
   final SupabaseClient client;
@@ -59,6 +60,7 @@ class ResidentRequestHistory extends StatefulWidget {
   final VoidCallback? onAddListing;
   final ValueChanged<int>? onActiveCountChanged;
   final VoidCallback? onShowGuide;
+  final bool showAppBar;
 
   @override
   State<ResidentRequestHistory> createState() => _ResidentRequestHistoryState();
@@ -447,6 +449,271 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
       ),
     );
 
+    final content = FutureBuilder<PostgrestList>(
+      future: _requests,
+      initialData: _lastRows,
+      builder: (context, snapshot) {
+        final rows = _lastRows ?? snapshot.data;
+        if (snapshot.connectionState != ConnectionState.done && rows == null) {
+          return const PadaroSkeletonList(label: 'Loading requests');
+        }
+        if (snapshot.hasError && rows == null) {
+          return PadaroStateMessage(
+            icon: Icons.cloud_off,
+            tone: PadaroTone.danger,
+            message: 'Could not load requests.',
+            actionLabel: 'Retry',
+            onAction: _reload,
+          );
+        }
+        if (rows == null) {
+          return const PadaroSkeletonList(label: 'Loading requests');
+        }
+        final hasNext = rows.length > _pageSize;
+        final pageRows = hasNext ? rows.sublist(0, _pageSize) : rows;
+        final allItems =
+            pageRows
+                .map((row) => HandoverPassData.fromRow(row, isOwner: isOwner))
+                .toList()
+              ..sort((a, b) {
+                final priority = _sortPriority(a).compareTo(_sortPriority(b));
+                if (priority != 0) return priority;
+                // Pending requests follow strict FIFO (oldest request first).
+                if (a.requestStatus == 'pending' &&
+                    b.requestStatus == 'pending') {
+                  return a.requestId.compareTo(b.requestId);
+                }
+                return b.requestId.compareTo(a.requestId);
+              });
+
+        // Compute per-listing FIFO queue position for pending requests.
+        final pendingByListing = <int, List<HandoverPassData>>{};
+        for (final item in allItems) {
+          if (item.requestStatus == 'pending' && item.listingId != null) {
+            pendingByListing.putIfAbsent(item.listingId!, () => []).add(item);
+          }
+        }
+        final fifoPosition = <int, int>{};
+        for (final group in pendingByListing.values) {
+          group.sort((a, b) => a.requestId.compareTo(b.requestId));
+          for (var i = 0; i < group.length; i++) {
+            fifoPosition[group[i].requestId] = i + 1;
+          }
+        }
+
+        final yourTurnCount = allItems.where((i) => i.isYourTurn).length;
+        final activeCount = allItems.where((i) => !i.isHistory).length;
+        if (widget.onActionCountChanged != null &&
+            _lastReportedActionCount != yourTurnCount) {
+          _lastReportedActionCount = yourTurnCount;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onActionCountChanged?.call(yourTurnCount);
+          });
+        }
+        if (widget.onActiveCountChanged != null &&
+            _lastReportedActiveCount != activeCount) {
+          _lastReportedActiveCount = activeCount;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onActiveCountChanged?.call(activeCount);
+          });
+        }
+        final waitingCount = allItems
+            .where((i) => !i.isHistory && !i.isYourTurn)
+            .length;
+        final overdueCount = allItems
+            .where((i) => !i.isHistory && i.isOverdue)
+            .length;
+        final unpaidCount = isOwner
+            ? 0
+            : allItems.where((i) => i.canPayViaPaymongo).length;
+        final historyCount = allItems.where((i) => i.isHistory).length;
+
+        final tabFiltered = switch (_tab) {
+          _ActivityQueueTab.all => allItems,
+          _ActivityQueueTab.yourTurn =>
+            allItems.where((i) => i.isYourTurn).toList(),
+          _ActivityQueueTab.waiting =>
+            allItems.where((i) => !i.isHistory && !i.isYourTurn).toList(),
+          _ActivityQueueTab.overdue =>
+            allItems.where((i) => !i.isHistory && i.isOverdue).toList(),
+          _ActivityQueueTab.unpaid =>
+            allItems.where((i) => i.canPayViaPaymongo).toList(),
+          _ActivityQueueTab.history =>
+            allItems.where((i) => i.isHistory).toList(),
+        };
+        final visibleItems = _searchQuery.trim().isEmpty
+            ? tabFiltered
+            : tabFiltered
+                  .where((item) => _matchesSearch(item, _searchQuery))
+                  .toList();
+        final hasSearch = _searchQuery.trim().isNotEmpty;
+
+        return RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              useLendingHero ? 0 : PadaroSpace.md,
+              0,
+              PadaroFloatingNavBar.scrollClearance(context),
+            ),
+            children: [
+              if (useLendingHero) ...[
+                buildLendingHero(context),
+                const SizedBox(height: PadaroSpace.sm),
+              ],
+              if (allItems.isNotEmpty || !widget.isVerified) ...[
+                ResidentDashboardSummary(
+                  items: allItems,
+                  isOwner: isOwner,
+                  isVerified: widget.isVerified,
+                  hasIdDocument: widget.hasIdDocument,
+                  onVerifyId: widget.onVerifyId,
+                  onTapOverdue: overdueCount > 0
+                      ? () => setState(() => _tab = _ActivityQueueTab.overdue)
+                      : null,
+                  onTapUnpaid: !isOwner && unpaidCount > 0
+                      ? () => setState(() => _tab = _ActivityQueueTab.unpaid)
+                      : null,
+                ),
+                const SizedBox(height: PadaroSpace.md),
+              ],
+              if (allItems.isNotEmpty) ...[
+                if (!useLendingHero)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PadaroSpace.lg,
+                    ),
+                    child: PadaroSearchBar(
+                      controller: _search,
+                      semanticLabel: 'Search requests',
+                      hintText: isOwner
+                          ? 'Search item, renter, or #id…'
+                          : 'Search item, owner, or #id…',
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
+                      onClear: () => setState(() => _searchQuery = ''),
+                    ),
+                  ),
+                if (hasSearch) ...[
+                  const SizedBox(height: PadaroSpace.xs),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PadaroSpace.lg,
+                    ),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        '${visibleItems.length} ${visibleItems.length == 1 ? 'result' : 'results'}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: PadaroSpace.sm),
+                _QueueFilterBar(
+                  selected: _tab,
+                  allCount: allItems.length,
+                  yourTurnCount: yourTurnCount,
+                  waitingCount: waitingCount,
+                  overdueCount: overdueCount,
+                  unpaidCount: unpaidCount,
+                  showUnpaid: !isOwner,
+                  historyCount: historyCount,
+                  onChanged: (next) => setState(() => _tab = next),
+                ),
+                const SizedBox(height: PadaroSpace.md),
+              ],
+              if (visibleItems.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PadaroSpace.lg,
+                  ),
+                  child: PadaroStateMessage(
+                    icon: allItems.isEmpty
+                        ? Icons.event_note_outlined
+                        : hasSearch
+                        ? Icons.search_off
+                        : Icons.filter_list_off,
+                    title: allItems.isEmpty
+                        ? 'No bookings yet'
+                        : 'No matching requests',
+                    message: allItems.isEmpty
+                        ? (_pageStarts.length == 1
+                              ? 'No requests yet.'
+                              : 'No older requests found.')
+                        : hasSearch
+                        ? 'No requests match "${_searchQuery.trim()}".'
+                        : 'No requests in this view.',
+                    actionLabel: allItems.isEmpty
+                        ? widget.emptyActionLabel
+                        : (hasSearch ? 'Clear search and filters' : 'Show all'),
+                    onAction: allItems.isEmpty
+                        ? widget.onEmptyAction
+                        : () {
+                            _search.clear();
+                            setState(() {
+                              _searchQuery = '';
+                              _tab = _ActivityQueueTab.all;
+                            });
+                          },
+                  ),
+                )
+              else
+                for (final item in visibleItems) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PadaroSpace.lg,
+                    ),
+                    child: _passCard(
+                      item,
+                      fifoRank: fifoPosition[item.requestId],
+                    ),
+                  ),
+                  const SizedBox(height: PadaroSpace.md),
+                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: PadaroSpace.lg),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: PadaroSpace.sm,
+                  children: [
+                    if (_pageStarts.length > 1)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: TextButton(
+                          onPressed: _declining ? null : () => _changePage(),
+                          child: const Text('Newer requests'),
+                        ),
+                      ),
+                    if (hasNext)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: TextButton(
+                          onPressed: _declining
+                              ? null
+                              : () => _changePage(
+                                  after: pageRows.last['request_id'] as int,
+                                ),
+                          child: const Text('Older requests'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!widget.showAppBar && !useLendingHero) {
+      return content;
+    }
+
     return Scaffold(
       appBar: useLendingHero
           ? null
@@ -478,287 +745,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                     ),
               actions: widget.appBarActions,
             ),
-      body: SafeArea(
-        top: !useLendingHero,
-        bottom: false,
-        child: FutureBuilder<PostgrestList>(
-          future: _requests,
-          initialData: _lastRows,
-          builder: (context, snapshot) {
-            final rows = _lastRows ?? snapshot.data;
-            if (snapshot.connectionState != ConnectionState.done &&
-                rows == null) {
-              return const PadaroSkeletonList(label: 'Loading requests');
-            }
-            if (snapshot.hasError && rows == null) {
-              return PadaroStateMessage(
-                icon: Icons.cloud_off,
-                tone: PadaroTone.danger,
-                message: 'Could not load requests.',
-                actionLabel: 'Retry',
-                onAction: _reload,
-              );
-            }
-            if (rows == null) {
-              return const PadaroSkeletonList(label: 'Loading requests');
-            }
-            final hasNext = rows.length > _pageSize;
-            final pageRows = hasNext ? rows.sublist(0, _pageSize) : rows;
-            final allItems =
-                pageRows
-                    .map(
-                      (row) => HandoverPassData.fromRow(row, isOwner: isOwner),
-                    )
-                    .toList()
-                  ..sort((a, b) {
-                    final priority = _sortPriority(a)
-                        .compareTo(_sortPriority(b));
-                    if (priority != 0) return priority;
-                    // Pending requests follow strict FIFO (oldest request first).
-                    if (a.requestStatus == 'pending' &&
-                        b.requestStatus == 'pending') {
-                      return a.requestId.compareTo(b.requestId);
-                    }
-                    return b.requestId.compareTo(a.requestId);
-                  });
-
-            // Compute per-listing FIFO queue position for pending requests.
-            final pendingByListing = <int, List<HandoverPassData>>{};
-            for (final item in allItems) {
-              if (item.requestStatus == 'pending' && item.listingId != null) {
-                pendingByListing
-                    .putIfAbsent(item.listingId!, () => [])
-                    .add(item);
-              }
-            }
-            final fifoPosition = <int, int>{};
-            for (final group in pendingByListing.values) {
-              group.sort((a, b) => a.requestId.compareTo(b.requestId));
-              for (var i = 0; i < group.length; i++) {
-                fifoPosition[group[i].requestId] = i + 1;
-              }
-            }
-
-            final yourTurnCount = allItems.where((i) => i.isYourTurn).length;
-            final activeCount = allItems.where((i) => !i.isHistory).length;
-            if (widget.onActionCountChanged != null &&
-                _lastReportedActionCount != yourTurnCount) {
-              _lastReportedActionCount = yourTurnCount;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) widget.onActionCountChanged?.call(yourTurnCount);
-              });
-            }
-            if (widget.onActiveCountChanged != null &&
-                _lastReportedActiveCount != activeCount) {
-              _lastReportedActiveCount = activeCount;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) widget.onActiveCountChanged?.call(activeCount);
-              });
-            }
-            final waitingCount = allItems
-                .where((i) => !i.isHistory && !i.isYourTurn)
-                .length;
-            final overdueCount = allItems
-                .where((i) => !i.isHistory && i.isOverdue)
-                .length;
-            final unpaidCount = isOwner
-                ? 0
-                : allItems.where((i) => i.canPayViaPaymongo).length;
-            final historyCount = allItems.where((i) => i.isHistory).length;
-
-            final tabFiltered = switch (_tab) {
-              _ActivityQueueTab.all => allItems,
-              _ActivityQueueTab.yourTurn =>
-                allItems.where((i) => i.isYourTurn).toList(),
-              _ActivityQueueTab.waiting =>
-                allItems.where((i) => !i.isHistory && !i.isYourTurn).toList(),
-              _ActivityQueueTab.overdue =>
-                allItems.where((i) => !i.isHistory && i.isOverdue).toList(),
-              _ActivityQueueTab.unpaid =>
-                allItems.where((i) => i.canPayViaPaymongo).toList(),
-              _ActivityQueueTab.history =>
-                allItems.where((i) => i.isHistory).toList(),
-            };
-            final visibleItems = _searchQuery.trim().isEmpty
-                ? tabFiltered
-                : tabFiltered
-                      .where((item) => _matchesSearch(item, _searchQuery))
-                      .toList();
-            final hasSearch = _searchQuery.trim().isNotEmpty;
-
-            return RefreshIndicator(
-              onRefresh: _reload,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  0,
-                  useLendingHero ? 0 : PadaroSpace.md,
-                  0,
-                  PadaroFloatingNavBar.scrollClearance(context),
-                ),
-                children: [
-                  if (useLendingHero) ...[
-                    buildLendingHero(context),
-                    const SizedBox(height: PadaroSpace.sm),
-                  ],
-                  if (allItems.isNotEmpty || !widget.isVerified) ...[
-                    ResidentDashboardSummary(
-                      items: allItems,
-                      isOwner: isOwner,
-                      isVerified: widget.isVerified,
-                      hasIdDocument: widget.hasIdDocument,
-                      onVerifyId: widget.onVerifyId,
-                      onTapOverdue: overdueCount > 0
-                          ? () =>
-                                setState(() => _tab = _ActivityQueueTab.overdue)
-                          : null,
-                      onTapUnpaid: !isOwner && unpaidCount > 0
-                          ? () =>
-                                setState(() => _tab = _ActivityQueueTab.unpaid)
-                          : null,
-                    ),
-                    const SizedBox(height: PadaroSpace.md),
-                  ],
-                  if (allItems.isNotEmpty) ...[
-                    if (!useLendingHero)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: PadaroSpace.lg,
-                        ),
-                        child: PadaroSearchBar(
-                          controller: _search,
-                          semanticLabel: 'Search requests',
-                          hintText: isOwner
-                              ? 'Search item, renter, or #id…'
-                              : 'Search item, owner, or #id…',
-                          onChanged: (value) =>
-                              setState(() => _searchQuery = value),
-                          onClear: () => setState(() => _searchQuery = ''),
-                        ),
-                      ),
-                    if (hasSearch) ...[
-                      const SizedBox(height: PadaroSpace.xs),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: PadaroSpace.lg,
-                        ),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            '${visibleItems.length} ${visibleItems.length == 1 ? 'result' : 'results'}',
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: PadaroSpace.sm),
-                    _QueueFilterBar(
-                      selected: _tab,
-                      allCount: allItems.length,
-                      yourTurnCount: yourTurnCount,
-                      waitingCount: waitingCount,
-                      overdueCount: overdueCount,
-                      unpaidCount: unpaidCount,
-                      showUnpaid: !isOwner,
-                      historyCount: historyCount,
-                      onChanged: (next) => setState(() => _tab = next),
-                    ),
-                    const SizedBox(height: PadaroSpace.md),
-                  ],
-                  if (visibleItems.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PadaroSpace.lg,
-                      ),
-                      child: PadaroStateMessage(
-                        icon: allItems.isEmpty
-                            ? Icons.event_note_outlined
-                            : hasSearch
-                            ? Icons.search_off
-                            : Icons.filter_list_off,
-                        title: allItems.isEmpty
-                            ? 'No bookings yet'
-                            : 'No matching requests',
-                        message: allItems.isEmpty
-                            ? (_pageStarts.length == 1
-                                  ? 'No requests yet.'
-                                  : 'No older requests found.')
-                            : hasSearch
-                            ? 'No requests match "${_searchQuery.trim()}".'
-                            : 'No requests in this view.',
-                        actionLabel: allItems.isEmpty
-                            ? widget.emptyActionLabel
-                            : (hasSearch
-                                  ? 'Clear search and filters'
-                                  : 'Show all'),
-                        onAction: allItems.isEmpty
-                            ? widget.onEmptyAction
-                            : () {
-                                _search.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                  _tab = _ActivityQueueTab.all;
-                                });
-                              },
-                      ),
-                    )
-                  else
-                    for (final item in visibleItems) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: PadaroSpace.lg,
-                        ),
-                        child: _passCard(
-                          item,
-                          fifoRank: fifoPosition[item.requestId],
-                        ),
-                      ),
-                      const SizedBox(height: PadaroSpace.md),
-                    ],
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PadaroSpace.lg,
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: PadaroSpace.sm,
-                      children: [
-                        if (_pageStarts.length > 1)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: TextButton(
-                              onPressed: _declining
-                                  ? null
-                                  : () => _changePage(),
-                              child: const Text('Newer requests'),
-                            ),
-                          ),
-                        if (hasNext)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: TextButton(
-                              onPressed: _declining
-                                  ? null
-                                  : () => _changePage(
-                                      after: pageRows.last['request_id'] as int,
-                                    ),
-                              child: const Text('Older requests'),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
+      body: SafeArea(top: !useLendingHero, bottom: false, child: content),
     );
   }
 
@@ -1013,7 +1000,6 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color:
                                         status.foreground[PadaroTone.success],
-                                    fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -1354,14 +1340,22 @@ class _QueueFilterBar extends StatelessWidget {
                   label: 'Overdue ($overdueCount)',
                   icon: Icons.warning_amber_rounded,
                   selected: selected == _ActivityQueueTab.overdue,
-                  onTap: () => onChanged(_ActivityQueueTab.overdue),
+                  onTap: () => onChanged(
+                    selected == _ActivityQueueTab.overdue
+                        ? _ActivityQueueTab.all
+                        : _ActivityQueueTab.overdue,
+                  ),
                 ),
               if (showPayDue)
                 PadaroFilterChip(
                   label: 'Pay due ($unpaidCount)',
                   icon: Icons.payments_outlined,
                   selected: selected == _ActivityQueueTab.unpaid,
-                  onTap: () => onChanged(_ActivityQueueTab.unpaid),
+                  onTap: () => onChanged(
+                    selected == _ActivityQueueTab.unpaid
+                        ? _ActivityQueueTab.all
+                        : _ActivityQueueTab.unpaid,
+                  ),
                 ),
             ],
           ),

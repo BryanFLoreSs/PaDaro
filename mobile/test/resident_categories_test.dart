@@ -270,14 +270,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Listing').first);
-    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(PadaroFloatingNavBar),
-        matching: find.text('My listings'),
+        matching: find.text('Activity'),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Owner inbox')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My listings').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Power tools · Rent · ₱100 deposit'), findsOneWidget);

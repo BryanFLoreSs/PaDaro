@@ -18,9 +18,9 @@ tags:
 - tapOn: "Scrim"
 - assertVisible: "Wallet & Rewards"
 
-# Switch to Lending mode and verify Add listing Offer type section
+# Switch to Listing mode and verify Add listing Offer type section
 - tapOn: "Explore.*"
-- tapOn: "Lending mode.*"
+- tapOn: "Listing mode.*"
 - tapOn: "My listings.*"
 - tapOn: "Add listing"
 - scrollUntilVisible:
@@ -28,4 +28,4 @@ tags:
     direction: DOWN
 - assertVisible: "Offer type.*"
 - tapOn: "Back"
-- tapOn: "Borrowing mode.*"
+- tapOn: "Renting mode.*"

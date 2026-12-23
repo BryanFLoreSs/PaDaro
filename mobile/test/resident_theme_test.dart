@@ -248,4 +248,100 @@ void main() {
     expect(padaroThemeMode.value, ThemeMode.light);
     expect(tester.takeException(), isNull);
   });
+
+  test(
+    'typography uses unified Inter/PlusJakartaSans pairing and >=12px floor',
+    () {
+      for (final theme in [residentTheme(), residentDarkTheme()]) {
+        final textTheme = theme.textTheme;
+        final displayStyles = [
+          textTheme.displaySmall,
+          textTheme.headlineMedium,
+          textTheme.headlineSmall,
+          textTheme.titleLarge,
+        ];
+        final bodyStyles = [
+          textTheme.titleMedium,
+          textTheme.titleSmall,
+          textTheme.bodyLarge,
+          textTheme.bodyMedium,
+          textTheme.bodySmall,
+          textTheme.labelLarge,
+          textTheme.labelMedium,
+          textTheme.labelSmall,
+        ];
+        for (final style in displayStyles) {
+          expect(style?.fontFamily, padaroDisplayFontFamily);
+          expect(style?.fontFamilyFallback, contains(padaroBodyFontFamily));
+          expect(style?.fontSize, greaterThanOrEqualTo(12.0));
+        }
+        for (final style in bodyStyles) {
+          expect(style?.fontFamily, padaroBodyFontFamily);
+          expect(style?.fontFamilyFallback, contains(padaroBodyFontFamily));
+          expect(style?.fontSize, greaterThanOrEqualTo(12.0));
+        }
+        final numeric = PadaroTextStyles.numeric(textTheme.bodyMedium);
+        expect(
+          numeric.fontFeatures,
+          contains(const FontFeature.tabularFigures()),
+        );
+      }
+    },
+  );
+
+  for (final scale in [1.5, 2.0]) {
+    testWidgets(
+      'PadaroFloatingNavBar scales cleanly at ${scale}x without TextScaler.noScaling',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 800);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: residentTheme(),
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Scaffold(
+                body: const SizedBox.expand(),
+                bottomNavigationBar: PadaroFloatingNavBar(
+                  selectedIndex: 0,
+                  onDestinationSelected: (_) {},
+                  destinations: const [
+                    PadaroNavDestination(
+                      icon: Icons.explore_outlined,
+                      selectedIcon: Icons.explore,
+                      label: 'Explore',
+                    ),
+                    PadaroNavDestination(
+                      icon: Icons.work_outline,
+                      selectedIcon: Icons.work,
+                      label: 'Farm Jobs',
+                    ),
+                    PadaroNavDestination(
+                      icon: Icons.receipt_long_outlined,
+                      selectedIcon: Icons.receipt_long,
+                      label: 'My requests',
+                      badgeCount: 2,
+                    ),
+                    PadaroNavDestination(
+                      icon: Icons.handyman_outlined,
+                      selectedIcon: Icons.handyman,
+                      label: 'Owner',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+          expect(widget.textScaler, isNot(TextScaler.noScaling));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

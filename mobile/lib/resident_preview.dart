@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'farm_jobs_tab.dart';
 import 'padaro_floating_nav_bar.dart';
 import 'padaro_theme_reveal.dart';
 import 'resident_app_bar.dart';
@@ -19,7 +20,7 @@ enum _Stage {
   final String label;
 }
 
-enum _Page { explore, details, request, requests, owner }
+enum _Page { explore, jobs, details, request, requests, owner }
 
 class _Booking {
   _Booking(this.tool, this.dates, {this.requester = 'Ana Santos'});
@@ -181,6 +182,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
   Widget build(BuildContext context) {
     final title = switch (_page) {
       _Page.explore => 'PaDaro',
+      _Page.jobs => 'Farm Jobs',
       _Page.details => 'Equipment details',
       _Page.request => 'Request dates',
       _Page.requests => 'My requests',
@@ -191,7 +193,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
       children: [
         Scaffold(
           extendBody: !isDetail,
-          appBar: _page == _Page.explore
+          appBar: (_page == _Page.explore || _page == _Page.jobs)
               ? null
               : ResidentAppBar(
                   leading: isDetail
@@ -206,56 +208,61 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                   title: title,
                   actions: isDetail ? const [] : const [SizedBox(width: 48)],
                 ),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final horizontalPad = constraints.maxWidth > 720
-                  ? (constraints.maxWidth - 680) / 2
-                  : 16.0;
-              final bottomPad = isDetail ? 24.0 : 104.0;
-              return ListView(
-                controller: _scroll,
-                padding: _page == _Page.explore
-                    ? EdgeInsets.only(bottom: bottomPad)
-                    : EdgeInsets.fromLTRB(
-                        horizontalPad,
-                        12,
-                        horizontalPad,
-                        bottomPad,
-                      ),
-                children: switch (_page) {
-                  _Page.explore => _explore(
-                    constraints.maxWidth >= 620,
-                    horizontalPad: horizontalPad,
-                  ),
-                  _Page.details => _details(),
-                  _Page.request => _request(),
-                  _Page.requests => _tracking(owner: false),
-                  _Page.owner => [
-                    _Panel(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.inventory_2_outlined),
-                        title: const Text('My listings'),
-                        subtitle: const Text('Add or edit equipment you own'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ResidentListings(listings: _listings),
+          body: _page == _Page.jobs
+              ? const FarmJobsTab(client: null, previewMode: true)
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final horizontalPad = constraints.maxWidth > 720
+                        ? (constraints.maxWidth - 680) / 2
+                        : 16.0;
+                    final bottomPad = isDetail ? 24.0 : 104.0;
+                    return ListView(
+                      controller: _scroll,
+                      padding: _page == _Page.explore
+                          ? EdgeInsets.only(bottom: bottomPad)
+                          : EdgeInsets.fromLTRB(
+                              horizontalPad,
+                              12,
+                              horizontalPad,
+                              bottomPad,
                             ),
-                          );
-                          if (mounted) setState(() {});
-                        },
-                      ),
-                    ),
-                    ..._incomingControls(),
-                    ..._tracking(owner: true),
-                  ],
-                },
-              );
-            },
-          ),
+                      children: switch (_page) {
+                        _Page.explore => _explore(
+                          constraints.maxWidth >= 620,
+                          horizontalPad: horizontalPad,
+                        ),
+                        _Page.jobs => const [],
+                        _Page.details => _details(),
+                        _Page.request => _request(),
+                        _Page.requests => _tracking(owner: false),
+                        _Page.owner => [
+                          _Panel(
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.inventory_2_outlined),
+                              title: const Text('My listings'),
+                              subtitle: const Text(
+                                'Add or edit equipment you own',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        ResidentListings(listings: _listings),
+                                  ),
+                                );
+                                if (mounted) setState(() {});
+                              },
+                            ),
+                          ),
+                          ..._incomingControls(),
+                          ..._tracking(owner: true),
+                        ],
+                      },
+                    );
+                  },
+                ),
           bottomNavigationBar: isDetail
               ? ResidentBarSurface(
                   child: SafeArea(
@@ -292,12 +299,18 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 )
               : PadaroFloatingNavBar(
                   selectedIndex: switch (_page) {
-                    _Page.requests => 1,
-                    _Page.owner => 2,
+                    _Page.jobs => 1,
+                    _Page.requests => 2,
+                    _Page.owner => 3,
                     _ => 0,
                   },
                   onDestinationSelected: (index) => _open(
-                    [_Page.explore, _Page.requests, _Page.owner][index],
+                    [
+                      _Page.explore,
+                      _Page.jobs,
+                      _Page.requests,
+                      _Page.owner,
+                    ][index],
                   ),
                   destinations: const [
                     PadaroNavDestination(
@@ -306,9 +319,14 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                       label: 'Explore',
                     ),
                     PadaroNavDestination(
+                      icon: Icons.agriculture_outlined,
+                      selectedIcon: Icons.agriculture_rounded,
+                      label: 'Jobs',
+                    ),
+                    PadaroNavDestination(
                       icon: Icons.event_note_outlined,
                       selectedIcon: Icons.event_note_rounded,
-                      label: 'My requests',
+                      label: 'Activity',
                     ),
                     PadaroNavDestination(
                       icon: Icons.inventory_2_outlined,
@@ -352,6 +370,8 @@ class _ResidentPreviewState extends State<ResidentPreview> {
         title: 'Tools near you',
         subtitle: 'Bukidnon · Philippines',
         topInset: MediaQuery.paddingOf(context).top,
+        backgroundArtAsset: 'assets/art/home_farming_hero.png',
+        darkBackgroundArtAsset: 'assets/art/home_farming_hero_dark.png',
         topBar: Row(
           children: [
             const ResidentBrandMark(size: 30),
@@ -361,8 +381,17 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 'PaDaro',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  shadows: const [
+                    Shadow(
+                      color: Color(0x4D000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -375,9 +404,6 @@ class _ResidentPreviewState extends State<ResidentPreview> {
             _search.clear();
             _query = '';
           }),
-          onFilterTap: () => _chooseDates(forExplore: true),
-          filterTooltip: 'Filter by dates',
-          hasActiveFilter: dates != null || _categoryFilter != null,
         ),
       ),
       const SizedBox(height: PadaroSpace.sm),

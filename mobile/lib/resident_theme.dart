@@ -34,6 +34,26 @@ Future<void> setPadaroThemeMode(ThemeMode mode) async {
   }
 }
 
+/// Primary body and UI font family bundled offline in `assets/fonts/`.
+const padaroBodyFontFamily = 'Inter';
+
+/// Display and heading font family bundled offline in `assets/fonts/`.
+const padaroDisplayFontFamily = 'PlusJakartaSans';
+
+/// Fallback chain ensuring `₱` (U+20B1) and Latin glyphs render cleanly.
+const padaroFontFallback = <String>['Inter', 'Roboto', 'Noto Sans'];
+
+/// Shared typography helpers for numeric alignment and font fallbacks.
+abstract final class PadaroTextStyles {
+  /// Applies `tabular-nums` (`FontFeature.tabularFigures()`) and `₱`-safe
+  /// fallbacks to any [TextStyle] used for prices, dates, metrics, or IDs.
+  static TextStyle numeric(TextStyle? base) =>
+      (base ?? const TextStyle()).copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+        fontFamilyFallback: padaroFontFallback,
+      );
+}
+
 /// PaDaro brand ink (warm charcoal). Used for high-contrast headers and brand marks.
 const forest = Color(0xff1c1917);
 
@@ -278,10 +298,112 @@ ThemeData residentDarkTheme() =>
     _buildTheme(_darkScheme, PadaroStatusColors.dark);
 
 ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
-  final base = ThemeData(colorScheme: colors, useMaterial3: true);
+  final base = ThemeData(
+    colorScheme: colors,
+    useMaterial3: true,
+    fontFamily: padaroBodyFontFamily,
+  );
   final ink = colors.onSurface;
   final canvas = colors.surfaceContainerLow;
-  final baseLabel = base.textTheme.labelLarge ?? const TextStyle();
+  final textTheme = base.textTheme
+      .copyWith(
+        displaySmall: (base.textTheme.displaySmall ?? const TextStyle())
+            .copyWith(
+              fontFamily: padaroDisplayFontFamily,
+              fontFamilyFallback: padaroFontFallback,
+              fontSize: 26,
+              height: 1.18,
+              letterSpacing: -0.5,
+              fontWeight: FontWeight.w800,
+            ),
+        headlineMedium: (base.textTheme.headlineMedium ?? const TextStyle())
+            .copyWith(
+              fontFamily: padaroDisplayFontFamily,
+              fontFamilyFallback: padaroFontFallback,
+              fontSize: 22,
+              height: 1.22,
+              letterSpacing: -0.4,
+              fontWeight: FontWeight.w700,
+            ),
+        headlineSmall: (base.textTheme.headlineSmall ?? const TextStyle())
+            .copyWith(
+              fontFamily: padaroDisplayFontFamily,
+              fontFamilyFallback: padaroFontFallback,
+              fontSize: 20,
+              height: 1.26,
+              letterSpacing: -0.3,
+              fontWeight: FontWeight.w700,
+            ),
+        titleLarge: (base.textTheme.titleLarge ?? const TextStyle()).copyWith(
+          fontFamily: padaroDisplayFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 18,
+          height: 1.28,
+          letterSpacing: -0.2,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: (base.textTheme.titleMedium ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 15,
+          height: 1.34,
+          letterSpacing: -0.1,
+          fontWeight: FontWeight.w600,
+        ),
+        titleSmall: (base.textTheme.titleSmall ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 14,
+          height: 1.32,
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: (base.textTheme.bodyLarge ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 15,
+          height: 1.45,
+          fontWeight: FontWeight.w400,
+        ),
+        bodyMedium: (base.textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 14,
+          height: 1.45,
+          fontWeight: FontWeight.w400,
+        ),
+        bodySmall: (base.textTheme.bodySmall ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 12,
+          height: 1.38,
+          fontWeight: FontWeight.w400,
+        ),
+        labelLarge: (base.textTheme.labelLarge ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 14,
+          height: 1.25,
+          fontWeight: FontWeight.w600,
+        ),
+        labelMedium: (base.textTheme.labelMedium ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 12,
+          height: 1.25,
+          letterSpacing: 0.15,
+          fontWeight: FontWeight.w600,
+        ),
+        labelSmall: (base.textTheme.labelSmall ?? const TextStyle()).copyWith(
+          fontFamily: padaroBodyFontFamily,
+          fontFamilyFallback: padaroFontFallback,
+          fontSize: 12,
+          height: 1.25,
+          letterSpacing: 0.2,
+          fontWeight: FontWeight.w600,
+        ),
+      )
+      .apply(bodyColor: ink, displayColor: ink);
+  final baseLabel = textTheme.labelLarge ?? const TextStyle();
   final controlShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(PadaroRadius.lg),
   );
@@ -295,94 +417,14 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
   return base.copyWith(
     scaffoldBackgroundColor: canvas,
     extensions: [status],
-    textTheme: base.textTheme
-        .copyWith(
-          displaySmall: (base.textTheme.displaySmall ?? const TextStyle())
-              .copyWith(
-                fontSize: 25,
-                height: 1.18,
-                letterSpacing: -0.5,
-                fontWeight: FontWeight.w700,
-              ),
-          headlineMedium: (base.textTheme.headlineMedium ?? const TextStyle())
-              .copyWith(
-                fontSize: 21,
-                height: 1.22,
-                letterSpacing: -0.4,
-                fontWeight: FontWeight.w700,
-              ),
-          headlineSmall: (base.textTheme.headlineSmall ?? const TextStyle())
-              .copyWith(
-                fontSize: 19,
-                height: 1.26,
-                letterSpacing: -0.3,
-                fontWeight: FontWeight.w700,
-              ),
-          titleLarge: (base.textTheme.titleLarge ?? const TextStyle()).copyWith(
-            fontSize: 17,
-            height: 1.28,
-            letterSpacing: -0.2,
-            fontWeight: FontWeight.w700,
-          ),
-          titleMedium: (base.textTheme.titleMedium ?? const TextStyle())
-              .copyWith(
-                fontSize: 14.5,
-                height: 1.34,
-                letterSpacing: -0.1,
-                fontWeight: FontWeight.w600,
-              ),
-          titleSmall: (base.textTheme.titleSmall ?? const TextStyle()).copyWith(
-            fontSize: 13.5,
-            height: 1.32,
-            fontWeight: FontWeight.w600,
-          ),
-          bodyLarge: (base.textTheme.bodyLarge ?? const TextStyle()).copyWith(
-            fontSize: 14,
-            height: 1.42,
-            fontWeight: FontWeight.w400,
-          ),
-          bodyMedium: (base.textTheme.bodyMedium ?? const TextStyle()).copyWith(
-            fontSize: 13,
-            height: 1.42,
-            fontWeight: FontWeight.w400,
-          ),
-          bodySmall: (base.textTheme.bodySmall ?? const TextStyle()).copyWith(
-            fontSize: 11.5,
-            height: 1.38,
-            fontWeight: FontWeight.w400,
-          ),
-          labelLarge: (base.textTheme.labelLarge ?? const TextStyle()).copyWith(
-            fontSize: 13,
-            height: 1.25,
-            fontWeight: FontWeight.w600,
-          ),
-          labelMedium: (base.textTheme.labelMedium ?? const TextStyle())
-              .copyWith(
-                fontSize: 11.5,
-                height: 1.25,
-                letterSpacing: 0.15,
-                fontWeight: FontWeight.w600,
-              ),
-          labelSmall: (base.textTheme.labelSmall ?? const TextStyle()).copyWith(
-            fontSize: 10.5,
-            height: 1.25,
-            letterSpacing: 0.25,
-            fontWeight: FontWeight.w600,
-          ),
-        )
-        .apply(bodyColor: ink, displayColor: ink),
+    textTheme: textTheme,
     appBarTheme: AppBarTheme(
       backgroundColor: canvas,
       foregroundColor: ink,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: baseLabel.copyWith(
-        color: ink,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
-      ),
+      titleTextStyle: textTheme.titleLarge?.copyWith(color: ink),
     ),
     cardTheme: CardThemeData(
       color: colors.surface,
@@ -399,21 +441,11 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
         vertical: PadaroSpace.xs,
       ),
       minVerticalPadding: PadaroSpace.md,
-      titleTextStyle: (base.textTheme.titleMedium ?? const TextStyle())
-          .copyWith(
-            fontSize: 14.5,
-            height: 1.32,
-            letterSpacing: -0.1,
-            fontWeight: FontWeight.w600,
-            color: ink,
-          ),
-      subtitleTextStyle: (base.textTheme.bodySmall ?? const TextStyle())
-          .copyWith(
-            fontSize: 12.5,
-            height: 1.4,
-            fontWeight: FontWeight.w400,
-            color: colors.onSurfaceVariant,
-          ),
+      titleTextStyle: textTheme.titleMedium?.copyWith(color: ink),
+      subtitleTextStyle: textTheme.bodySmall?.copyWith(
+        fontSize: 12.5,
+        color: colors.onSurfaceVariant,
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: colors.surface,
@@ -424,11 +456,11 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
       labelPadding: const EdgeInsets.only(top: 2),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => baseLabel.copyWith(
+        (states) => (textTheme.labelMedium ?? baseLabel).copyWith(
           color: states.contains(WidgetState.selected)
               ? colors.primary
               : colors.onSurfaceVariant,
-          fontSize: 11,
+          fontSize: 12,
           height: 1.15,
           letterSpacing: -0.1,
           overflow: TextOverflow.ellipsis,
@@ -468,12 +500,12 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
       selectedColor: colors.primary,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-      labelStyle: baseLabel.copyWith(
+      labelStyle: (textTheme.labelMedium ?? baseLabel).copyWith(
         color: ink,
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
       ),
-      secondaryLabelStyle: baseLabel.copyWith(
+      secondaryLabelStyle: (textTheme.labelMedium ?? baseLabel).copyWith(
         color: colors.onPrimary,
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
@@ -496,11 +528,7 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
           vertical: PadaroSpace.md,
         ),
         shape: controlShape,
-        textStyle: baseLabel.copyWith(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.1,
-        ),
+        textStyle: baseLabel.copyWith(letterSpacing: -0.1),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -513,21 +541,14 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
         shape: controlShape,
         foregroundColor: colors.primary,
         side: BorderSide(color: colors.outlineVariant, width: 1.2),
-        textStyle: baseLabel.copyWith(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.1,
-        ),
+        textStyle: baseLabel.copyWith(letterSpacing: -0.1),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: colors.primary,
-        textStyle: baseLabel.copyWith(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-        ),
+        textStyle: baseLabel.copyWith(fontSize: 13.5),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -550,7 +571,9 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: colors.inverseSurface,
-      contentTextStyle: TextStyle(color: colors.onInverseSurface),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: colors.onInverseSurface,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PadaroRadius.md),
       ),

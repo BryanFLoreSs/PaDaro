@@ -49,6 +49,7 @@ class PadaroHeroTopBar extends StatelessWidget {
     this.modeSwitchKey,
     this.onShowGuide,
     this.actions,
+    this.onArtwork = false,
   });
 
   final PadaroRoleMode mode;
@@ -58,11 +59,22 @@ class PadaroHeroTopBar extends StatelessWidget {
   final Key? modeSwitchKey;
   final VoidCallback? onShowGuide;
   final List<Widget>? actions;
+  final bool onArtwork;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final trailingActions = <Widget>[
+      if (onShowGuide case final showGuide?)
+        IconButton(
+          onPressed: showGuide,
+          tooltip: 'App guide',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: const Icon(Icons.help_outline_rounded),
+        ),
+      ...?actions,
+    ];
     return Row(
       children: [
         const ResidentBrandMark(size: 30),
@@ -79,6 +91,16 @@ class PadaroHeroTopBar extends StatelessWidget {
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   height: 1.1,
+                  color: onArtwork ? Colors.white : null,
+                  shadows: onArtwork
+                      ? const [
+                          Shadow(
+                            color: Color(0x4D000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 1),
+                          ),
+                        ]
+                      : null,
                 ),
               ),
               Text(
@@ -86,7 +108,9 @@ class PadaroHeroTopBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+                  color: onArtwork
+                      ? Colors.white.withValues(alpha: 0.9)
+                      : colors.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -112,20 +136,22 @@ class PadaroHeroTopBar extends StatelessWidget {
               ),
             ),
           ),
-        if (onShowGuide case final showGuide?)
-          IconButton(
-            onPressed: showGuide,
-            tooltip: 'App guide',
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.help_outline_rounded),
-          ),
-        ...?actions,
+        if (trailingActions.isNotEmpty)
+          onArtwork
+              ? IconTheme.merge(
+                  data: const IconThemeData(color: Colors.white),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: trailingActions,
+                  ),
+                )
+              : Row(mainAxisSize: MainAxisSize.min, children: trailingActions),
       ],
     );
   }
 }
 
-/// The PaDaro "H" mark, matching the launcher icon.
+/// The PaDaro "P" plow-furrow mark, matching the launcher icon.
 class ResidentBrandMark extends StatelessWidget {
   const ResidentBrandMark({super.key, this.size = 36});
 
@@ -146,28 +172,62 @@ class _BrandMarkPainter extends CustomPainter {
   const _BrandMarkPainter();
 
   // Logo colors stay fixed in light and dark mode, like the launcher icon.
-  static const _sage = Color(0xffe7eddf);
-  static const _leaf = Color(0xff8fbf8a);
-  static const _dot = Color(0xffd8eadd);
+  static const _tile = Color(0xffb84111);
+  static const _monogram = Color(0xfffffdf9);
+  static const _furrow = Color(0xfff9d5be);
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    RRect pill(double l, double t, double r, double b) =>
-        RRect.fromLTRBR(l * s, t * s, r * s, b * s, Radius.circular(s));
     canvas.drawRRect(
       RRect.fromLTRBR(0, 0, s, s, Radius.circular(s * 0.28)),
-      Paint()..color = forest,
+      Paint()..color = _tile,
     );
-    final post = Paint()..color = _sage;
-    canvas.drawRRect(pill(0.27, 0.24, 0.42, 0.76), post);
-    canvas.drawRRect(pill(0.58, 0.24, 0.73, 0.76), post);
-    canvas.drawRRect(pill(0.345, 0.445, 0.655, 0.555), Paint()..color = _leaf);
-    canvas.drawCircle(
-      Offset(0.5 * s, 0.355 * s),
-      0.0375 * s,
-      Paint()..color = _dot,
-    );
+
+    final pPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..moveTo(0.25 * s, 0.275 * s)
+      ..arcToPoint(
+        Offset(0.315 * s, 0.21 * s),
+        radius: Radius.circular(0.065 * s),
+      )
+      ..lineTo(0.56 * s, 0.21 * s)
+      ..arcToPoint(
+        Offset(0.56 * s, 0.57 * s),
+        radius: Radius.circular(0.18 * s),
+      )
+      ..lineTo(0.38 * s, 0.57 * s)
+      ..lineTo(0.38 * s, 0.725 * s)
+      ..arcToPoint(
+        Offset(0.25 * s, 0.725 * s),
+        radius: Radius.circular(0.065 * s),
+      )
+      ..close()
+      ..moveTo(0.38 * s, 0.33 * s)
+      ..lineTo(0.55 * s, 0.33 * s)
+      ..arcToPoint(
+        Offset(0.55 * s, 0.45 * s),
+        radius: Radius.circular(0.06 * s),
+      )
+      ..lineTo(0.38 * s, 0.45 * s)
+      ..close();
+    canvas.drawPath(pPath, Paint()..color = _monogram);
+
+    final furrowPaint = Paint()
+      ..color = _furrow
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.065 * s
+      ..strokeCap = StrokeCap.round;
+
+    final upperFurrow = Path()
+      ..moveTo(0.47 * s, 0.67 * s)
+      ..quadraticBezierTo(0.60 * s, 0.615 * s, 0.73 * s, 0.64 * s);
+    canvas.drawPath(upperFurrow, furrowPaint);
+
+    final lowerFurrow = Path()
+      ..moveTo(0.47 * s, 0.76 * s)
+      ..quadraticBezierTo(0.57 * s, 0.715 * s, 0.67 * s, 0.735 * s);
+    canvas.drawPath(lowerFurrow, furrowPaint);
   }
 
   @override

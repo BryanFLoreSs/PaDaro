@@ -584,7 +584,9 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                               onTap: _uploadingAvatar
                                   ? null
                                   : _showAvatarPickerSheet,
-                              borderRadius: BorderRadius.circular(32),
+                              borderRadius: BorderRadius.circular(
+                                PadaroRadius.pill,
+                              ),
                               child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
@@ -861,6 +863,16 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                 const SizedBox(height: PadaroSpace.xs),
                 _GroupedCard(
                   children: [
+                    ListTile(
+                      leading: const Icon(Icons.agriculture_outlined),
+                      title: const Text('Farm Jobs'),
+                      subtitle: const Text(
+                        'Find farm work, post jobs, and manage applicants',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => widget.onNavigateTab(5),
+                    ),
+                    const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.handyman_outlined),
                       title: const Text('My equipment listings'),

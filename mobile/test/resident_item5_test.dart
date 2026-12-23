@@ -96,7 +96,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Listing').first);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadaroFloatingNavBar),
+          matching: find.text('Activity'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Owner inbox')));
       await tester.pumpAndSettle();
 
       expect(requestsUri, isNotNull);
@@ -105,7 +112,7 @@ void main() {
         containsPair('requester_id', 'neq.42'),
       );
       expect(find.byType(PadaroFloatingNavBar), findsOneWidget);
-      expect(find.text('Incoming requests'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Owner inbox')), findsOneWidget);
       expect(find.text('Cordless drill'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Folding table'),
@@ -307,14 +314,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Listing').first);
-    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(PadaroFloatingNavBar),
-        matching: find.text('My listings'),
+        matching: find.text('Activity'),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Owner inbox')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My listings').first);
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Edit'));

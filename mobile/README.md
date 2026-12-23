@@ -18,9 +18,9 @@ Enable email sign-ups and keep email confirmation enabled in the development pro
 Confirm the email, then sign in. The first sign-in creates the resident profile
 for a confirmed address. Existing accounts without an Auth link still need to be
 linked by the project owner.
-In **My listings**, choose **Add listing** to offer equipment for borrowing.
+In **My listings**, choose **Add listing** to offer equipment for rent.
 After an administrator approves the listing, another resident can find it in
-**Explore**, choose dates (including a single day), and send a borrowing request.
+**Explore**, choose dates (including a single day), and send a rental request.
 Both date endpoints count when checking availability. Submitted requests appear in
 **My requests**.
 An active resident can also view and edit

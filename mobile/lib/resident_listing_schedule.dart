@@ -108,7 +108,7 @@ class ListingApplicantScheduleItem {
           ? rawName
           : 'Renter #$requesterId',
       requesterAvatarPath: (row['requester_avatar_path'] as String?)?.trim(),
-      requestType: (row['request_type'] as String?) ?? 'borrow',
+      requestType: (row['request_type'] as String?) ?? 'rent',
       requestStatus: (row['request_status'] as String?) ?? 'pending',
       transactionStatus: row['transaction_status'] as String?,
       paymentStatus: row['payment_status'] as String?,
@@ -684,13 +684,15 @@ class _ListingScheduleCalendarScreenState
                         ),
                       ),
                       const SizedBox(height: PadaroSpace.xs),
-                      PadaroFilterBar(
+                      Wrap(
+                        spacing: PadaroSpace.sm,
+                        runSpacing: PadaroSpace.xs,
                         children: [
                           for (final option in AutoAssignPriority.values)
-                            PadaroFilterChip(
-                              label: option.label,
+                            ChoiceChip(
+                              label: Text(option.label),
                               selected: priority == option,
-                              onTap: () =>
+                              onSelected: (_) =>
                                   setDialogState(() => priority = option),
                             ),
                         ],
@@ -703,18 +705,13 @@ class _ListingScheduleCalendarScreenState
                         ),
                       ),
                       const SizedBox(height: PadaroSpace.xs),
-                      PadaroFilterBar(
-                        children: [
-                          PadaroFilterChip(
-                            label: 'Back-to-back',
-                            selected: gapDays == 0,
-                            onTap: () => setDialogState(() => gapDays = 0),
-                          ),
-                          PadaroFilterChip(
-                            label: '1-day buffer',
-                            selected: gapDays == 1,
-                            onTap: () => setDialogState(() => gapDays = 1),
-                          ),
+                      PadaroSegmentedNav<int>(
+                        selected: gapDays,
+                        onChanged: (value) =>
+                            setDialogState(() => gapDays = value),
+                        segments: const [
+                          PadaroNavSegment(value: 0, label: 'Back-to-back'),
+                          PadaroNavSegment(value: 1, label: '1-day buffer'),
                         ],
                       ),
                       const SizedBox(height: PadaroSpace.md),
@@ -1401,10 +1398,8 @@ class _ListingScheduleCalendarScreenState
                           child: Center(
                             child: Text(
                               label,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ),
@@ -1585,7 +1580,6 @@ class _ListingScheduleCalendarScreenState
                             Text(
                               '+${dayItems.length - 1}',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1712,7 +1706,6 @@ class _DraggableBorrowerChip extends StatelessWidget {
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: ring,
                     fontWeight: FontWeight.w800,
-                    fontSize: 10.5,
                   ),
                 ),
               ],

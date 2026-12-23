@@ -488,7 +488,7 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                                                         'Cover',
                                                         style: TextStyle(
                                                           color: Colors.white,
-                                                          fontSize: 11,
+                                                          fontSize: 12,
                                                           fontWeight:
                                                               FontWeight.w700,
                                                         ),
@@ -1258,6 +1258,12 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                   topInset: widget.showBrandHeader
                       ? MediaQuery.paddingOf(context).top
                       : 0,
+                  backgroundArtAsset: widget.showBrandHeader
+                      ? 'assets/art/home_farming_hero.png'
+                      : null,
+                  darkBackgroundArtAsset: widget.showBrandHeader
+                      ? 'assets/art/home_farming_hero_dark.png'
+                      : null,
                   topBar: widget.showBrandHeader
                       ? PadaroHeroTopBar(
                           mode: widget.roleMode,
@@ -1266,6 +1272,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                           modeSwitchKey: widget.roleModeSwitchKey,
                           onShowGuide: widget.onShowGuide ?? _showHowItWorks,
                           actions: widget.appBarActions,
+                          onArtwork: true,
                         )
                       : null,
                   searchBar: PadaroFloatingSearchBar(
@@ -1483,11 +1490,13 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                               : 'Nothing available',
                           message: _hasActiveFilters
                               ? 'No available equipment matches your current search or category filter.'
-                              : 'No equipment available for these dates. Try other dates or adjust your filters.',
+                              : 'No other owners have equipment available for these dates. Your own listings are in the Listings tab.',
                           actionLabel: _hasActiveFilters
                               ? 'Clear filters'
-                              : null,
-                          onAction: _hasActiveFilters ? _clearFilters : null,
+                              : 'Change dates',
+                          onAction: _hasActiveFilters
+                              ? _clearFilters
+                              : _chooseDates,
                         ),
                       ),
                     );
@@ -1771,7 +1780,6 @@ class _ProductCard extends StatelessWidget {
                                   color: PadaroStatusColors.of(context)
                                       .foreground[PadaroTone.success],
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 10,
                                 ),
                               ),
                             ],
@@ -2151,7 +2159,7 @@ class _ProductPageState extends State<_ProductPage> {
                                 decoration: BoxDecoration(
                                   color: theme.scaffoldBackgroundColor,
                                   borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(24),
+                                    top: Radius.circular(PadaroRadius.xl),
                                   ),
                                 ),
                               ),

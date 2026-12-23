@@ -11,8 +11,8 @@ tags:
     visible: "Equipment, machinery & vehicles"
     timeout: 15000
 
-# Switch to Lending mode, open My listings and Add listing
-- tapOn: "Lending mode.*"
+# Switch to Listing mode, open My listings and Add listing
+- tapOn: "Listing mode.*"
 - tapOn: "My listings.*"
 - extendedWaitUntil:
     visible: "Add listing"
@@ -52,4 +52,4 @@ tags:
 - extendedWaitUntil:
     visible: "[\\s\\S]*Your listings[\\s\\S]*"
     timeout: 10000
-- tapOn: "Borrowing mode.*"
+- tapOn: "Renting mode.*"

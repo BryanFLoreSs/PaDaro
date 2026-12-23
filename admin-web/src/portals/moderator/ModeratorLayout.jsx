@@ -13,6 +13,7 @@ import { ResidentIdPreviewModal } from '../../components/ResidentIdPreviewModal.
 import { ListingQueueView } from './ListingQueueView.jsx';
 import { IdQueueView } from './IdQueueView.jsx';
 import { WatchlistView } from './WatchlistView.jsx';
+import { FarmJobsView } from '../admin/FarmJobsView.jsx';
 
 export default function ModeratorLayout({
   client,
@@ -250,6 +251,13 @@ export default function ModeratorLayout({
         </button>
         <button
           type="button"
+          aria-current={section === 'jobs' ? 'page' : undefined}
+          onClick={() => onNavigate('/moderator/jobs')}
+        >
+          Farm Jobs
+        </button>
+        <button
+          type="button"
           aria-current={section === 'ids' ? 'page' : undefined}
           onClick={() => onNavigate('/moderator/ids')}
         >
@@ -280,6 +288,15 @@ export default function ModeratorLayout({
             busy={busy}
             refreshKey={refreshKey}
             onSubmitReview={handleSubmitReview}
+          />
+        )}
+        {section === 'jobs' && (
+          <FarmJobsView
+            client={client}
+            refreshKey={refreshKey}
+            busy={busy}
+            onRunAction={runAction}
+            onError={setError}
           />
         )}
         {section === 'ids' && (

@@ -12,10 +12,12 @@ import {
   canReviewResidentId,
   csvEscape,
   filterAccounts,
+  filterFarmJobs,
   filterListings,
   filterTransactions,
   filterWatchlist,
   formatDurationMs,
+  formatFarmJobPay,
   formatPercent,
   isTransactionOverdue,
   normalizeAdminPrefs,
@@ -24,6 +26,7 @@ import {
   resolvePortalRoute,
   reviewOf,
   searchAccounts,
+  searchFarmJobs,
   searchListings,
   searchTransactions,
   searchWatchlist,
@@ -483,4 +486,61 @@ test('formatDurationMs and formatPercent format telemetry and KPI metrics safely
   assert.equal(formatDurationMs(1450), '1.45 s');
   assert.equal(formatPercent(0, 0), '0%');
   assert.equal(formatPercent(3, 10), '30.0%');
+});
+
+test('resolvePortalRoute supports /admin/jobs and /moderator/jobs', () => {
+  assert.deepEqual(resolvePortalRoute('administrator', '/admin/jobs'), {
+    portal: 'admin',
+    section: 'jobs',
+    canonicalPath: '/admin/jobs',
+  });
+  assert.deepEqual(resolvePortalRoute('administrator', '/moderator/jobs'), {
+    portal: 'moderator',
+    section: 'jobs',
+    canonicalPath: '/moderator/jobs',
+  });
+  assert.deepEqual(resolvePortalRoute('web_admin', '/moderator/jobs'), {
+    portal: 'moderator',
+    section: 'jobs',
+    canonicalPath: '/moderator/jobs',
+  });
+});
+
+test('filterFarmJobs, searchFarmJobs, and formatFarmJobPay handle farm job records', () => {
+  const jobs = [
+    {
+      job_id: 11,
+      title: 'Rice harvest crew',
+      description: 'Need 4 harvesters',
+      task_type: 'harvesting',
+      crop_type: 'Rice',
+      location_text: 'Malaybalay',
+      poster_name: 'Mang Tomas',
+      poster_email: 'tomas@padaro.local',
+      pay_rate: 550,
+      pay_unit: 'day',
+      job_status: 'open',
+      moderation_status: 'approved',
+    },
+    {
+      job_id: 12,
+      title: 'Tractor operator',
+      description: 'Land prep',
+      task_type: 'equipment_operator',
+      crop_type: 'Corn',
+      location_text: 'Valencia',
+      poster_name: 'Dizon Farm',
+      poster_email: 'dizon@padaro.local',
+      pay_rate: 900,
+      pay_unit: 'day',
+      job_status: 'filled',
+      moderation_status: 'flagged',
+    },
+  ];
+
+  assert.equal(formatFarmJobPay(jobs[0]), '₱550.00/day');
+  assert.deepEqual(filterFarmJobs(jobs, 'open').map(j => j.job_id), [11]);
+  assert.deepEqual(filterFarmJobs(jobs, 'flagged').map(j => j.job_id), [12]);
+  assert.deepEqual(searchFarmJobs(jobs, 'operator').map(j => j.job_id), [12]);
+  assert.deepEqual(searchFarmJobs(jobs, 'rice').map(j => j.job_id), [11]);
 });

@@ -8,10 +8,15 @@
   <meta name="description" content="What PaDaro collects, why, who sees it, and your rights.">
   <meta name="theme-color" content="#B84111">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --brand: #B84111; --bg: #F6F5F2; --surface: #FFFFFF;
       --ink: #1C1917; --muted: #57534E; --border: #E5E2DC;
+      --font-display: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
@@ -20,14 +25,15 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--ink);
-      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+      font: 16px/1.6 var(--font-body); }
     a { color: var(--brand); }
     header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
     header { display: flex; justify-content: space-between; align-items: center;
       gap: 16px; padding-top: 20px; padding-bottom: 20px; }
-    header a { font-weight: 600; text-decoration: none; }
+    header a { font-family: var(--font-display); font-weight: 700; text-decoration: none; }
     main { background: var(--surface); border: 1px solid var(--border);
       border-radius: 16px; padding: 28px 24px 36px; }
+    h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
     h1 { margin: 0 0 4px; font-size: clamp(28px, 5vw, 36px); line-height: 1.15; }
     h2 { margin: 32px 0 8px; font-size: 20px; }
     .meta { margin: 0; color: var(--muted); font-size: 14px; }

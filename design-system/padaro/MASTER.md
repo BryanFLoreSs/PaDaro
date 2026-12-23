@@ -14,31 +14,31 @@
 
 ## Global Rules
 
-### Color Palette (PaDaro Forest Anchor + Swiss/Minimal Polish)
+### Color Palette (PaDaro Harvest Orange + Warm Charcoal)
 
 | Role | Light Hex | Dark Hex | CSS Variable | Flutter Mapping |
 |------|-----------|----------|--------------|-----------------|
-| Brand / Primary | `#193E31` | `#86CFA6` | `--primary` | `colorScheme.primary` (`forest`) |
-| Brand Deep | `#112B22` | `#0E241C` | `--brand-deep` | `forestDeep` |
-| Emerald Highlight | `#0F7656` | `#6EE7B7` | `--emerald` | `padaroEmeraldLight / Dark` |
-| Warm Accent / Focus | `#C8551E` | `#F4A26B` | `--accent` / `--focus` | `colorScheme.tertiary` |
-| Canvas Background | `#F2F5F2` | `#0B120F` | `--canvas` | `colorScheme.surfaceContainerLow` |
-| Card Surface | `#FFFFFF` | `#131D19` | `--surface` | `colorScheme.surface` |
-| Primary Ink | `#121C17` | `#E8EFEA` | `--ink` | `colorScheme.onSurface` |
-| Muted Ink | `#4B5A52` | `#9EB0A5` | `--muted` | `colorScheme.onSurfaceVariant` |
-| Border / Divider | `#DBE3DE` | `#25332C` | `--line` | `colorScheme.outlineVariant` |
-| Success (fg / bg) | `#16653A` / `#DCF4E4` | `#8EE0AE` / `#153825` | `--success` | `PadaroTone.success` |
-| Attention (fg / bg) | `#8A4604` / `#FEECD0` | `#F7C97E` / `#3B290B` | `--attention` | `PadaroTone.attention` |
-| Danger (fg / bg) | `#9E281B` / `#FCE4DF` | `#F5B1A4` / `#4A1C15` | `--danger` | `PadaroTone.danger` |
-| Info (fg / bg) | `#1B4F7D` / `#E0EEF9` | `#A3CAF2` / `#142C44` | `--info` | `PadaroTone.info` |
+| Brand / Primary | `#B84111` | `#F08A4B` | `--primary` | `colorScheme.primary` (`padaroEmeraldLight / Dark`) |
+| Brand Charcoal | `#1C1917` | `#F5F5F4` | `--ink` | `forest` / `colorScheme.onSurface` |
+| Brand Deep | `#141312` | `#141312` | `--brand-deep` | `forestDeep` |
+| Canvas Background | `#F6F5F2` | `#181615` | `--canvas` | `colorScheme.surfaceContainerLow` |
+| Card Surface | `#FFFFFF` | `#1E1C1A` | `--surface` | `colorScheme.surface` |
+| Primary Ink | `#1C1917` | `#F5F5F4` | `--ink` | `colorScheme.onSurface` |
+| Muted Ink | `#57534E` | `#A8A29E` | `--muted` | `colorScheme.onSurfaceVariant` |
+| Border / Divider | `#E5E2DC` | `#2E2B28` | `--line` | `colorScheme.outlineVariant` |
+| Success (fg / bg) | `#16653A` / `#DCF4E4` | `#8EE0AE` / `#143324` | `--success` | `PadaroTone.success` |
+| Attention (fg / bg) | `#8A4604` / `#FEECD0` | `#F7C97E` / `#36270E` | `--attention` | `PadaroTone.attention` |
+| Danger (fg / bg) | `#9E281B` / `#FCE4DF` | `#F5B1A4` / `#421C17` | `--danger` | `PadaroTone.danger` |
+| Info (fg / bg) | `#1B4F7D` / `#E0EEF9` | `#A3CAF2` / `#16293D` | `--info` | `PadaroTone.info` |
 
-**Color Notes:** Anchored in PaDaro Forest Green (`#193E31`), elevated with Swiss/Minimal contrast discipline, Emerald KPI highlights, Warm Terracotta focus/accent, and full WCAG AA light/dark parity.
+**Color Notes:** Anchored in Harvest Orange (`#B84111`) and Warm Charcoal (`#1C1917`), with Swiss/Minimal contrast discipline and full WCAG AA light/dark parity.
 
 ### Typography
 
-- **Display / Headings:** Plus Jakarta Sans (Web) / Platform System Sans bold tight tracking (Flutter)
-- **Body / Tables:** Inter (Web) / Platform System Sans (Flutter) with `tabular-nums` (`FontFeature.tabularFigures()`) on all `₱` amounts, dates, metrics, and IDs.
-- **Google Fonts:** [Plus Jakarta Sans + Inter](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap)
+- **Display / Headings (All Surfaces):** `Plus Jakarta Sans` (weights `600`, `700`, `800`) with fallback `['Inter', 'Roboto', 'Noto Sans']` for `₱` (U+20B1) glyph parity and tight negative tracking.
+- **Body / Tables / UI (All Surfaces):** `Inter` (weights `400`, `500`, `600`, `700`) with `tabular-nums` (`PadaroTextStyles.numeric` / `FontFeature.tabularFigures()`) on all `₱` amounts, dates, metrics, and IDs.
+- **Minimum Size Floor:** `12px` (`0.75rem`) across mobile and web; never lock navigation labels with `TextScaler.noScaling`.
+- **Google Fonts (Web) / Bundled TTFs (Flutter):** [Plus Jakarta Sans + Inter](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap) (and bundled offline in `mobile/assets/fonts/`).
 
 ### Spacing Variables
 

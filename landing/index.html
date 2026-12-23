@@ -11,6 +11,9 @@
   <meta property="og:image" content="assets/og-banner-1200x630-forest.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon-180x180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --brand: #B84111;
@@ -34,6 +37,8 @@
       --on-charcoal-muted: rgba(245, 245, 244, 0.78);
       --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-sheet: 20px;
       --max: 1120px;
+      --font-display: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color-scheme: light;
     }
     @media (prefers-color-scheme: dark) {
@@ -82,9 +87,12 @@
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: var(--font-body);
       font-size: 17px;
       line-height: 1.55;
+    }
+    h1, h2, h3, .brand, .fee .big, .member .initials {
+      font-family: var(--font-display);
     }
     img { max-width: 100%; display: block; }
     a { color: inherit; }

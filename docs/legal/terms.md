@@ -17,7 +17,7 @@ These Terms and Conditions are an agreement between you and PaDaro, the equipmen
 
 ## What PaDaro does
 
-PaDaro helps people find, request, and track the rental of each other's equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the borrower. PaDaro provides the app and help mediate disputes, but are not a party to that agreement.
+PaDaro helps people find, request, and track the rental of each other's equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the renter. PaDaro provides the app and help mediate disputes, but are not a party to that agreement.
 
 ## Listing your equipment
 
@@ -61,9 +61,9 @@ PaDaro helps people find, request, and track the rental of each other's equipmen
 
 ## Damage, loss, and disputes
 
-- The borrower is responsible for the item from release until the owner records its return.
-- If an item is damaged, lost, or returned late, the owner and borrower should first try to settle it between themselves.
-- If they cannot agree, either side can ask PaDaro to review it, and PaDaro which may decide how the deposit is handled and whether the borrower should pay for repair or replacement.
+- The renter is responsible for the item from release until the owner records its return.
+- If an item is damaged, lost, or returned late, the owner and renter should first try to settle it between themselves.
+- If they cannot agree, either side can ask PaDaro to review it, and PaDaro which may decide how the deposit is handled and whether the renter should pay for repair or replacement.
 - Return proof photos and booking chat can be used as records during mediation.
 
 This does not replace barangay conciliation (Katarungang Pambarangay) where it applies, or your other rights under Philippine law.

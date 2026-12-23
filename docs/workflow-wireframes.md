@@ -21,9 +21,9 @@ Auth (Password / Email OTP / Google / Facebook)
 | --- | --- | --- |
 | Auth (`#29`, OTP & OAuth) | Brand mark, Email + Password sign-in/sign-up, **Email OTP** (send, resend, change email), Google/Facebook OAuth, **Forgot password?** | Submitting step progress, invalid credentials, unconfirmed email, OTP resend/cooldown errors, connection failure |
 | Barangay ID verification | Status banner on Home/Dashboard (`Not verified` / `Rejected` with admin note), camera/gallery upload (`resident-ids`), retry & status refresh | Unverified residents can browse **Explore** read-only; creating listings or sending requests prompts/requires verified Barangay 10 residency |
-| Explore & details (`#31`) | Search, `All` / `Borrow` / `Rent` chips, live `equipment_categories` dropdown, date-range availability filter, cover photo cards, listing details | Loading, empty/filtered recovery (`Reset filters`), unavailable dates greyed out, unverified browse-only prompt, retry |
-| Request dates (`#31`) | Item summary, borrow or rent toggle, inclusive date picker, daily peso estimate, submit | Invalid date range, blocked/reserved overlap conflict, unverified resident denial (`42501`), duplicate prevention |
-| Requests & Inbox (`#31`, `#33`) | `ResidentDashboardSummary` (Active, PayMongo due / rental volume, Overdue, Verification badge), search bar, `All` / `Your turn` / `Waiting` / `Overdue` / `Pay due` / `History` tabs, cursor pagination | Empty queue, pending (borrower **Cancel** / owner **Approve** & **Decline**), awaiting pickup, released, returned, overdue (past 11:59 PM Asia/Manila) |
+| Explore & details (`#31`) | Search, `All` / `Rent` chips, live `equipment_categories` dropdown, date-range availability filter, cover photo cards, listing details | Loading, empty/filtered recovery (`Reset filters`), unavailable dates greyed out, unverified browse-only prompt, retry |
+| Request dates (`#31`) | Item summary, inclusive date picker, daily peso estimate, submit | Invalid date range, blocked/reserved overlap conflict, unverified resident denial (`42501`), duplicate prevention |
+| Requests & Inbox (`#31`, `#33`) | `ResidentDashboardSummary` (Active, PayMongo due / rental volume, Overdue, Verification badge), search bar, `All` / `Your turn` / `Waiting` / `Overdue` / `Pay due` / `History` tabs, cursor pagination | Empty queue, pending (renter **Cancel** / owner **Approve** & **Decline**), awaiting pickup, released, returned, overdue (past 11:59 PM Asia/Manila) |
 | Handover Pass (`#33`, `#43`) | Field Pass header, 4-segment `PadaroNotchMeter`, rental + 5% (min ₱10) maintainer fee breakdown, **Pay via GCash (PayMongo)** CTA, owner deposit/release/return actions, milestone timeline | Pending → Approved → Deposit pending (in-person confirm or PayMongo GCash checkout) → Ready for pickup → Released → Returned / Overdue / Declined / Cancelled |
 | My listings (`#30`) | Add/Edit listing form, live categories, offer & daily rate, active/hidden visibility toggle, review badge (`Pending review`, `Approved`, `Rejected` + admin note), `ListingPhotos`, blocked dates | Saving feedback, missing fields, failed upload (<5 MB JPG/PNG/WebP), reservation conflict on block, hidden from Explore until admin-approved |
 
@@ -35,7 +35,7 @@ In this sample, Ana Reyes requests a cordless drill from Marco Santos for Novemb
 AUTH (#29)                                 EXPLORE (#31)
 PaDaro · Barangay 10                        [!] Not verified · [ Verify ID ]
 [ Email ] [ Password ]  [ Sign in ]        [ Search: cordless drill ]
-[ Sign in with Email OTP ]                 [ All ] [ Borrow ] [ Rent ] [ Category ] [ Dates ]
+[ Sign in with Email OTP ]                 [ All ] [ Rent ] [ Category ] [ Dates ]
 [ Continue with Google / Facebook ]        1 listing · Cordless drill · Marco Santos
 On OTP → Enter 6-digit code / Resend       [ View listing ]
 On success → Explore                       Explore | Requests | Inbox | My listings
@@ -50,7 +50,7 @@ REQUESTS / INBOX (#31, #33)                HANDOVER PASS (#33, #43)
 Summary: 1 Active · 1 PayMongo due         Cordless drill · Marco Santos → Ana Reyes
 [ Search ] [ All | Your turn | Pay due ]   [■■□□] Step 2 of 4 · Settle deposit / PayMongo
 Cordless drill · Nov 18–19 · Awaiting      Rent ₱300 + Maintainer fee ₱15 = ₱315
-[ Open Handover Pass ]                     Borrower: [ Pay ₱315 via GCash (PayMongo) ]
+[ Open Handover Pass ]                     Renter: [ Pay ₱315 via GCash (PayMongo) ]
                                            Owner:    [ Confirm deposit ] → [ Release ] → [ Return ]
 ```
 
@@ -76,12 +76,12 @@ From **Requests** or **Inbox**, opening an approved booking opens `ResidentHando
 ┌───────────────────────────────────┐   ┌───────────────────────────────────┐
 │ Handover Pass · Step 2 of 4       │   │ Handover Pass · Step 3 of 4       │
 │ Cordless drill                    │   │ Cordless drill                    │
-│ Borrower: Ana Reyes               │   │ Borrower: Ana Reyes               │
+│ Renter: Ana Reyes                 │   │ Renter: Ana Reyes                 │
 │ Booking: Nov 18–19                │   │ Booking: Nov 18–19                │
 │ Rent ₱300 + Fee ₱15 = ₱315        │   │ Payment: Paid (PayMongo)          │
 │                                   │   │                                   │
 │ Deposit / Payment pending         │   │ Deposit confirmed · Ready         │
-│ Borrower: [ Pay via GCash ]       │   │ Owner: [ Release item now ]       │
+│ Renter: [ Pay via GCash ]         │   │ Owner: [ Release item now ]       │
 │ Owner:    [ Confirm deposit ]     │   │                                   │
 └───────────────────────────────────┘   └───────────────────────────────────┘
 ```
@@ -140,13 +140,13 @@ The [Day 2 plan](../day-02/DBMS_Day02_Requirements_and_Planning.md#information-r
 | --- | --- | --- |
 | Account onboarding & residency | Auth, Home banner, Accounts | Residents sign up/sign in via password, Email OTP, or Google/Facebook OAuth, browse Explore read-only, and upload a Barangay 10 ID (`resident-ids`) before creating listings or requesting items. System Admins verify or reject IDs and manage `web_admin` access. Rejected ID uploads are purged after 30 days; verified IDs are retained while the account remains active and deleted on account removal. |
 | Listing visibility & categories | Explore, My listings, Listing reviews | New listings remain hidden from Explore until an admin records an `approved` review in `listing_reviews`; owners can also hide/show active listings (`listing_status`). Categories come from `equipment_categories`, maintained exclusively by System Admins (`administrator`). |
-| Booking dates & cancellations | Listing details, Request dates, Block dates, Handover Pass | Both start and end dates are inclusive; same-day requests and self-request blocks are enforced; borrowers can cancel `pending` requests (`cancel_equipment_request`); owner blocks cannot overlap approved/released reservations—any emergency override requires coordinating with the borrower first so existing reservations are never silently broken. |
+| Booking dates & cancellations | Listing details, Request dates, Block dates, Handover Pass | Both start and end dates are inclusive; same-day requests and self-request blocks are enforced; renters can cancel `pending` requests (`cancel_equipment_request`); owner blocks cannot overlap approved/released reservations—any emergency override requires coordinating with the renter first so existing reservations are never silently broken. |
 | Overdue returns, deposits & retention | Requests, Inbox, Handover Pass, Transactions | Return deadline is 11:59 PM `Asia/Manila` on the final booked day; released items past that timestamp show as `Overdue`; early returns shrink `equipment_calendar.occupied_dates` to free remaining days; rentals calculate `5%` maintainer service fee (min ₱10) and support PayMongo GCash or in-person deposit confirmation. Any separate security deposit, cancellation refund, or late/damage dispute is settled in person with Barangay 10 mediation. Listings, requests, transactions, reviews, and `payment_events` are retained for at least 1 year (or the active audit/academic cycle). |
 
 ## Confirmed implementation decisions (Nov 18–Dec 3, 2026)
 
 - **Listing visibility & booking rules (Nov 18):** Admin review before publication, inclusive booking dates, same-day requests, prevention of self-bookings, transaction creation on approval, owner deposit confirmation before pickup, 11:59 PM `Asia/Manila` return deadline, overdue detection after deadline, and early return freeing remaining calendar dates.
 - **Pricing & maintainer service fee (Nov 18 & Nov 25):** Rental pricing is `daily_rate * inclusive_days`, stored on approval as `agreed_rental_fee`. Paid rentals add a platform maintainer service fee of `5%` (minimum `₱10.00`) computed by `compute_padaro_service_fee`, settled via PayMongo GCash checkout (`create-paymongo-checkout` / `paymongo-webhook`) or marked paid when the owner confirms receipt in person.
-- **Residency & RBAC (Nov 25–26):** New accounts start with `verification_status = 'pending'` and can sign in and browse Explore read-only (`signed_in_active_resident_id`), while borrowing, listing creation, and booking transitions require a verified Barangay 10 ID (`active_resident_id`). `web_admin` accounts can review listings and monitor transactions, while only System Admins (`administrator`) can verify IDs, activate/deactivate residents, or assign `web_admin`.
+- **Residency & RBAC (Nov 25–26):** New accounts start with `verification_status = 'pending'` and can sign in and browse Explore read-only (`signed_in_active_resident_id`), while renting, listing creation, and booking transitions require a verified Barangay 10 ID (`active_resident_id`). `web_admin` accounts can review listings and monitor transactions, while only System Admins (`administrator`) can verify IDs, activate/deactivate residents, or assign `web_admin`.
 - **Policy sign-off (Dec 3):** Rejected Barangay IDs purged after 30 days (verified IDs kept while active); System Admins own `equipment_categories` updates; no silent owner block overrides over approved reservations; transaction/review/payment audit logs retained for 1 year; refunds and late/damage disputes handled in person via Barangay 10 mediation.
 - **Architecture & storage:** Admin web dashboard uses React + Vite (`admin-web/`) deployed on Vercel. Equipment photos (`equipment-photos`) and resident Barangay IDs (`resident-ids`) use private Supabase Storage buckets with RLS and signed URLs. Email OTP delivery uses the `send-otp-resend` Edge Function with Resend.

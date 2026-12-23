@@ -6,35 +6,40 @@
 
 | Token | Hex | Flutter Mapping | Role |
 |---|---|---|---|
-| `color.brand.forest` | `#193E31` | `forest` | Primary brand header, active card border, primary button fill |
-| `color.brand.forestDeep` | `#112B22` | Pressed state | Primary button pressed / hover state |
-| `color.brand.forestTint` | `#E8F1EC` | Subtle surface | Step badges and soft brand callouts |
-| `color.canvas.bg` | `#F3F4F2` | `surfaceContainerLowest` | Main app background (reduces outdoor glare vs. stark white) |
+| `color.brand.primary` | `#B84111` | `padaroEmeraldLight` | Primary action fill, active accents, focus ring |
+| `color.brand.charcoal` | `#1C1917` | `forest` | High-contrast headers, brand ink |
+| `color.brand.charcoalDeep` | `#141312` | `forestDeep` | Pressed / deep header states |
+| `color.brand.primaryTint` | `#FCE8DF` | `primaryContainer` | Step badges and soft brand callouts |
+| `color.canvas.bg` | `#F6F5F2` | `surfaceContainerLow` | Main app background (reduces outdoor glare vs. stark white) |
 | `color.canvas.surface` | `#FFFFFF` | `surface` | Cards, active step sheet, bottom bar |
-| `color.ink.primary` | `#141C18` | `onSurface` | Primary headings and body |
-| `color.ink.muted` | `#505E56` | `onSurfaceVariant` | Secondary copy, timestamps, captions |
-| `color.border.subtle` | `#DDE3DE` | `outlineVariant` | Default card borders and dividers |
-| `color.border.dashed` | `#BFC9C2` | Custom dashed | Locked-step bridge and upcoming disabled gates |
-| `color.status.success.fg / bg` | `#1E6B3F` / `#DDF1E3` | `PadaroTone.success` | Completed steps, approved listings, deposit confirmed |
-| `color.status.attention.fg / bg` | `#7A4206` / `#FDEBCF` | `PadaroTone.attention` | *"Your turn"* banners, pending review, in-person deposit prompt |
-| `color.status.danger.fg / bg` | `#9B2C1E` / `#FBE4DF` | `PadaroTone.danger` | Overdue alerts, rejected listings, network/conflict errors |
-| `color.status.info.fg / bg` | `#1F4E7A` / `#E1ECF7` | `PadaroTone.info` | *"Waiting on neighbor"* banners, in-flight saving state |
+| `color.ink.primary` | `#1C1917` | `onSurface` | Primary headings and body |
+| `color.ink.muted` | `#57534E` | `onSurfaceVariant` | Secondary copy, timestamps, captions |
+| `color.border.subtle` | `#E5E2DC` | `outlineVariant` | Default card borders and dividers |
+| `color.border.dashed` | `#B5AFA7` | Custom dashed | Locked-step bridge and upcoming disabled gates |
+| `color.status.success.fg / bg` | `#16653A` / `#DCF4E4` | `PadaroTone.success` | Completed steps, approved listings, deposit confirmed |
+| `color.status.attention.fg / bg` | `#8A4604` / `#FEECD0` | `PadaroTone.attention` | *"Your turn"* banners, pending review, in-person deposit prompt |
+| `color.status.danger.fg / bg` | `#9E281B` / `#FCE4DF` | `PadaroTone.danger` | Overdue alerts, rejected listings, network/conflict errors |
+| `color.status.info.fg / bg` | `#1B4F7D` / `#E0EEF9` | `PadaroTone.info` | *"Waiting on neighbor"* banners, in-flight saving state |
 
 ## 2. Typography Scale
 
-- **Font family:** Platform system sans (`Roboto` on Android) with `font-variant-numeric: tabular-nums` (`FontFeature.tabularFigures()`) on all `₱` amounts, dates, and `11:59 PM` deadlines.
+- **Unified Font Pairing (Mobile, Admin Web, Landing):**
+  - **Display / Headings:** `Plus Jakarta Sans` (weights `600`, `700`, `800`) with fallback `['Inter', 'Roboto', 'Noto Sans']` so `₱` (U+20B1) always renders crisply.
+  - **Body / UI / Tables:** `Inter` (weights `400`, `500`, `600`, `700`) with `font-variant-numeric: tabular-nums` (`PadaroTextStyles.numeric` / `FontFeature.tabularFigures()`) on all `₱` amounts, dates, metrics, and `11:59 PM` deadlines.
+  - **Offline Mobile Bundling:** Static `.ttf` files are bundled under `mobile/assets/fonts/` so the resident app renders identically offline.
+- **12px Minimum Floor:** No readable label, badge, or caption may render below `12px` (`0.75rem` on web), and `TextScaler.noScaling` must never lock navigation labels.
 - **Scale:**
-  - `title.hero`: 20px / 800 weight / 1.22 line-height (`-0.02em` tracking) — Screen / Item titles in dark header.
-  - `title.step`: 18px / 800 weight — Active Step Card heading.
-  - `title.card`: 14–15px / 700 weight — List item titles, completed step pills.
-  - `body.md`: 13.5–14px / 400 weight / 1.5 line-height — Plain-English instructions and error explanations.
-  - `label.kicker`: 11.5–12px / 800 weight / uppercase (`+0.03em` tracking) — Turn banners, section headers.
-  - `caption`: 12px / 500–600 weight — Timestamps (`Asia/Manila`), helper captions.
+  - `3xl` / `displaySmall`: 26px / 700–800 weight / 1.18 line-height (`-0.5` tracking) — Screen / Hero titles.
+  - `2xl` / `headlineMedium`: 22px / 700 weight / 1.22 line-height — Section & card headers.
+  - `lg` / `titleLarge`: 18px / 700 weight / 1.28 line-height — App bar & active step headings.
+  - `md` / `titleMedium`: 15px / 600 weight — List item titles, completed step pills.
+  - `base` / `bodyMedium`: 14px / 400 weight / 1.42–1.5 line-height — Plain-English instructions and body copy.
+  - `xs` / `bodySmall` & `labelSmall`: 12px / 400–600 weight — Timestamps (`Asia/Manila`), helper captions, badges.
 
 ## 3. Spacing, Radii & Elevation (4pt Grid)
 
 - **Spacing (`PadaroSpace`):** `xs: 4`, `sm: 8`, `md: 12`, `lg: 16`, `xl: 24`, `xxl: 32`.
-- **Radii (`PadaroRadius`):** `sm: 10`, `md: 14`, `lg: 18–22` (22px top radius on overlapping Field Pass sheets; `999px` for status pills).
+- **Radii (`PadaroRadius`):** `sm: 8`, `md: 12`, `lg: 16` (cards, buttons, fields), `xl: 24` (sheets), `pill: 999` (status pills).
 - **Elevation:** Flat 1px bordered cards by default; reserve `0 12px 28px rgba(25, 62, 49, 0.12)` + 2px `forest` border exclusively for the **Active Step Card** so the eye lands on it immediately.
 
 ## 4. Iconography

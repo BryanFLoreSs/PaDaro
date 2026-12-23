@@ -9,6 +9,7 @@ import { SystemHealthView } from './SystemHealthView.jsx';
 import { NotificationsView } from './NotificationsView.jsx';
 import { AccountsView } from './AccountsView.jsx';
 import { ListingsView } from './ListingsView.jsx';
+import { FarmJobsView } from './FarmJobsView.jsx';
 import { TransactionsView } from './TransactionsView.jsx';
 
 function NavIcon({ id }) {
@@ -35,6 +36,8 @@ function NavIcon({ id }) {
       return <svg {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
     case 'listings':
       return <svg {...props}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>;
+    case 'jobs':
+      return <svg {...props}><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /></svg>;
     default:
       return <svg {...props}><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>;
   }
@@ -46,6 +49,7 @@ const NAV_ITEMS = [
   { id: 'notifications', label: 'Notifications & Email', path: '/admin/notifications' },
   { id: 'accounts', label: 'Accounts & Team', path: '/admin/accounts' },
   { id: 'listings', label: 'Listings', path: '/admin/listings' },
+  { id: 'jobs', label: 'Farm Jobs', path: '/admin/jobs' },
   { id: 'transactions', label: 'Transactions', path: '/admin/transactions' },
 ];
 
@@ -270,6 +274,15 @@ export default function AdminLayout({
               busy={busy}
               onRunAction={runAction}
               onNotice={handleNotice}
+              onError={handleError}
+            />
+          )}
+          {section === 'jobs' && (
+            <FarmJobsView
+              client={client}
+              refreshKey={refreshKey}
+              busy={busy}
+              onRunAction={runAction}
               onError={handleError}
             />
           )}

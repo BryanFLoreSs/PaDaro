@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildAccountConfirmConfig,
   buildAccountsCsv,
@@ -9,10 +9,107 @@ import {
 } from '../../lib/admin_helpers.js';
 import { downloadCsvFile, manila } from '../../lib/formatters.js';
 import { reportWebError } from '../../lib/telemetry.js';
-import { Badge, PaginationBar, SearchBar } from '../../components/SharedUi.jsx';
+import { AnchoredPopover, Badge, PaginationBar, SearchBar } from '../../components/SharedUi.jsx';
 import { DeletionRequestsPanel } from './DeletionRequestsPanel.jsx';
 
 const PAGE_SIZE = 25;
+
+function AccountRowActions({
+  account,
+  busy,
+  onInspectId,
+  onToggleModerator,
+  onToggleStatus,
+  onDelete,
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const canDelete = canDeleteAccount(account);
+
+  return (
+    <div className="actions">
+      {account.id_document_path && (
+        <button
+          type="button"
+          className="quiet compact"
+          disabled={busy}
+          onClick={() => onInspectId(account)}
+        >
+          Inspect ID
+        </button>
+      )}
+      <button
+        ref={triggerRef}
+        type="button"
+        className="quiet compact action-menu-trigger"
+        disabled={busy}
+        aria-label={`More actions for ${account.full_name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(current => !current)}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      <AnchoredPopover
+        anchorRef={triggerRef}
+        open={open}
+        onClose={() => setOpen(false)}
+        label={`Actions for ${account.full_name}`}
+        maxWidth={196}
+      >
+        <div className="action-menu" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            className="action-menu-item"
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              onToggleModerator(account);
+            }}
+          >
+            {account.account_role === 'web_admin' ? 'Revoke Mod' : 'Make Mod'}
+          </button>
+          {account.account_role === 'resident' && (
+            <button
+              type="button"
+              role="menuitem"
+              className="action-menu-item"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false);
+                onToggleStatus(account);
+              }}
+            >
+              {account.account_status === 'active' ? 'Deactivate' : 'Activate'}
+            </button>
+          )}
+          {canDelete && (
+            <>
+              <div className="action-menu-divider" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="action-menu-item danger"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  onDelete(account);
+                }}
+              >
+                Delete account
+              </button>
+            </>
+          )}
+        </div>
+      </AnchoredPopover>
+    </div>
+  );
+}
 
 export function AccountsView({
   client,
@@ -204,26 +301,14 @@ export function AccountsView({
                       {account.listing_count || 0} listings · {account.request_count || 0} requests
                     </td>
                     <td className="col-actions">
-                      <div className="actions">
-                        {account.id_document_path && (
-                          <button type="button" className="quiet compact" disabled={busy} onClick={() => onInspectId(account)}>
-                            Inspect ID
-                          </button>
-                        )}
-                        <button type="button" className="quiet compact" disabled={busy} onClick={() => handleToggleModerator(account)}>
-                          {account.account_role === 'web_admin' ? 'Revoke Mod' : 'Make Mod'}
-                        </button>
-                        {account.account_role === 'resident' && (
-                          <button type="button" className="quiet compact" disabled={busy} onClick={() => handleToggleStatus(account)}>
-                            {account.account_status === 'active' ? 'Deactivate' : 'Activate'}
-                          </button>
-                        )}
-                        {canDeleteAccount(account) && (
-                          <button type="button" className="danger compact" disabled={busy} onClick={() => handleDelete(account)}>
-                            Delete
-                          </button>
-                        )}
-                      </div>
+                      <AccountRowActions
+                        account={account}
+                        busy={busy}
+                        onInspectId={onInspectId}
+                        onToggleModerator={handleToggleModerator}
+                        onToggleStatus={handleToggleStatus}
+                        onDelete={handleDelete}
+                      />
                     </td>
                   </tr>
                 );

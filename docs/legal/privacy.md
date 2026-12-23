@@ -21,7 +21,7 @@ By creating an account you confirm that you have read this policy.
 - Bookings: the items and dates you request, approve, decline, or cancel, and handover, return, and early-return records.
 - Messages you send in booking chat.
 - Optional return proof photos.
-- Ratings you give borrowers.
+- Ratings you give renters.
 
 ## Information collected when you use PaDaro
 

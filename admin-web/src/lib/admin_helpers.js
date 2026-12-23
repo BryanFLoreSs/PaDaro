@@ -425,8 +425,8 @@ export function canReviewResidentId(role, verificationStatus) {
   return false;
 }
 
-const ADMIN_SECTIONS = new Set(['overview', 'health', 'notifications', 'accounts', 'listings', 'transactions']);
-const MODERATOR_SECTIONS = new Set(['listings', 'ids', 'watchlist']);
+const ADMIN_SECTIONS = new Set(['overview', 'health', 'notifications', 'accounts', 'listings', 'jobs', 'transactions']);
+const MODERATOR_SECTIONS = new Set(['listings', 'jobs', 'ids', 'watchlist']);
 
 export function resolvePortalRoute(role, pathname = '/') {
   if (!canAccessModeratorPortal(role)) {
@@ -516,4 +516,59 @@ export function formatPercent(numerator, denominator) {
   const den = Number(denominator || 0);
   if (!den || den <= 0) return '0%';
   return `${((num / den) * 100).toFixed(1)}%`;
+}
+
+export const FARM_JOB_TASK_LABELS = {
+  equipment_operator: 'Equipment operator',
+  cultivating: 'Cultivating',
+  harvesting: 'Harvesting',
+  planting: 'Planting',
+  weeding: 'Weeding',
+  hauling: 'Hauling',
+};
+
+export const FARM_JOB_PAY_UNIT_LABELS = {
+  day: '/day',
+  hectare: '/ha',
+  sack: '/sack',
+  fixed: ' fixed',
+};
+
+export function formatFarmJobPay(job) {
+  if (!job || job.pay_rate == null) return '—';
+  const suffix = FARM_JOB_PAY_UNIT_LABELS[job.pay_unit] || '';
+  return `${peso.format(job.pay_rate)}${suffix}`;
+}
+
+export function filterFarmJobs(rows, filter) {
+  if (!Array.isArray(rows)) return [];
+  if (filter === 'approved' || filter === 'flagged' || filter === 'removed') {
+    return rows.filter(row => row.moderation_status === filter);
+  }
+  if (filter === 'open' || filter === 'filled' || filter === 'closed' || filter === 'cancelled') {
+    return rows.filter(row => row.job_status === filter);
+  }
+  return rows;
+}
+
+export function searchFarmJobs(rows, query) {
+  if (!Array.isArray(rows)) return [];
+  if (!String(query ?? '').trim()) return rows;
+  return rows.filter(row =>
+    matchesSearch(
+      [
+        row.job_id,
+        row.job_id != null ? `#${row.job_id}` : '',
+        row.title,
+        row.description,
+        row.task_type,
+        FARM_JOB_TASK_LABELS[row.task_type],
+        row.crop_type,
+        row.location_text,
+        row.poster_name,
+        row.poster_email,
+      ],
+      query,
+    ),
+  );
 }

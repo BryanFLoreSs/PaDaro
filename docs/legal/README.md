@@ -54,10 +54,12 @@ These drafts are not legal advice. Have a qualified legal adviser review them be
       [`landing/delete-account.html`](../../landing/delete-account.html); use
       its hosted URL for the Google Play "Delete account URL" field. Apply
       migration `20261209000000_account_deletion_requests.sql` first.
-- [ ] **Photo files after deletion.** Deleting an account removes its
-      database rows and sign-in, but the ID photo and profile photo files stay
-      in Supabase Storage. The Privacy Policy says ID photos are kept "while
-      your account is active", so add cleanup (for example an Edge Function
+- [x] **Photo files after deletion.** Deleting or deactivating an account
+      queues its `resident-ids` and `profile-avatars` paths in
+      `public.storage_cleanup_queue` via migration
+      `20261226000000_account_deletion_storage_cleanup.sql`. Approving in
+      `admin-web` triggers the `cleanup-deleted-account-storage` Edge Function
+      to remove the files from Supabase Storage.
       that deletes `resident-ids/<auth id>/` and the avatar on approval)
       before release.
 - [ ] **On-app balance cash-out.** The app credits refunds and earnings to the

@@ -42,11 +42,24 @@ export function DeletionRequestsPanel({ client, refreshKey, busy, onRunAction, o
       confirmLabel: approve ? (hasHistory ? 'Deactivate account' : 'Delete account') : 'Decline request',
       tone: approve ? 'danger' : 'primary',
       onConfirm: () => onRunAction(
-        () => client.rpc('admin_resolve_account_deletion_request', {
-          p_request_id: row.request_id,
-          p_approve: approve,
-          p_notes: null,
-        }),
+        async () => {
+          const res = await client.rpc('admin_resolve_account_deletion_request', {
+            p_request_id: row.request_id,
+            p_approve: approve,
+            p_notes: null,
+          });
+          if (!res?.error && approve) {
+            try {
+              await client.functions.invoke('cleanup-deleted-account-storage', {
+                body: { request_id: row.request_id },
+              });
+            } catch (cleanupErr) {
+              // Best-effort: storage_cleanup_queue retains pending paths for retry.
+              reportWebError(client, 'web_admin', 'cleanup_deleted_account_storage', cleanupErr);
+            }
+          }
+          return res;
+        },
         approve
           ? `${row.requester_name}'s account was ${hasHistory ? 'deactivated' : 'deleted'}.`
           : `${row.requester_name}'s deletion request was declined.`,

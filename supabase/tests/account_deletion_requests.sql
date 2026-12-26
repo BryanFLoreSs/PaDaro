@@ -33,8 +33,8 @@ BEGIN
     INSERT INTO public.user_accounts (auth_user_id, full_name, email, account_role, account_status, verification_status)
     VALUES (v_new_auth, 'Del New', 'del_new@padaro.local', 'resident', 'active', 'pending')
     RETURNING user_id INTO v_new_id;
-    INSERT INTO public.user_accounts (auth_user_id, full_name, email, account_role, account_status, verification_status)
-    VALUES (v_owner_auth, 'Del Owner', 'del_owner@padaro.local', 'resident', 'active', 'verified')
+    INSERT INTO public.user_accounts (auth_user_id, full_name, email, account_role, account_status, verification_status, id_document_path, avatar_path)
+    VALUES (v_owner_auth, 'Del Owner', 'del_owner@padaro.local', 'resident', 'active', 'verified', 'owner-auth/id.jpg', 'owner-auth/avatar.jpg')
     RETURNING user_id INTO v_owner_id;
     INSERT INTO public.user_accounts (auth_user_id, full_name, email, account_role, account_status, verification_status)
     VALUES (v_other_auth, 'Del Other', 'del_other@padaro.local', 'resident', 'active', 'verified')
@@ -140,6 +140,38 @@ BEGIN
     IF v_status <> 'inactive' THEN
         RAISE EXCEPTION 'Account with history should be inactive, got %', v_status;
     END IF;
+
+    -- 7. Storage cleanup queue holds both ID and avatar paths for deactivated owner,
+    --    and clears those columns on user_accounts.
+    IF EXISTS (
+        SELECT 1 FROM public.user_accounts
+        WHERE user_id = v_owner_id
+          AND (id_document_path IS NOT NULL OR avatar_path IS NOT NULL)
+    ) THEN
+        RAISE EXCEPTION 'Deactivated account retained id_document_path or avatar_path';
+    END IF;
+
+    SELECT count(*) INTO v_count
+    FROM public.storage_cleanup_queue
+    WHERE user_id = v_owner_id
+      AND request_id = v_owner_req
+      AND status = 'pending'
+      AND (
+          (bucket_id = 'resident-ids' AND object_path = 'owner-auth/id.jpg')
+          OR (bucket_id = 'profile-avatars' AND object_path = 'owner-auth/avatar.jpg')
+      );
+    IF v_count <> 2 THEN
+        RAISE EXCEPTION 'Expected 2 pending storage cleanup items, got %', v_count;
+    END IF;
+
+    -- 8. Authenticated role cannot read storage_cleanup_queue directly.
+    EXECUTE 'SET LOCAL ROLE authenticated';
+    BEGIN
+        PERFORM 1 FROM public.storage_cleanup_queue LIMIT 1;
+        RAISE EXCEPTION 'Authenticated role read storage_cleanup_queue';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    EXECUTE 'RESET ROLE';
 
     RAISE NOTICE 'account_deletion_requests: all checks passed';
 END;

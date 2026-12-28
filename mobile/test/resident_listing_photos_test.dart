@@ -150,7 +150,10 @@ void main() {
           contains('/storage/v1/object/sign/equipment-photos/10/cover.jpg'),
         );
         final cardImage = tester.widget<Image>(find.byType(Image).first);
-        final provider = cardImage.image as NetworkImage;
+        final imageProvider = cardImage.image;
+        final provider = imageProvider is ResizeImage
+            ? imageProvider.imageProvider as NetworkImage
+            : imageProvider as NetworkImage;
         expect(provider.url, contains('/equipment-photos/10/cover.jpg'));
 
         await tester.tap(find.text('View details'));

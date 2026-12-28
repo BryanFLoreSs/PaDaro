@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { sendNotificationEmail } from '../../lib/notifications.js';
 import { reportWebError } from '../../lib/telemetry.js';
 import { BrandMark, ConfirmDialog, StatusAlert } from '../../components/SharedUi.jsx';
@@ -66,6 +66,16 @@ export default function AdminLayout({
   const [error, setError] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [idPreview, setIdPreview] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleError = useCallback(message => {
     setError(message);
@@ -161,7 +171,16 @@ export default function AdminLayout({
   return (
     <div className="portal-shell">
       <a className="skip-link" href="#admin-content">Skip to content</a>
-      <aside className="sidebar" aria-label="Admin navigation">
+      <div
+        className={`sidebar-backdrop${mobileMenuOpen ? ' is-open' : ''}`}
+        aria-hidden="true"
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <aside
+        id="admin-sidebar"
+        className={`sidebar${mobileMenuOpen ? ' is-open' : ''}`}
+        aria-label="Admin navigation"
+      >
         <div className="sidebar-brand">
           <BrandMark size={38} />
           <div>
@@ -177,7 +196,10 @@ export default function AdminLayout({
               type="button"
               className="sidebar-link"
               aria-current={section === item.id ? 'page' : undefined}
-              onClick={() => onNavigate(item.path)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate(item.path);
+              }}
             >
               <NavIcon id={item.id} />
               <span>{item.label}</span>
@@ -195,7 +217,7 @@ export default function AdminLayout({
             className="quiet compact"
             onClick={() => onNavigate('/moderator/listings')}
           >
-            Open Moderator Queues →
+            Open Moderator Workspace →
           </button>
           <button type="button" className="compact" onClick={onSignOut} disabled={busy}>
             Sign out
@@ -204,10 +226,26 @@ export default function AdminLayout({
       </aside>
 
       <div className="portal-main">
-        <div className="portal-topbar">
+        <header className="portal-topbar">
           <div className="portal-topbar-title">
-            <strong>{activeNav.label}</strong>
-            <span className="muted">PaDaro · Platform Control</span>
+            <button
+              type="button"
+              className="quiet compact mobile-menu-btn"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="admin-sidebar"
+              onClick={() => setMobileMenuOpen(v => !v)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <div>
+              <strong>{activeNav.label}</strong>
+              <span className="muted">PaDaro · Platform Control</span>
+            </div>
           </div>
           <div className="topbar-actions">
             <NotificationBell
@@ -224,10 +262,10 @@ export default function AdminLayout({
               Refresh
             </button>
           </div>
-        </div>
+        </header>
 
         {(notice || error) && (
-          <div className="portal-alerts" aria-live="polite">
+          <div className="toast-stack" aria-live="polite">
             {notice && <StatusAlert kind="notice" onDismiss={() => setNotice('')}>{notice}</StatusAlert>}
             {error && <StatusAlert kind="error" onDismiss={() => setError('')}>{error}</StatusAlert>}
           </div>
@@ -250,6 +288,7 @@ export default function AdminLayout({
             <NotificationsView
               client={client}
               refreshKey={refreshKey}
+              onConfirm={setConfirmDialog}
               onNotice={handleNotice}
               onError={handleError}
             />
@@ -283,6 +322,7 @@ export default function AdminLayout({
               refreshKey={refreshKey}
               busy={busy}
               onRunAction={runAction}
+              onConfirm={setConfirmDialog}
               onError={handleError}
             />
           )}

@@ -89,8 +89,10 @@ export function ListingActions({ listing, review, onSubmit, busy }) {
           <input
             id={`reject-${listing.listing_id}`}
             type="text"
-            placeholder="e.g., Missing clear photos or unsafe item"
+            placeholder="e.g., Missing clear photos or unsafe equipment"
             value={notes}
+            aria-invalid={Boolean(noteError) || undefined}
+            aria-describedby={noteError ? `reject-error-${listing.listing_id}` : undefined}
             onChange={event => {
               setNotes(event.target.value);
               if (noteError && event.target.value.trim()) setNoteError('');
@@ -98,10 +100,14 @@ export function ListingActions({ listing, review, onSubmit, busy }) {
             disabled={busy}
             autoFocus
           />
-          {noteError && <span className="field-error">{noteError}</span>}
+          {noteError && (
+            <span id={`reject-error-${listing.listing_id}`} className="field-error" role="alert">
+              {noteError}
+            </span>
+          )}
           <div className="popover-actions">
             <button type="button" className="quiet compact" disabled={busy} onClick={reset}>Cancel</button>
-            <button type="submit" className="danger-solid compact" disabled={busy}>Confirm reject</button>
+            <button type="submit" className="danger-solid compact" disabled={busy}>Confirm rejection</button>
           </div>
         </form>
       </AnchoredPopover>

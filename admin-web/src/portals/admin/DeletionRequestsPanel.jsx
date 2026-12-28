@@ -37,8 +37,8 @@ export function DeletionRequestsPanel({ client, refreshKey, busy, onRunAction, o
       message: approve
         ? hasHistory
           ? 'This account has listings or bookings, so it will be deactivated instead of deleted. Booking records stay for other users.'
-          : 'This permanently deletes the account, and its sign-in. This cannot be undone.'
-        : 'The renter will get a notification that their request was declined.',
+          : 'This permanently deletes the account and its sign-in. This cannot be undone.'
+        : 'The user will receive a notification that their request was declined.',
       confirmLabel: approve ? (hasHistory ? 'Deactivate account' : 'Delete account') : 'Decline request',
       tone: approve ? 'danger' : 'primary',
       onConfirm: () => onRunAction(
@@ -70,13 +70,13 @@ export function DeletionRequestsPanel({ client, refreshKey, busy, onRunAction, o
   return (
     <div className="table-wrap" role="region" aria-label="Account deletion requests">
       <table>
-        <caption className="cell-title">Account deletion requests ({rows.length})</caption>
+        <caption className="table-caption">Account deletion requests ({rows.length})</caption>
         <thead>
           <tr>
-            <th>User</th>
-            <th>Reason</th>
-            <th>Activity</th>
-            <th className="col-actions">Actions</th>
+            <th scope="col">User</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Activity</th>
+            <th scope="col" className="col-actions">Actions</th>
           </tr>
         </thead>
         <tbody>

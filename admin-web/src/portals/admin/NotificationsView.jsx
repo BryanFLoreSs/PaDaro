@@ -10,6 +10,15 @@ const AUDIENCES = [
   { id: 'user', label: 'Specific User' },
 ];
 
+const AUDIENCE_LABELS = Object.fromEntries(AUDIENCES.map(opt => [opt.id, opt.label]));
+
+const EMAIL_STATUS_LABELS = {
+  sent: 'Sent',
+  failed: 'Failed',
+  skipped: 'Skipped',
+  in_app_only: 'In-app only',
+};
+
 const CATEGORIES = [
   { id: 'announcement', label: 'Announcement' },
   { id: 'promotion', label: 'Promotion' },
@@ -23,7 +32,7 @@ const CATEGORIES = [
   { id: 'system', label: 'System Update' },
 ];
 
-export function NotificationsView({ client, refreshKey, onNotice, onError }) {
+export function NotificationsView({ client, refreshKey, onConfirm, onNotice, onError }) {
   const [audience, setAudience] = useState('all_residents');
   const [recipientUserId, setRecipientUserId] = useState('');
   const [category, setCategory] = useState('announcement');
@@ -66,19 +75,7 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
     setBody(tpl.body);
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const cleanTitle = title.trim();
-    const cleanBody = body.trim();
-    if (!cleanTitle || !cleanBody) {
-      onError?.('Enter both a subject/title and message body.');
-      return;
-    }
-    if (audience === 'user' && !recipientUserId) {
-      onError?.('Select a user to notify.');
-      return;
-    }
-
+  async function dispatchNotification(cleanTitle, cleanBody) {
     setSending(true);
     try {
       const result = await sendNotificationEmail(client, {
@@ -90,7 +87,7 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
         send_email: sendEmail,
       });
       const emailSummary = sendEmail
-        ? ` · ${result.emails_sent || 0} email(s) sent via Resend`
+        ? ` · ${result.emails_sent || 0} email(s) sent`
         : ' · In-app only';
       onNotice?.(
         `Notification dispatched to ${result.recipient_count || 0} recipient(s)${emailSummary}.`,
@@ -106,6 +103,41 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
     }
   }
 
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const cleanTitle = title.trim();
+    const cleanBody = body.trim();
+    if (!cleanTitle || !cleanBody) {
+      onError?.('Enter both a subject/title and message body.');
+      return;
+    }
+    if (audience === 'user' && !recipientUserId) {
+      onError?.('Select a user to notify.');
+      return;
+    }
+
+    const isBroadcast = audience !== 'user';
+    if (isBroadcast && onConfirm) {
+      const audienceLabel =
+        audience === 'all_residents'
+          ? 'all active residents'
+          : audience === 'overdue_borrowers'
+            ? 'overdue borrowers'
+            : 'moderators';
+      onConfirm({
+        title: `Send notification to ${audienceLabel}?`,
+        body: sendEmail
+          ? `This will immediately send "${cleanTitle}" in-app and via branded email to ${audienceLabel}.`
+          : `This will immediately send "${cleanTitle}" as an in-app notification to ${audienceLabel}.`,
+        confirmLabel: sendEmail ? 'Send Notification & Email' : 'Send Notification',
+        onConfirm: () => dispatchNotification(cleanTitle, cleanBody),
+      });
+      return;
+    }
+
+    await dispatchNotification(cleanTitle, cleanBody);
+  }
+
   const emailBadgeTone = status =>
     status === 'sent'
       ? 'good'
@@ -116,11 +148,11 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
           : 'muted';
 
   return (
-    <section aria-label="Notifications and Emailer" className="analytics-stack">
+    <section aria-label="Notifications and Email" className="analytics-stack">
       <div className="section-head">
         <div>
-          <h2>Notifications &amp; Emailer</h2>
-          <p className="muted">Send in-app alerts and branded Resend emails for important PaDaro updates.</p>
+          <h2>Notifications &amp; Email</h2>
+          <p className="muted">Send in-app alerts and branded emails for important PaDaro updates.</p>
         </div>
       </div>
 
@@ -176,7 +208,7 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
 
               {audience === 'user' && (
                 <label className="form-field">
-                  Resident
+                  User
                   <select
                     value={recipientUserId}
                     onChange={e => setRecipientUserId(e.target.value)}
@@ -227,7 +259,7 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
                   onChange={e => setSendEmail(e.target.checked)}
                   disabled={sending}
                 />
-                <span>Also dispatch branded email via Resend</span>
+                <span>Also dispatch branded email</span>
               </label>
               <button type="submit" className="primary" disabled={sending}>
                 {sending && <span className="spinner" aria-hidden="true" />}
@@ -242,7 +274,7 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
         <div className="chart-head">
           <div>
             <h3>Delivery History</h3>
-            <p className="muted">Recent notifications and Resend email dispatch status.</p>
+            <p className="muted">Recent notifications and email dispatch status.</p>
           </div>
         </div>
         {loading && history.length === 0 ? (
@@ -254,11 +286,11 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
             <table className="mini-table">
               <thead>
                 <tr>
-                  <th>Sent</th>
-                  <th>Audience / Recipient</th>
-                  <th>Update</th>
-                  <th>Email Status</th>
-                  <th>Sent By</th>
+                  <th scope="col">Sent</th>
+                  <th scope="col">Audience / Recipient</th>
+                  <th scope="col">Update</th>
+                  <th scope="col">Email Status</th>
+                  <th scope="col">Sent By</th>
                 </tr>
               </thead>
               <tbody>
@@ -268,10 +300,10 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
                     <td>
                       {item.audience === 'user'
                         ? (item.recipient_name || `User #${item.recipient_user_id}`)
-                        : item.audience.replace('_', ' ')}
+                        : (AUDIENCE_LABELS[item.audience] || item.audience.replaceAll('_', ' '))}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                         <strong>{item.title}</strong>
                         <span className="badge muted">
                           {NOTIFICATION_CATEGORY_META[item.category]?.label || item.category.replace('_', ' ')}
@@ -281,7 +313,7 @@ export function NotificationsView({ client, refreshKey, onNotice, onError }) {
                     </td>
                     <td>
                       <span className={`badge ${emailBadgeTone(item.email_status)}`}>
-                        {item.email_status.replace('_', ' ')}
+                        {EMAIL_STATUS_LABELS[item.email_status] || item.email_status.replaceAll('_', ' ')}
                       </span>
                       {item.email_error && <div className="muted" style={{ fontSize: '0.78rem' }}>{item.email_error}</div>}
                     </td>

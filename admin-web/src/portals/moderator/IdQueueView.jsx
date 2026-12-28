@@ -13,6 +13,7 @@ export function IdQueueView({
   rows,
   role,
   busy,
+  loading = false,
   onInspectId,
   onVerifyDirect,
 }) {
@@ -30,19 +31,20 @@ export function IdQueueView({
 
   return (
     <section aria-label="ID Verification Queue">
+      <h2 className="sr-only">ID Verification Queue</h2>
       <div className="row">
         <div className="segmented" role="group" aria-label="Filter ID verifications">
-          <button aria-pressed={filter === 'pending'} onClick={() => { setFilter('pending'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'pending'} onClick={() => { setFilter('pending'); setPage(0); }}>
             Pending ID ({pendingCount})
           </button>
-          <button aria-pressed={filter === 'rejected'} onClick={() => { setFilter('rejected'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'rejected'} onClick={() => { setFilter('rejected'); setPage(0); }}>
             Rejected ({rejectedCount})
           </button>
-          <button aria-pressed={filter === 'verified'} onClick={() => { setFilter('verified'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'verified'} onClick={() => { setFilter('verified'); setPage(0); }}>
             Verified ({verifiedCount})
           </button>
-          <button aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>
-            All Residents ({rows.length})
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>
+            All Users ({rows.length})
           </button>
         </div>
       </div>
@@ -56,7 +58,9 @@ export function IdQueueView({
         totalCount={rows.length}
       />
 
-      {items.length === 0 ? (
+      {loading ? (
+        <div className="empty-card"><span className="spinner" aria-hidden="true" /> Loading ID queue…</div>
+      ) : items.length === 0 ? (
         <div className="empty-card">
           <p className="muted">
             {query.trim()
@@ -71,10 +75,10 @@ export function IdQueueView({
           <table>
             <thead>
               <tr>
-                <th>User</th>
-                <th>Registered</th>
-                <th>ID Status</th>
-                <th className="col-actions">Verification</th>
+                <th scope="col">User</th>
+                <th scope="col">Registered</th>
+                <th scope="col">ID Status</th>
+                <th scope="col" className="col-actions">Verification</th>
               </tr>
             </thead>
             <tbody>

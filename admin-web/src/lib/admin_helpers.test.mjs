@@ -123,16 +123,16 @@ test('searchAccounts matches name, #id, role, and verification status', () => {
 });
 
 test('searchListings matches item name, owner, category, and #id', () => {
-  const categories = { 3: 'Power Tools', 5: 'Event Gear' };
+  const categories = { 3: 'Farm machinery', 5: 'Heavy equipment' };
   const listings = [
-    { listing_id: 21, category_id: 3, item_name: 'Cordless Drill', description: '18V kit', owner: { full_name: 'Marco' }, listing_reviews: [] },
-    { listing_id: 22, category_id: 5, item_name: 'Folding Table', description: '6ft plastic', owner: { full_name: 'Liza' }, listing_reviews: [{ review_outcome: 'approved' }] },
+    { listing_id: 21, category_id: 3, item_name: 'Kubota Hand Tractor', description: 'Diesel hand tractor', owner: { full_name: 'Marco' }, listing_reviews: [] },
+    { listing_id: 22, category_id: 5, item_name: 'Komatsu Mini Excavator', description: '5-ton backhoe', owner: { full_name: 'Liza' }, listing_reviews: [{ review_outcome: 'approved' }] },
   ];
 
-  assert.deepEqual(searchListings(listings, 'power tools', categories).map(r => r.listing_id), [21]);
+  assert.deepEqual(searchListings(listings, 'farm machinery', categories).map(r => r.listing_id), [21]);
   assert.deepEqual(searchListings(listings, 'liza', categories).map(r => r.listing_id), [22]);
   assert.deepEqual(searchListings(listings, '#21', categories).map(r => r.listing_id), [21]);
-  assert.deepEqual(searchListings(listings, '18v', categories).map(r => r.listing_id), [21]);
+  assert.deepEqual(searchListings(listings, 'diesel', categories).map(r => r.listing_id), [21]);
 });
 
 test('searchTransactions matches #ref, item, renter, owner, and payment status', () => {
@@ -152,7 +152,7 @@ test('searchTransactions matches #ref, item, renter, owner, and payment status',
       transaction_status: 'awaiting_release',
       equipment_requests: {
         requester: { full_name: 'Carlo Cruz' },
-        equipment_listings: { item_name: 'Ladder', owner: { full_name: 'Elena Lim' } },
+        equipment_listings: { item_name: 'Honda Water Pump', owner: { full_name: 'Elena Lim' } },
       },
     },
   ];
@@ -170,7 +170,7 @@ test('reviewOf defaults to pending when listing_reviews is empty', () => {
 
 test('csvEscape neutralizes spreadsheet formulas and quotes commas/quotes', () => {
   assert.equal(csvEscape('=SUM(A1:A2)'), "'=SUM(A1:A2)");
-  assert.equal(csvEscape('Drill, "Heavy"'), '"Drill, ""Heavy"""');
+  assert.equal(csvEscape('Tractor, "Diesel"'), '"Tractor, ""Diesel"""');
 });
 
 test('buildTransactionsCsv exports header, fees, milestones, booking dates, and overdue status', () => {
@@ -198,7 +198,7 @@ test('buildTransactionsCsv exports header, fees, milestones, booking dates, and 
     },
   ], now);
 
-  assert.match(csv, /^Ref,Equipment,Type,Renter,Owner,Rental Fee \(PHP\),Maintainer Service Fee \(PHP\),Payment Status,Transaction Status,Return Due \(ISO\),Paid At \(ISO\),Overdue,Booking Dates,Payment Method,Deposit Confirmed \(ISO\),Released \(ISO\),Returned \(ISO\)/);
+  assert.match(csv, /^Ref,Equipment,Type,Renter,Owner,Rental Fee \(PHP\),Service Fee \(PHP\),Payment Status,Transaction Status,Return Due \(ISO\),Paid At \(ISO\),Overdue,Booking Dates,Payment Method,Deposit Confirmed \(ISO\),Released \(ISO\),Returned \(ISO\)/);
   assert.match(csv, /42,Pressure Washer,Rental,"Ana, Santos",Marco Reyes,300\.00,15\.00,paid,released,2026-11-28T15:59:00Z,2026-11-27T08:30:00Z,Yes,2026-11-28 to 2026-11-29,paymongo,2026-11-27T08:30:00Z,2026-11-28T01:00:00Z,/);
 });
 
@@ -215,7 +215,7 @@ test('buildAccountsCsv exports resident roster and neutralizes formula injection
   ]);
 
   assert.match(csv, /^User ID,Full Name,Role,Account Status,ID Status,ID Notes/);
-  assert.match(csv, /7,"'=HYPERLINK\(""bad""\)",resident,active,rejected,Blurry ID photo/);
+  assert.match(csv, /7,"'=HYPERLINK\(""bad""\)",User,active,rejected,Blurry ID photo/);
 });
 
 test('summarizeTransactionsLedger aggregates fees, volumes, unpaid rentals, and overdue counts', () => {
@@ -316,12 +316,12 @@ test('offerLabel formats rental offers', () => {
 });
 
 test('buildListingsCsv exports listing catalog with review notes and formula protection', () => {
-  const categories = { 3: 'Power Tools' };
+  const categories = { 3: 'Farm machinery' };
   const csv = buildListingsCsv([
     {
       listing_id: 21,
       category_id: 3,
-      item_name: '=Drill, Pro',
+      item_name: '=Tractor, Pro',
       offer_type: 'rent',
       rental_rate: 200,
       rate_unit: 'day',
@@ -332,7 +332,7 @@ test('buildListingsCsv exports listing catalog with review notes and formula pro
   ], categories);
 
   assert.match(csv, /^Listing ID,Equipment,Owner,Category,Offer,Listing Status,Review Status,Review Notes/);
-  assert.match(csv, /21,"'=Drill, Pro",Marco Santos,Power Tools,Rent · ₱200\.00\/day,Active,rejected,Missing serial photo/);
+  assert.match(csv, /21,"'=Tractor, Pro",Marco Santos,Farm machinery,Rent · ₱200\.00\/day,Active,rejected,Missing serial photo/);
 });
 
 test('normalizeAdminPrefs validates persisted section and filters including approved/rejected', () => {
@@ -441,7 +441,7 @@ test('filterWatchlist and searchWatchlist handle flat moderator_list_watchlist r
   const rows = [
     {
       transaction_id: 101,
-      item_name: 'Cordless Drill',
+      item_name: 'Kubota Hand Tractor',
       borrower_name: 'Ana Reyes',
       owner_name: 'Marco Santos',
       request_type: 'rent',
@@ -461,7 +461,7 @@ test('filterWatchlist and searchWatchlist handle flat moderator_list_watchlist r
     },
     {
       transaction_id: 103,
-      item_name: 'Ladder',
+      item_name: 'Honda Water Pump',
       borrower_name: 'Pedro Diaz',
       owner_name: 'Ana Reyes',
       request_type: 'rent',
@@ -475,7 +475,7 @@ test('filterWatchlist and searchWatchlist handle flat moderator_list_watchlist r
   assert.deepEqual(filterWatchlist(rows, 'unpaid', now).map(r => r.transaction_id), [102]);
   assert.deepEqual(filterWatchlist(rows, 'attention', now).map(r => r.transaction_id), [101, 102]);
   assert.deepEqual(filterWatchlist(rows, 'completed', now).map(r => r.transaction_id), [103]);
-  assert.deepEqual(searchWatchlist(rows, 'drill').map(r => r.transaction_id), [101]);
+  assert.deepEqual(searchWatchlist(rows, 'tractor').map(r => r.transaction_id), [101]);
   assert.deepEqual(searchWatchlist(rows, '#102').map(r => r.transaction_id), [102]);
   assert.deepEqual(searchWatchlist(rows, 'pedro').map(r => r.transaction_id), [103]);
 });

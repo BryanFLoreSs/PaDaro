@@ -230,7 +230,7 @@ function App() {
     return (
       <main className="narrow">
         <div className="card">
-          <h1>Administrator access required</h1>
+          <h1>Staff access required</h1>
           <p className="muted">This portal is restricted to active PaDaro System Administrators and Moderators.</p>
           <button type="button" onClick={handleSignOut}>Sign out</button>
         </div>

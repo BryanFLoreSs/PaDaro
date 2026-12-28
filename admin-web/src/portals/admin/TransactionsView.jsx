@@ -144,45 +144,56 @@ export function TransactionsView({ client, refreshKey, busy, onRunAction, onConf
       </div>
 
       {subtab === 'webhooks' ? (
-        <div className="table-wrap" style={{ marginTop: 16 }}>
-          {paymentEvents.length === 0 ? (
+        <div className="table-wrap" style={{ marginTop: 'var(--space-4)' }}>
+          {loading && paymentEvents.length === 0 ? (
+            <div className="empty-card"><span className="spinner" aria-hidden="true" /> Loading webhook events…</div>
+          ) : paymentEvents.length === 0 ? (
             <div className="empty-card"><p className="muted">No PayMongo webhook events recorded yet.</p></div>
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th>Event ID</th>
-                  <th>Tx #</th>
-                  <th>Type</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Received</th>
+                  <th scope="col">Event ID</th>
+                  <th scope="col">Ref #</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Received</th>
                 </tr>
               </thead>
               <tbody>
-                {paymentEvents.map(ev => (
-                  <tr key={ev.event_id}>
-                    <td><code>{ev.external_event_id}</code></td>
-                    <td>{ev.transaction_id ? `#${ev.transaction_id}` : '—'}</td>
-                    <td>{ev.event_type}</td>
-                    <td>{peso.format(Number(ev.amount_centavos || 0) / 100)}</td>
-                    <td><Badge value={ev.status === 'paid' || ev.status === 'succeeded' ? 'paid' : ev.status === 'failed' ? 'failed' : 'pending'}>{ev.status}</Badge></td>
-                    <td className="muted">{manila(ev.created_at)}</td>
-                  </tr>
-                ))}
+                {paymentEvents.map(ev => {
+                  const statusTone = ev.status === 'paid' || ev.status === 'succeeded'
+                    ? 'paid'
+                    : (ev.status === 'failed' || ev.status === 'unmatched' || ev.status === 'checkout_mismatch' || ev.status === 'amount_mismatch')
+                      ? 'failed'
+                      : ev.status === 'already_resolved'
+                        ? 'inactive'
+                        : 'pending';
+                  return (
+                    <tr key={ev.event_id}>
+                      <td><code>{ev.external_event_id}</code></td>
+                      <td>{ev.transaction_id ? `#${ev.transaction_id}` : 'Wallet top-up'}</td>
+                      <td>{ev.event_type}</td>
+                      <td className="num">{peso.format(Number(ev.amount_centavos || 0) / 100)}</td>
+                      <td><Badge value={statusTone}>{ev.status}</Badge></td>
+                      <td className="muted">{manila(ev.created_at)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
         </div>
       ) : (
         <>
-          <div className="row" style={{ marginTop: 16 }}>
+          <div className="row" style={{ marginTop: 'var(--space-4)' }}>
             <div className="segmented" role="group" aria-label="Filter transactions">
-              <button aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>All ({rows.length})</button>
-              <button aria-pressed={filter === 'attention'} onClick={() => { setFilter('attention'); setPage(0); }}>Needs attention ({attentionCount})</button>
-              <button aria-pressed={filter === 'overdue'} onClick={() => { setFilter('overdue'); setPage(0); }}>Overdue ({overdueCount})</button>
-              <button aria-pressed={filter === 'unpaid'} onClick={() => { setFilter('unpaid'); setPage(0); }}>Unpaid ({unpaidCount})</button>
-              <button aria-pressed={filter === 'completed'} onClick={() => { setFilter('completed'); setPage(0); }}>Completed ({completedCount})</button>
+              <button type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>All ({rows.length})</button>
+              <button type="button" aria-pressed={filter === 'attention'} onClick={() => { setFilter('attention'); setPage(0); }}>Needs attention ({attentionCount})</button>
+              <button type="button" aria-pressed={filter === 'overdue'} onClick={() => { setFilter('overdue'); setPage(0); }}>Overdue ({overdueCount})</button>
+              <button type="button" aria-pressed={filter === 'unpaid'} onClick={() => { setFilter('unpaid'); setPage(0); }}>Unpaid ({unpaidCount})</button>
+              <button type="button" aria-pressed={filter === 'completed'} onClick={() => { setFilter('completed'); setPage(0); }}>Completed ({completedCount})</button>
             </div>
           </div>
 
@@ -204,10 +215,10 @@ export function TransactionsView({ client, refreshKey, busy, onRunAction, onConf
               <table>
                 <thead>
                   <tr>
-                    <th>Equipment & Dates</th>
-                    <th>Participants</th>
-                    <th>Financials</th>
-                    <th>Status & Due</th>
+                    <th scope="col">Equipment & Dates</th>
+                    <th scope="col">Participants</th>
+                    <th scope="col">Financials</th>
+                    <th scope="col">Status & Due</th>
                   </tr>
                 </thead>
                 <tbody>

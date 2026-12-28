@@ -286,6 +286,7 @@ export default function ModeratorLayout({
             rows={listings}
             categoryNames={categoryNames}
             busy={busy}
+            loading={busy && listings.length === 0}
             refreshKey={refreshKey}
             onSubmitReview={handleSubmitReview}
           />
@@ -296,6 +297,7 @@ export default function ModeratorLayout({
             refreshKey={refreshKey}
             busy={busy}
             onRunAction={runAction}
+            onConfirm={setConfirmDialog}
             onError={setError}
           />
         )}
@@ -304,12 +306,13 @@ export default function ModeratorLayout({
             rows={idQueue}
             role={administrator.account_role}
             busy={busy}
+            loading={busy && idQueue.length === 0}
             onInspectId={loadIdPreview}
             onVerifyDirect={handleVerifyDirect}
           />
         )}
         {section === 'watchlist' && (
-          <WatchlistView rows={watchlist} busy={busy} />
+          <WatchlistView rows={watchlist} busy={busy} loading={busy && watchlist.length === 0} />
         )}
       </main>
 

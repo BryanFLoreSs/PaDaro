@@ -95,7 +95,7 @@ async function mockSupabaseApis(page, { accountRow }) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([{ category_id: 1, category_name: 'Power Tools' }]),
+        body: JSON.stringify([{ category_id: 1, category_name: 'Farm machinery' }]),
       });
       return;
     }
@@ -162,13 +162,13 @@ test.describe('Admin & Moderator Portal RBAC', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Unauthorized resident sees Administrator access required screen', async ({ page }) => {
+  test('Unauthorized resident sees Staff access required screen', async ({ page }) => {
     await seedMockSession(page);
     await mockSupabaseApis(page, { accountRow: null });
 
     await page.goto('/admin/overview');
 
-    await expect(page.getByRole('heading', { name: /administrator access required/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /staff access required/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /sign out/i })).toBeVisible();
   });
 });

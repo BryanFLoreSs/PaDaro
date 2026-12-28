@@ -14,11 +14,11 @@ export const NOTIFICATION_CATEGORY_META = {
 export const NOTIFICATION_TEMPLATES = [
   {
     id: 'promotion',
-    label: 'Community Promo',
+    label: 'Rental Promo',
     audience: 'all_residents',
     category: 'promotion',
     title: 'PaDaro Weekend Rental Promo',
-    body: 'Earn bonus EXP and Trust Points on every completed on-time return this week! Reach Level 2 (Active Sharer) to unlock paid equipment rentals and community fee discounts.',
+    body: 'Earn bonus EXP and Trust Points on every completed on-time return this week! Keep your profile verified and ratings high to build trust with renters and equipment owners across PaDaro.',
   },
   {
     id: 'overdue',
@@ -26,14 +26,14 @@ export const NOTIFICATION_TEMPLATES = [
     audience: 'overdue_borrowers',
     category: 'overdue_alert',
     title: 'Action needed: Overdue equipment return',
-    body: 'Your rented item in PaDaro is past its return due date. Please coordinate with the equipment owner right away to return the item and complete the handover.',
+    body: 'Your rented equipment in PaDaro is past its return due date. Please coordinate with the equipment owner right away to return the equipment and complete the handover.',
   },
   {
     id: 'announcement',
     label: 'PaDaro Update',
     audience: 'all_residents',
     category: 'announcement',
-    title: 'PaDaro Community Update',
+    title: 'PaDaro Platform Update',
     body: 'Thank you for being part of PaDaro. Remember to keep your equipment availability calendar up to date and confirm handovers promptly in the app.',
   },
   {

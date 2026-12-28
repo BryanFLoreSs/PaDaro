@@ -59,9 +59,30 @@ function AccountRowActions({
         open={open}
         onClose={() => setOpen(false)}
         label={`Actions for ${account.full_name}`}
+        role="menu"
         maxWidth={196}
       >
-        <div className="action-menu" role="menu">
+        <div
+          className="action-menu"
+          onKeyDown={event => {
+            const items = Array.from(event.currentTarget.querySelectorAll('[role="menuitem"]:not(:disabled)'));
+            if (!items.length) return;
+            const index = items.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              items[(index + 1) % items.length].focus();
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              items[(index - 1 + items.length) % items.length].focus();
+            } else if (event.key === 'Home') {
+              event.preventDefault();
+              items[0].focus();
+            } else if (event.key === 'End') {
+              event.preventDefault();
+              items[items.length - 1].focus();
+            }
+          }}
+        >
           <button
             type="button"
             role="menuitem"
@@ -72,7 +93,7 @@ function AccountRowActions({
               onToggleModerator(account);
             }}
           >
-            {account.account_role === 'web_admin' ? 'Revoke Mod' : 'Make Mod'}
+            {account.account_role === 'web_admin' ? 'Revoke Moderator' : 'Make Moderator'}
           </button>
           {account.account_role === 'resident' && (
             <button
@@ -176,7 +197,7 @@ export function AccountsView({
     onConfirm({
       title: makeMod ? `Promote ${account.full_name} to Moderator?` : `Revoke Moderator from ${account.full_name}?`,
       message: makeMod
-        ? `${account.full_name} will access the Moderator Workspace for listing reviews, ID verification, and the handover watchlist — with no access to revenue analytics, telemetry, or account controls.`
+        ? `${account.full_name} will access the Moderator Workspace for listing reviews, farm job moderation, ID verification, and the handover watchlist — with no access to revenue analytics, telemetry, or account controls.`
         : `Remove Moderator access from ${account.full_name}? They will return to a standard user account.`,
       confirmLabel: makeMod ? 'Make Moderator' : 'Revoke Moderator',
       tone: makeMod ? 'primary' : 'danger',

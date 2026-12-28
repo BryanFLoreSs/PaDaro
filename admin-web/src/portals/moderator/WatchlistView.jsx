@@ -10,7 +10,7 @@ import { Badge, PaginationBar, SearchBar } from '../../components/SharedUi.jsx';
 
 const PAGE_SIZE = 25;
 
-export function WatchlistView({ rows, busy }) {
+export function WatchlistView({ rows, busy, loading = false }) {
   const [filter, setFilter] = useState('attention');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -26,21 +26,22 @@ export function WatchlistView({ rows, busy }) {
 
   return (
     <section aria-label="Operational Handover Watchlist">
+      <h2 className="sr-only">Operational Handover Watchlist</h2>
       <div className="row">
         <div className="segmented" role="group" aria-label="Filter watchlist">
-          <button aria-pressed={filter === 'attention'} onClick={() => { setFilter('attention'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'attention'} onClick={() => { setFilter('attention'); setPage(0); }}>
             Needs attention ({attentionCount})
           </button>
-          <button aria-pressed={filter === 'overdue'} onClick={() => { setFilter('overdue'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'overdue'} onClick={() => { setFilter('overdue'); setPage(0); }}>
             Overdue ({overdueCount})
           </button>
-          <button aria-pressed={filter === 'unpaid'} onClick={() => { setFilter('unpaid'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'unpaid'} onClick={() => { setFilter('unpaid'); setPage(0); }}>
             Unpaid ({unpaidCount})
           </button>
-          <button aria-pressed={filter === 'completed'} onClick={() => { setFilter('completed'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'completed'} onClick={() => { setFilter('completed'); setPage(0); }}>
             Returned ({completedCount})
           </button>
-          <button aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>
             All ({rows.length})
           </button>
         </div>
@@ -55,7 +56,9 @@ export function WatchlistView({ rows, busy }) {
         totalCount={rows.length}
       />
 
-      {items.length === 0 ? (
+      {loading ? (
+        <div className="empty-card"><span className="spinner" aria-hidden="true" /> Loading handover watchlist…</div>
+      ) : items.length === 0 ? (
         <div className="empty-card">
           <p className="muted">
             {query.trim()
@@ -70,10 +73,10 @@ export function WatchlistView({ rows, busy }) {
           <table>
             <thead>
               <tr>
-                <th>Equipment & Booking</th>
-                <th>Renter & Owner</th>
-                <th>Handover Status</th>
-                <th>Due / Return</th>
+                <th scope="col">Equipment & Booking</th>
+                <th scope="col">Renter & Owner</th>
+                <th scope="col">Handover Status</th>
+                <th scope="col">Due / Return</th>
               </tr>
             </thead>
             <tbody>

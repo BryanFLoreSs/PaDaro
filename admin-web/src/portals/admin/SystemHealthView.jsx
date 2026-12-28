@@ -11,8 +11,8 @@ const WINDOWS = [
 
 const SOURCE_LABELS = {
   mobile_flutter: 'Flutter Mobile App',
-  web_admin: 'Web Admin Portal',
-  web_moderator: 'Web Moderator Portal',
+  web_admin: 'Admin Portal',
+  web_moderator: 'Moderator Workspace',
 };
 
 export function SystemHealthView({ client, refreshKey, onNotice, onError, onConfirm }) {
@@ -111,38 +111,44 @@ export function SystemHealthView({ client, refreshKey, onNotice, onError, onConf
         </div>
       </div>
 
-      <div className="probe-grid">
-        {probes.map(probe => (
-          <article key={probe.label} className="probe-card">
-            <div className="probe-top">
-              <strong>{probe.label}</strong>
-              <Badge value={probe.status} />
-            </div>
-            <div className="probe-latency">{formatDurationMs(probe.latencyMs)}</div>
-            <p className="muted probe-detail">{probe.detail}</p>
-          </article>
-        ))}
-      </div>
-
-      <div className="analytics-grid">
-        <article className="chart-card span-2">
-          <div className="chart-head">
-            <div>
-              <h3>App & Web Telemetry by Client</h3>
-              <p className="muted">Error count and p50 / p95 operation latency across Flutter mobile and web portals.</p>
-            </div>
+      {loading && !summary && probes.length === 0 ? (
+        <div className="empty-card">
+          <span className="spinner" aria-hidden="true" /> Loading health probes and telemetry…
+        </div>
+      ) : (
+        <>
+          <div className="probe-grid">
+            {probes.map(probe => (
+              <article key={probe.label} className="probe-card">
+                <div className="probe-top">
+                  <strong>{probe.label}</strong>
+                  <Badge value={probe.status} />
+                </div>
+                <div className="probe-latency">{formatDurationMs(probe.latencyMs)}</div>
+                <p className="muted probe-detail">{probe.detail}</p>
+              </article>
+            ))}
           </div>
-          <div className="mini-table-wrap">
-            <table className="mini-table">
-              <thead>
-                <tr>
-                  <th>Client Source</th>
-                  <th>Errors</th>
-                  <th>Timing Samples</th>
-                  <th>p50 Latency</th>
-                  <th>p95 Latency</th>
-                </tr>
-              </thead>
+
+          <div className="analytics-grid">
+            <article className="chart-card span-2">
+              <div className="chart-head">
+                <div>
+                  <h3>App & Web Telemetry by Client</h3>
+                  <p className="muted">Error count and p50 / p95 operation latency across Flutter mobile and web portals.</p>
+                </div>
+              </div>
+              <div className="mini-table-wrap">
+                <table className="mini-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Client Source</th>
+                      <th scope="col">Errors</th>
+                      <th scope="col">Timing Samples</th>
+                      <th scope="col">p50 Latency</th>
+                      <th scope="col">p95 Latency</th>
+                    </tr>
+                  </thead>
               <tbody>
                 {bySource.map(row => (
                   <tr key={row.source}>
@@ -204,7 +210,7 @@ export function SystemHealthView({ client, refreshKey, onNotice, onError, onConf
           <div className="segmented" role="group" aria-label="Filter errors by source">
             <button type="button" aria-pressed={sourceFilter === 'all'} onClick={() => setSourceFilter('all')}>All</button>
             <button type="button" aria-pressed={sourceFilter === 'mobile_flutter'} onClick={() => setSourceFilter('mobile_flutter')}>Mobile</button>
-            <button type="button" aria-pressed={sourceFilter === 'web_admin'} onClick={() => setSourceFilter('web_admin')}>Web Admin</button>
+            <button type="button" aria-pressed={sourceFilter === 'web_admin'} onClick={() => setSourceFilter('web_admin')}>Admin Portal</button>
             <button type="button" aria-pressed={sourceFilter === 'web_moderator'} onClick={() => setSourceFilter('web_moderator')}>Moderator</button>
           </div>
         </div>
@@ -237,6 +243,8 @@ export function SystemHealthView({ client, refreshKey, onNotice, onError, onConf
           </div>
         )}
       </article>
+        </>
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 const TONES = {
@@ -46,7 +46,7 @@ const LABELS = {
   verified: 'ID Verified',
   pending_id: 'ID Pending',
   rejected_id: 'ID Rejected',
-  paid: 'Paid (PayMongo)',
+  paid: 'Paid',
   unpaid: 'Unpaid',
   failed: 'Payment failed',
   waived: 'Waived',
@@ -105,19 +105,26 @@ export function AnchoredPopover({
   open,
   onClose,
   label,
+  role = 'dialog',
   maxWidth = 300,
   children,
 }) {
   const panelRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const wasOpenRef = useRef(false);
   onCloseRef.current = onClose;
   const [pos, setPos] = React.useState(null);
 
   useLayoutEffect(() => {
     if (!open) {
       setPos(null);
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        anchorRef.current?.focus();
+      }
       return;
     }
+    wasOpenRef.current = true;
 
     function updatePosition() {
       const anchor = anchorRef.current;
@@ -160,15 +167,26 @@ export function AnchoredPopover({
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current?.();
-        anchorRef.current?.focus();
       }
     }
+
+    const focusFrame = requestAnimationFrame(() => {
+      const firstFocusable = panelRef.current?.querySelector(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      if (firstFocusable && typeof firstFocusable.focus === 'function') {
+        firstFocusable.focus();
+      } else {
+        panelRef.current?.focus();
+      }
+    });
 
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      cancelAnimationFrame(focusFrame);
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
       document.removeEventListener('pointerdown', handlePointerDown);
@@ -182,7 +200,8 @@ export function AnchoredPopover({
     <div
       ref={panelRef}
       className="action-popover"
-      role="dialog"
+      role={role}
+      tabIndex={-1}
       aria-label={label}
       style={{
         left: `${pos.left}px`,
@@ -199,6 +218,7 @@ export function AnchoredPopover({
 }
 
 export function ConfirmDialog({ dialog, busy, onConfirm, onCancel }) {
+  const modalRef = useRef(null);
   const cancelRef = useRef(null);
   const onCancelRef = useRef(onCancel);
   onCancelRef.current = onCancel;
@@ -221,6 +241,22 @@ export function ConfirmDialog({ dialog, busy, onConfirm, onCancel }) {
       if (event.key === 'Escape' && !busy) {
         event.preventDefault();
         onCancelRef.current();
+        return;
+      }
+      if (event.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -237,6 +273,7 @@ export function ConfirmDialog({ dialog, busy, onConfirm, onCancel }) {
       }}
     >
       <div
+        ref={modalRef}
         className="modal-card confirm-modal"
         role="dialog"
         aria-modal="true"
@@ -270,15 +307,16 @@ export function ConfirmDialog({ dialog, busy, onConfirm, onCancel }) {
 }
 
 export function SearchBar({ label, placeholder, value, onChange, resultCount, totalCount }) {
+  const searchId = useId();
   return (
     <div className="search-row">
-      <label className="sr-only" htmlFor="portal-search">{label}</label>
+      <label className="sr-only" htmlFor={searchId}>{label}</label>
       <div className="search-field">
         <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
         </svg>
         <input
-          id="portal-search"
+          id={searchId}
           type="search"
           value={value}
           placeholder={placeholder}
@@ -296,7 +334,7 @@ export function SearchBar({ label, placeholder, value, onChange, resultCount, to
         )}
       </div>
       {value.trim() && (
-        <span className="muted search-meta">
+        <span className="muted search-meta" role="status" aria-live="polite">
           {resultCount} of {totalCount} matching
         </span>
       )}

@@ -7,16 +7,20 @@ export function NotificationBell({ client, refreshKey, onNavigate }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const btnRef = useRef(null);
+  const panelRef = useRef(null);
+  const wasOpenRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!client) return;
     setLoading(true);
+    setError('');
     try {
       const rows = await fetchMyNotifications(client, 25);
       setItems(rows);
     } catch {
-      // Keep UI calm if notifications migration hasn't been applied yet.
+      setError('Could not load notifications.');
     } finally {
       setLoading(false);
     }
@@ -25,6 +29,28 @@ export function NotificationBell({ client, refreshKey, onNavigate }) {
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      const frame = requestAnimationFrame(() => {
+        const firstInteractive = panelRef.current?.querySelector(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        );
+        if (firstInteractive && typeof firstInteractive.focus === 'function') {
+          firstInteractive.focus();
+        } else {
+          panelRef.current?.focus();
+        }
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      btnRef.current?.focus();
+    }
+    return undefined;
+  }, [open]);
 
   const unreadCount = items.filter(item => !item.is_read).length;
 
@@ -63,6 +89,7 @@ export function NotificationBell({ client, refreshKey, onNavigate }) {
         type="button"
         className="icon-btn quiet"
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
           const next = !open;
@@ -84,7 +111,7 @@ export function NotificationBell({ client, refreshKey, onNavigate }) {
         label="Notifications"
         maxWidth={360}
       >
-        <div className="notif-panel">
+        <div ref={panelRef} className="notif-panel" tabIndex={-1}>
           <div className="notif-header">
             <strong>Notifications</strong>
             {unreadCount > 0 && (
@@ -95,6 +122,13 @@ export function NotificationBell({ client, refreshKey, onNavigate }) {
           </div>
           {loading && items.length === 0 ? (
             <p className="muted notif-empty">Loading notifications…</p>
+          ) : error && items.length === 0 ? (
+            <div className="notif-empty">
+              <p className="muted" role="alert">{error}</p>
+              <button type="button" className="quiet compact" onClick={load}>
+                Retry
+              </button>
+            </div>
           ) : items.length === 0 ? (
             <p className="muted notif-empty">No notifications yet.</p>
           ) : (

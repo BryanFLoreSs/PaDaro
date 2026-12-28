@@ -276,11 +276,16 @@ export function buildAccountsCsv(rows) {
     'ID Notes',
   ];
   const lines = [header.map(csvEscape).join(',')];
+  const roleLabels = {
+    resident: 'User',
+    web_admin: 'Moderator',
+    administrator: 'System Admin',
+  };
   for (const row of rows) {
     const cells = [
       row.user_id ?? '',
       row.full_name || '',
-      row.account_role || '',
+      roleLabels[row.account_role] || row.account_role || '',
       row.account_status || '',
       row.verification_status || 'verified',
       row.verification_notes || '',
@@ -326,7 +331,7 @@ export function buildTransactionsCsv(rows, now = new Date()) {
     'Renter',
     'Owner',
     'Rental Fee (PHP)',
-    'Maintainer Service Fee (PHP)',
+    'Service Fee (PHP)',
     'Payment Status',
     'Transaction Status',
     'Return Due (ISO)',
@@ -383,14 +388,14 @@ export function buildAccountConfirmConfig(kind, account) {
     };
   }
   if (kind === 'toggleWebAdmin') {
-    const makeWebAdmin = account?.account_role !== 'web_admin';
+    const makeModerator = account?.account_role !== 'web_admin';
     return {
-      title: makeWebAdmin ? `Promote ${name} to Web Admin?` : `Revoke Web Admin from ${name}?`,
-      message: makeWebAdmin
-        ? `Promote ${name} to Web Admin? They will be able to review listings and view transactions in the web dashboard, without account management access.`
-        : `Revoke Web Admin access from ${name}? They will return to a regular user account.`,
-      confirmLabel: makeWebAdmin ? 'Make Web Admin' : 'Revoke Web Admin',
-      tone: makeWebAdmin ? 'primary' : 'danger',
+      title: makeModerator ? `Promote ${name} to Moderator?` : `Revoke Moderator from ${name}?`,
+      message: makeModerator
+        ? `Promote ${name} to Moderator? They will be able to review listings, farm jobs, IDs, and the handover watchlist in the Moderator Workspace, without account management access.`
+        : `Revoke Moderator access from ${name}? They will return to a regular user account.`,
+      confirmLabel: makeModerator ? 'Make Moderator' : 'Revoke Moderator',
+      tone: makeModerator ? 'primary' : 'danger',
     };
   }
   return {

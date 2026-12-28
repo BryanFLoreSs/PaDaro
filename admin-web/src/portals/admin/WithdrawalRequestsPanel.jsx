@@ -76,13 +76,13 @@ export function WithdrawalRequestsPanel({ client, refreshKey, busy, onRunAction,
   return (
     <div className="table-wrap" role="region" aria-label="Withdrawal requests">
       <table>
-        <caption className="cell-title">Withdrawal requests ({rows.length})</caption>
+        <caption className="table-caption">Withdrawal requests ({rows.length})</caption>
         <thead>
           <tr>
-            <th>User</th>
-            <th>Amount</th>
-            <th>Send to</th>
-            <th className="col-actions">Reference & actions</th>
+            <th scope="col">User</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Send to</th>
+            <th scope="col" className="col-actions">Reference &amp; Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -95,7 +95,7 @@ export function WithdrawalRequestsPanel({ client, refreshKey, busy, onRunAction,
                 </div>
                 <div className="muted">Requested {manila(row.requested_at)}</div>
               </td>
-              <td><strong>{peso.format(row.amount_php)}</strong></td>
+              <td className="num"><strong>{peso.format(row.amount_php)}</strong></td>
               <td>
                 <div>{methodLabel(row.payout_method)} · {row.account_number}</div>
                 <div className="muted">{row.account_name}</div>

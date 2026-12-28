@@ -10,6 +10,7 @@ export function ResidentIdPreviewModal({
   onVerify,
   onReject,
 }) {
+  const modalRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -48,6 +49,22 @@ export function ResidentIdPreviewModal({
         } else {
           onCloseRef.current();
         }
+        return;
+      }
+      if (event.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -80,6 +97,7 @@ export function ResidentIdPreviewModal({
       }}
     >
       <div
+        ref={modalRef}
         className="modal-card id-preview-modal"
         role="dialog"
         aria-modal="true"
@@ -174,7 +192,7 @@ export function ResidentIdPreviewModal({
                 Back
               </button>
               <button type="submit" className="danger-solid" disabled={busy}>
-                {busy ? 'Rejecting…' : 'Confirm reject'}
+                {busy ? 'Rejecting…' : 'Confirm rejection'}
               </button>
             </div>
           </form>

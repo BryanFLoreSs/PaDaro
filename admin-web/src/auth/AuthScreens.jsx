@@ -198,7 +198,7 @@ export function ResetRequestForm({ busy, onSendCode, onVerifyCode, onBack, messa
           {busy ? 'Verifying…' : 'Verify code'}
         </button>
         {messages}
-        <div className="row" style={{ marginTop: 4 }}>
+        <div className="row" style={{ marginTop: 'var(--space-1)' }}>
           <button type="button" className="link" disabled={busy} onClick={() => onSendCode(email.trim())}>
             Resend code
           </button>

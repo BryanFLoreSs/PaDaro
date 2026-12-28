@@ -17,6 +17,7 @@ export function ListingQueueView({
   rows,
   categoryNames,
   busy,
+  loading = false,
   refreshKey,
   onSubmitReview,
 }) {
@@ -33,18 +34,19 @@ export function ListingQueueView({
 
   return (
     <section aria-label="Listing Review Queue">
+      <h2 className="sr-only">Listing Review Queue</h2>
       <div className="row">
         <div className="segmented" role="group" aria-label="Filter listings">
-          <button aria-pressed={filter === 'pending'} onClick={() => { setFilter('pending'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'pending'} onClick={() => { setFilter('pending'); setPage(0); }}>
             Needs review ({pendingCount})
           </button>
-          <button aria-pressed={filter === 'approved'} onClick={() => { setFilter('approved'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'approved'} onClick={() => { setFilter('approved'); setPage(0); }}>
             Approved ({approvedCount})
           </button>
-          <button aria-pressed={filter === 'rejected'} onClick={() => { setFilter('rejected'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'rejected'} onClick={() => { setFilter('rejected'); setPage(0); }}>
             Rejected ({rejectedCount})
           </button>
-          <button aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setPage(0); }}>
             All ({rows.length})
           </button>
         </div>
@@ -59,7 +61,9 @@ export function ListingQueueView({
         totalCount={rows.length}
       />
 
-      {items.length === 0 ? (
+      {loading ? (
+        <div className="empty-card"><span className="spinner" aria-hidden="true" /> Loading listings…</div>
+      ) : items.length === 0 ? (
         <div className="empty-card">
           <p className="muted">
             {query.trim()
@@ -74,10 +78,10 @@ export function ListingQueueView({
           <table>
             <thead>
               <tr>
-                <th>Equipment & Photos</th>
-                <th>Owner & Terms</th>
-                <th>Status</th>
-                <th className="col-actions">Moderation</th>
+                <th scope="col">Equipment & Photos</th>
+                <th scope="col">Owner & Terms</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="col-actions">Moderation</th>
               </tr>
             </thead>
             <tbody>

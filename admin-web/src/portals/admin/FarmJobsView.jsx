@@ -7,6 +7,7 @@ import {
   searchFarmJobs,
 } from '../../lib/admin_helpers.js';
 import { reportWebError } from '../../lib/telemetry.js';
+import { dateRange } from '../../lib/formatters.js';
 import { Badge, PaginationBar, SearchBar } from '../../components/SharedUi.jsx';
 
 const PAGE_SIZE = 20;
@@ -20,8 +21,21 @@ const MODERATION_TONE = {
 const JOB_STATUS_TONE = {
   open: 'approved',
   filled: 'info',
-  closed: 'neutral',
+  closed: 'muted',
   cancelled: 'rejected',
+};
+
+const JOB_STATUS_LABELS = {
+  open: 'Open',
+  filled: 'Filled',
+  closed: 'Closed',
+  cancelled: 'Cancelled',
+};
+
+const MODERATION_LABELS = {
+  approved: 'Approved',
+  flagged: 'Flagged',
+  removed: 'Removed',
 };
 
 export function FarmJobsView({
@@ -29,6 +43,7 @@ export function FarmJobsView({
   refreshKey,
   busy,
   onRunAction,
+  onConfirm,
   onError,
 }) {
   const [rows, setRows] = useState([]);
@@ -75,17 +90,39 @@ export function FarmJobsView({
     PAGE_SIZE,
   );
 
-  function moderate(job, nextStatus) {
+  async function moderate(job, nextStatus) {
     const notes = String(notesById[job.job_id] || '').trim() || null;
-    return onRunAction(
-      () =>
-        client.rpc('staff_moderate_farm_job', {
-          target_job_id: job.job_id,
-          next_moderation_status: nextStatus,
-          notes,
-        }),
-      `"${job.title}" marked as ${nextStatus}.`,
-    );
+    const run = async () => {
+      const ok = await onRunAction(
+        () =>
+          client.rpc('staff_moderate_farm_job', {
+            target_job_id: job.job_id,
+            next_moderation_status: nextStatus,
+            notes,
+          }),
+        `"${job.title}" marked as ${nextStatus}.`,
+      );
+      if (ok) {
+        setNotesById(prev => {
+          const next = { ...prev };
+          delete next[job.job_id];
+          return next;
+        });
+      }
+    };
+
+    if (nextStatus === 'removed' && onConfirm) {
+      onConfirm({
+        title: `Remove "${job.title}"?`,
+        body: 'This job post will be hidden from residents. You can review or re-approve it later if needed.',
+        confirmLabel: 'Remove job',
+        tone: 'danger',
+        onConfirm: run,
+      });
+      return;
+    }
+
+    await run();
   }
 
   return (
@@ -119,7 +156,7 @@ export function FarmJobsView({
       </div>
 
       <div className="toolbar">
-        <div className="filter-pills" role="group" aria-label="Filter farm jobs">
+        <div className="segmented" role="group" aria-label="Filter farm jobs">
           {[
             ['all', 'All'],
             ['open', 'Open'],
@@ -131,7 +168,7 @@ export function FarmJobsView({
             <button
               key={key}
               type="button"
-              className={filter === key ? 'pill active' : 'pill'}
+              aria-pressed={filter === key}
               onClick={() => {
                 setFilter(key);
                 setPage(0);
@@ -142,12 +179,15 @@ export function FarmJobsView({
           ))}
         </div>
         <SearchBar
+          label="Search farm jobs"
           value={query}
           onChange={next => {
             setQuery(next);
             setPage(0);
           }}
           placeholder="Search title, crop, task, location, or poster…"
+          resultCount={filtered.length}
+          totalCount={rows.length}
         />
       </div>
 
@@ -173,12 +213,12 @@ export function FarmJobsView({
                     {job.location_text}
                   </p>
                 </div>
-                <div className="badge-row">
-                  <Badge tone={JOB_STATUS_TONE[job.job_status] || 'neutral'}>
-                    {job.job_status}
+                <div className="badge-stack">
+                  <Badge value={JOB_STATUS_TONE[job.job_status] || 'muted'}>
+                    {JOB_STATUS_LABELS[job.job_status] || job.job_status}
                   </Badge>
-                  <Badge tone={MODERATION_TONE[job.moderation_status] || 'neutral'}>
-                    {job.moderation_status}
+                  <Badge value={MODERATION_TONE[job.moderation_status] || 'muted'}>
+                    {MODERATION_LABELS[job.moderation_status] || job.moderation_status}
                   </Badge>
                 </div>
               </div>
@@ -188,7 +228,7 @@ export function FarmJobsView({
               <p className="muted">
                 Poster: <strong>{job.poster_name}</strong> ({job.poster_email})
                 {' · '}
-                Dates: {job.work_start_date} to {job.work_end_date}
+                Dates: {dateRange(job.work_start_date, job.work_end_date)}
                 {' · '}
                 Hired: {job.accepted_count}/{job.workers_needed} ({job.applicant_count} applicants)
               </p>
@@ -245,8 +285,10 @@ export function FarmJobsView({
       <PaginationBar
         page={currentPage}
         totalPages={totalPages}
+        totalItems={filtered.length}
         hasNext={hasNext}
         onPageChange={setPage}
+        busy={busy}
       />
     </section>
   );

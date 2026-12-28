@@ -47,14 +47,15 @@ policies, and hosted migration history still require review.
 
 ## Request expiry, early-return offers and queued emails
 
-Migrations `20261210010000`–`20261210010400` add request expiry, freed-date
-offers and an email queue. Three `pg_cron` jobs run them on the hosted project:
+Migrations `20261210010000`–`20261210010400` and `20261227010000` add request expiry, freed-date
+offers, an email queue, and pickup-due reminders. Four `pg_cron` jobs run them on the hosted project:
 
 | Job | Schedule (UTC) | Calls |
 | --- | --- | --- |
 | `padaro-expire-stale-requests` | `5 16 * * *` (00:05 Manila) | `public.expire_stale_requests()` |
 | `padaro-expire-date-offers` | `*/5 * * * *` | `public.expire_date_offers()` |
 | `padaro-deliver-queued-emails` | `*/2 * * * *` | `public.dispatch_queued_email_delivery()` |
+| `padaro-notify-pickup-due` | `0 * * * *` | `public.notify_pickup_due_bookings()` |
 
 The jobs are only created where `pg_cron`, `pg_net` and Vault exist, so the
 plain PostgreSQL CI run skips them. To turn email delivery on:

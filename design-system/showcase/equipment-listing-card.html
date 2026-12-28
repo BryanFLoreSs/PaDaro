@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaDaro — Equipment Catalog &amp; Listing Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand-primary: #B84111;
+      --brand-primary-hover: #9A340C;
+      --brand-primary-container: #FCE8DF;
+      --brand-on-primary-container: #4A1806;
+      --brand-charcoal: #1C1917;
+      --brand-charcoal-deep: #141312;
+
+      --canvas-bg: #F6F5F2;
+      --surface: #FFFFFF;
+      --surface-subtle: #EFEDE8;
+
+      --ink-primary: #1C1917;
+      --ink-muted: #57534E;
+
+      --border-subtle: #E5E2DC;
+      --border-dashed: #B5AFA7;
+
+      --success-fg: #16653A;
+      --success-bg: #DCF4E4;
+      --attention-fg: #8A4604;
+      --attention-bg: #FEECD0;
+
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+      --space-xxl: 32px;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --radius-pill: 999px;
+
+      --font-display: 'Plus Jakarta Sans', 'Inter', 'Roboto', 'Noto Sans', sans-serif;
+      --font-body: 'Inter', 'Roboto', 'Noto Sans', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--canvas-bg);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      background-color: var(--brand-charcoal);
+      color: #FFFFFF;
+      border-bottom: 1px solid var(--brand-charcoal-deep);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background-color: var(--brand-primary);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: #D6D3D1;
+      font-weight: 500;
+    }
+
+    .topbar-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--radius-pill);
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #F5F5F4;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Main Container */
+    .page-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-lg) 56px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xxl);
+    }
+
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-lg);
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--brand-primary);
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    /* Category Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-lg);
+    }
+
+    .filter-pill {
+      min-height: 40px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--brand-primary);
+    }
+
+    .filter-pill.active {
+      background-color: var(--brand-charcoal);
+      border-color: var(--brand-charcoal);
+      color: #FFFFFF;
+    }
+
+    /* Status & Category Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.33;
+      white-space: nowrap;
+    }
+
+    .pill-success {
+      background-color: var(--success-bg);
+      color: var(--success-fg);
+    }
+
+    .pill-category {
+      background-color: var(--brand-primary-container);
+      color: var(--brand-on-primary-container);
+    }
+
+    .pill-attention {
+      background-color: var(--attention-bg);
+      color: var(--attention-fg);
+    }
+
+    .pill-subtle {
+      background-color: var(--surface-subtle);
+      color: var(--ink-primary);
+    }
+
+    /* 1. Explore Feed Catalog Grid */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .explore-card {
+      width: 100%;
+      background-color: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+
+    .explore-card:hover {
+      border-color: var(--brand-primary);
+      transform: translateY(-1px);
+    }
+
+    .explore-card.selected {
+      border: 2px solid var(--brand-primary);
+      box-shadow: 0 10px 24px rgba(184, 65, 17, 0.14);
+    }
+
+    .explore-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background-color: var(--surface-subtle);
+      overflow: hidden;
+    }
+
+    .explore-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .explore-media-badges {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .explore-body {
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      flex: 1;
+    }
+
+    .explore-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+
+    .explore-snippet {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 12px;
+      color: var(--ink-muted);
+      min-width: 0;
+    }
+
+    .meta-row svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .meta-row span {
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+
+    .explore-footer {
+      margin-top: auto;
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .owner-rating {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      min-width: 0;
+    }
+
+    .owner-rating .muted {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .rate-display {
+      display: inline-flex;
+      align-items: baseline;
+      gap: var(--space-xs);
+      white-space: nowrap;
+    }
+
+    .rate-amount {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .rate-unit {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* 2. Full Listing Showcase Layout */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .showcase-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .surface-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+    }
+
+    .hero-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .hero-media {
+      aspect-ratio: 16 / 10;
+      background-color: var(--surface-subtle);
+      overflow: hidden;
+    }
+
+    .hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-content {
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .badge-strip {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .hero-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-lg);
+      flex-wrap: wrap;
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-meta-bar .meta-row {
+      font-size: 13px;
+    }
+
+    .block-heading {
+      margin: 0 0 var(--space-sm) 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+
+    .description-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-primary);
+    }
+
+    .description-text + .description-text {
+      margin-top: var(--space-md);
+    }
+
+    /* Specifications Grid */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    @media (max-width: 520px) {
+      .specs-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .spec-item {
+      background-color: var(--canvas-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+
+    .spec-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .spec-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      overflow-wrap: break-word;
+    }
+
+    /* Included & Rental Notes */
+    .notes-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .notes-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 14px;
+      color: var(--ink-primary);
+    }
+
+    .notes-list svg {
+      flex-shrink: 0;
+      margin-top: var(--space-xs);
+      color: var(--success-fg);
+    }
+
+    .note-callout {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--radius-md);
+      background-color: var(--attention-bg);
+      color: var(--attention-fg);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .note-callout svg {
+      flex-shrink: 0;
+      margin-top: var(--space-xs);
+    }
+
+    /* Right Column: Booking Summary Card (Active Card Emphasis) */
+    .booking-card {
+      background-color: var(--surface);
+      border: 2px solid var(--brand-charcoal);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 28px rgba(25, 62, 49, 0.12);
+      overflow: hidden;
+      position: sticky;
+      top: 76px;
+    }
+
+    .booking-header {
+      background-color: var(--brand-charcoal);
+      color: #FFFFFF;
+      padding: var(--space-lg) var(--space-xl);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .booking-price {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .booking-price-unit {
+      font-size: 13px;
+      color: #D6D3D1;
+      font-weight: 500;
+    }
+
+    .booking-body {
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .day-selector-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .day-pills {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .day-btn {
+      min-height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--canvas-bg);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .day-btn:hover {
+      border-color: var(--brand-primary);
+    }
+
+    .day-btn.active {
+      background-color: var(--brand-primary-container);
+      border-color: var(--brand-primary);
+      color: var(--brand-on-primary-container);
+    }
+
+    .operator-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--canvas-bg);
+      cursor: pointer;
+      min-height: 48px;
+    }
+
+    .operator-toggle input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--brand-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .operator-info {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+
+    .operator-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .operator-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .breakdown-row strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .breakdown-total {
+      padding-top: var(--space-md);
+      border-top: 1px dashed var(--border-dashed);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .cta-button {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: var(--radius-lg);
+      background-color: var(--brand-primary);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: background-color 0.15s ease;
+    }
+
+    .cta-button:hover {
+      background-color: var(--brand-primary-hover);
+    }
+
+    .cta-button:focus-visible,
+    .day-btn:focus-visible,
+    .filter-pill:focus-visible,
+    .explore-card:focus-visible {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
+    }
+
+    .lock-bridge {
+      padding: var(--space-md);
+      border: 1px dashed var(--border-dashed);
+      border-radius: var(--radius-md);
+      background-color: var(--canvas-bg);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .lock-bridge svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+      color: var(--ink-primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background-color: var(--brand-charcoal);
+      color: #FFFFFF;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      box-shadow: 0 10px 24px rgba(20, 19, 18, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">
+        <span class="brand-badge" aria-hidden="true">P</span>
+        <div>
+          <div class="brand-title">PaDaro</div>
+          <div class="brand-subtitle">Equipment Rental Marketplace · Bukidnon</div>
+        </div>
+      </div>
+      <div class="topbar-tag">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        <span class="tabular-nums">10-Item Field Pass Catalog</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <!-- Section 1: Explore Feed Catalog (All 10 Items) -->
+    <section aria-labelledby="explore-preview-heading">
+      <div class="section-header">
+        <span class="section-eyebrow">Mobile &amp; Web Explore Catalog</span>
+        <h2 class="section-title" id="explore-preview-heading">Browse PaDaro Equipment</h2>
+        <p class="section-desc">Filter across all 6 active PaDaro categories and select any unit to inspect full specifications and live Handover Pass pricing.</p>
+      </div>
+
+      <div class="filter-bar" id="category-filters" role="group" aria-label="Filter by equipment category"></div>
+
+      <div class="catalog-grid" id="catalog-grid"></div>
+    </section>
+
+    <!-- Section 2: Full Listing Showcase & Interactive Booking Summary -->
+    <section id="detail-section" aria-labelledby="full-showcase-heading">
+      <div class="section-header">
+        <span class="section-eyebrow">Selected Listing Detail &amp; Booking Flow</span>
+        <h2 class="section-title" id="full-showcase-heading">Equipment Showcase &amp; Handover Pass Quote</h2>
+        <p class="section-desc">Complete equipment details, field specifications, and live rental cost calculator.</p>
+      </div>
+
+      <div class="showcase-grid">
+        <!-- Left Column: Hero Photo, Description, Specs, Notes -->
+        <div class="surface-card hero-card">
+          <div class="hero-media">
+            <img id="detail-image" src="./assets/kubota_tractor.jpg" alt="" />
+          </div>
+
+          <div class="hero-content">
+            <div class="badge-strip">
+              <span class="pill pill-success">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>Available Now</span>
+              </span>
+              <span class="pill pill-category" id="detail-category">Farm machinery</span>
+              <span class="pill pill-subtle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span id="detail-owner">Engr. Danilo Reyes</span>
+              </span>
+            </div>
+
+            <h1 class="hero-title" id="detail-title">Kubota L4018 4WD Tractor + Rotary Tiller</h1>
+
+            <div class="hero-meta-bar">
+              <div class="meta-row">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span id="detail-location">Brgy. Casisang, Malaybalay City, Bukidnon</span>
+              </div>
+              <div class="meta-row tabular-nums">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <span id="detail-rating"><strong>4.9</strong> (18 completed rentals)</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="block-heading">Equipment Description</h3>
+              <div id="detail-description"></div>
+            </div>
+
+            <div>
+              <h3 class="block-heading">Specifications</h3>
+              <div class="specs-grid" id="detail-specs"></div>
+            </div>
+
+            <div>
+              <h3 class="block-heading">What’s Included &amp; Rental Notes</h3>
+              <ul class="notes-list" id="detail-notes"></ul>
+              <div class="note-callout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="detail-callout"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Booking Summary Card -->
+        <aside class="booking-card" aria-label="Booking Summary">
+          <div class="booking-header">
+            <div class="tabular-nums">
+              <span class="booking-price" id="booking-rate">₱3,500</span>
+              <span class="booking-price-unit">/ day</span>
+            </div>
+            <span class="pill pill-attention">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span>Instant Quote</span>
+            </span>
+          </div>
+
+          <div class="booking-body">
+            <div>
+              <div class="day-selector-label">
+                <span>Rental Duration</span>
+                <span class="tabular-nums" id="selected-days-label">3 days</span>
+              </div>
+              <div class="day-pills" role="group" aria-label="Select rental days">
+                <button type="button" class="day-btn tabular-nums" data-days="1">1</button>
+                <button type="button" class="day-btn tabular-nums" data-days="2">2</button>
+                <button type="button" class="day-btn tabular-nums active" data-days="3">3</button>
+                <button type="button" class="day-btn tabular-nums" data-days="4">4</button>
+                <button type="button" class="day-btn tabular-nums" data-days="5">5</button>
+                <button type="button" class="day-btn tabular-nums" data-days="6">6</button>
+                <button type="button" class="day-btn tabular-nums" data-days="7">7</button>
+              </div>
+            </div>
+
+            <label class="operator-toggle" id="operator-toggle-wrap">
+              <div class="operator-info">
+                <span class="operator-title" id="operator-title">Include Experienced Operator</span>
+                <span class="operator-sub tabular-nums" id="operator-sub">+₱600 / day · Local Bukidnon operator</span>
+              </div>
+              <input type="checkbox" id="operator-checkbox" />
+            </label>
+
+            <div class="breakdown tabular-nums">
+              <div class="breakdown-row">
+                <span id="subtotal-label">Equipment (₱3,500 × 3 days)</span>
+                <strong id="subtotal-value">₱10,500</strong>
+              </div>
+              <div class="breakdown-row" id="operator-row" style="display: none;">
+                <span id="operator-label">Operator (₱600 × 3 days)</span>
+                <strong id="operator-value">₱1,800</strong>
+              </div>
+              <div class="breakdown-row">
+                <span>PaDaro Service Fee (5%, min ₱10)</span>
+                <strong id="fee-value">₱525</strong>
+              </div>
+              <div class="breakdown-row">
+                <span>Refundable GCash Deposit</span>
+                <strong id="deposit-value">₱2,000</strong>
+              </div>
+              <div class="breakdown-total">
+                <span>Total Due</span>
+                <span id="total-value">₱13,025</span>
+              </div>
+            </div>
+
+            <button type="button" class="cta-button" id="request-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+              </svg>
+              <span>Request to Rent</span>
+            </button>
+
+            <div class="lock-bridge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span>Next step: Owner reviews your request and approves pickup dates before GCash deposit is collected.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="feedback-toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="m9 12 2 2 4-4"/>
+    </svg>
+    <span id="toast-message">Rental request preview prepared.</span>
+  </div>
+
+  <script>
+    (function () {
+      const EQUIPMENT = [
+        {
+          id: 'kubota-tractor',
+          name: 'Kubota L4018 4WD Tractor + Rotary Tiller',
+          category: 'Farm machinery',
+          owner: 'Engr. Danilo Reyes',
+          location: 'Brgy. Casisang, Malaybalay City, Bukidnon',
+          rating: '4.9',
+          reviews: 18,
+          rate: 3500,
+          deposit: 2000,
+          operatorRate: 600,
+          image: './assets/kubota_tractor.jpg',
+          snippet: '40 HP 4WD diesel tractor with 1.6m rear rotary tiller for corn plots and rice paddies.',
+          paragraphs: [
+            'Built for Bukidnon’s upland corn plots and wet lowland rice paddies, this Kubota L4018 4WD delivers 40 HP of steady diesel torque with high ground clearance and a responsive 8-forward / 8-reverse shuttle transmission.',
+            'Paired with a heavy-duty 1.6m rear rotary tiller, it prepares up to 1.5–2 hectares per day depending on soil moisture and terrain. Regularly serviced every 100 operating hours with sharp tiller blades and clean hydraulics.'
+          ],
+          specs: [
+            ['Engine Power', '40 HP Diesel'],
+            ['Drive', '4WD'],
+            ['Attachment', '1.6m Rotary Tiller'],
+            ['Fuel', 'Diesel (excluded)'],
+            ['Operator', 'Optional +₱600/day'],
+            ['Condition', 'Field-tested & Serviced']
+          ],
+          notes: [
+            'Kubota L4018 4WD unit with 1.6m rotary tiller mounted and pre-greased.',
+            'Pre-handover inspection checklist and return photo verification via PaDaro Handover Pass.',
+            'Pickup at Brgy. Casisang staging yard (local delivery within Malaybalay negotiable).'
+          ],
+          callout: 'Return unit rinsed of heavy mud with fuel topped up to the handover mark. Full ₱2,000 GCash deposit is refunded upon confirmed return.'
+        },
+        {
+          id: 'combine-harvester',
+          name: 'Kubota DC-70 Plus Combine Harvester',
+          category: 'Farm machinery',
+          owner: 'Bukidnon Harvest Co-op',
+          location: 'Brgy. Poblacion, Valencia City, Bukidnon',
+          rating: '4.9',
+          reviews: 24,
+          rate: 6500,
+          deposit: 3500,
+          operatorRate: 800,
+          image: './assets/combine_harvester.jpg',
+          snippet: 'High-capacity rice combine harvester with rubber crawler tracks for fast, low-loss palay harvesting.',
+          paragraphs: [
+            'Designed for peak harvest windows across Valencia and Malaybalay rice plains, the Kubota DC-70 Plus combines cutting, threshing, and bagging in one continuous pass with minimal grain loss.',
+            'Wide rubber crawler tracks keep ground pressure low on soft, irrigated paddies while the 69 HP turbo diesel engine maintains steady throughput through dense crops.'
+          ],
+          specs: [
+            ['Engine Power', '69 HP Turbo Diesel'],
+            ['Undercarriage', 'Rubber Crawler Tracks'],
+            ['Cutting Width', '2.08m Header'],
+            ['Grain Tank', '500 kg Capacity'],
+            ['Operator', 'Optional +₱800/day'],
+            ['Condition', 'Harvest-ready & Tuned']
+          ],
+          notes: [
+            'Full combine harvester unit with cleaned sieves, sharp cutter bar, and bagging chute.',
+            'Includes PaDaro Handover Pass pre-harvest inspection and hour-meter logging.',
+            'Low-bed transport within Valencia / Malaybalay can be arranged after approval.'
+          ],
+          callout: 'Flush straw walkers and grain tank before return. ₱3,500 refundable GCash deposit clears immediately upon return photo verification.'
+        },
+        {
+          id: 'hand-tractor',
+          name: 'Kuliglig Hand Tractor with Trailer',
+          category: 'Farm machinery',
+          owner: 'Ernesto Tan',
+          location: 'Brgy. Sumpong, Malaybalay City, Bukidnon',
+          rating: '4.8',
+          reviews: 31,
+          rate: 1200,
+          deposit: 800,
+          operatorRate: 450,
+          image: './assets/hand_tractor.jpg',
+          snippet: 'Walk-behind diesel hand tractor with cage wheels and steel cargo trailer for farm-to-road hauling.',
+          paragraphs: [
+            'Reliable 12 HP diesel kuliglig hand tractor fitted with heavy-duty steel cage wheels for wet paddy puddling and a detachable steel cargo trailer for hauling fertilizer, seedlings, and harvested sacks.',
+            'Easy to maneuver on narrow bunds and feeder trails where four-wheel tractors cannot pass.'
+          ],
+          specs: [
+            ['Engine', '12 HP Single-Cylinder Diesel'],
+            ['Wheels', 'Steel Cage + Pneumatic Tires'],
+            ['Trailer Capacity', '600 kg Steel Bed'],
+            ['Fuel', 'Diesel (excluded)'],
+            ['Operator', 'Optional +₱450/day'],
+            ['Condition', 'Fresh Belt & Oil Change']
+          ],
+          notes: [
+            'Hand tractor power unit, steel cage wheels, pneumatic road tires, and hitch trailer.',
+            'Ideal for small-to-medium rice paddies and feeder-road cargo runs.',
+            'Easy pickup along Sayre Highway, Brgy. Sumpong.'
+          ],
+          callout: 'Check radiator water and V-belt tension before starting. ₱800 GCash deposit is refunded in full upon clean return.'
+        },
+        {
+          id: 'mini-excavator',
+          name: 'Komatsu PC55 Mini Excavator (Backhoe)',
+          category: 'Heavy equipment',
+          owner: 'Malaybalay Earthworks',
+          location: 'Brgy. Kalasungay, Malaybalay City, Bukidnon',
+          rating: '5.0',
+          reviews: 12,
+          rate: 8500,
+          deposit: 5000,
+          operatorRate: 1000,
+          image: './assets/mini_excavator.jpg',
+          snippet: 'Compact 5-ton rubber-track mini excavator for drainage trenching, farm road grading, and site clearing.',
+          paragraphs: [
+            'Compact 5.5-ton Komatsu mini excavator equipped with a 0.22 m³ digging bucket and front backfill dozer blade. Ideal for clearing irrigation canals, digging drainage trenches, and leveling farm bodega pads.',
+            'Zero-tail-swing geometry and rubber tracks let it work cleanly near existing structures, orchards, and paved barangay roads.'
+          ],
+          specs: [
+            ['Operating Weight', '5,500 kg (5.5 Ton)'],
+            ['Bucket Capacity', '0.22 m³ Trenching Bucket'],
+            ['Max Dig Depth', '3.8 Meters'],
+            ['Tracks', 'Rubber Tracks + Dozer Blade'],
+            ['Operator', 'Optional +₱1,000/day'],
+            ['Condition', 'Serviced Hydraulics']
+          ],
+          notes: [
+            'Includes 0.22 m³ general-purpose bucket and front dozer blade.',
+            'Hour-meter logged on PaDaro Handover Pass at release and return.',
+            'Certified operator recommended for first-time renters.'
+          ],
+          callout: 'Self-drive requires verified heavy-equipment experience. ₱5,000 refundable GCash deposit is held securely until return inspection.'
+        },
+        {
+          id: 'dump-truck',
+          name: 'Isuzu Elf 6-Wheeler Cargo Dump Truck',
+          category: 'Vehicles & hauling',
+          owner: 'Marco Cruz Hauling',
+          location: 'Brgy. Aglayan, Malaybalay City, Bukidnon',
+          rating: '4.9',
+          reviews: 27,
+          rate: 4500,
+          deposit: 2500,
+          operatorRate: 700,
+          image: './assets/dump_truck.jpg',
+          snippet: '6-wheeler light dump truck for hauling harvested corn, palay sacks, gravel, and farm supplies.',
+          paragraphs: [
+            'Well-maintained Isuzu Elf 6-wheeler light dump truck with a 4.2-cubic-meter steel dump bed and strong hydraulic lift. Built for farm-to-market harvest hauling, gravel delivery, and construction material transport.',
+            'High-torque 4HF1 diesel engine handles Bukidnon inclines smoothly with up to 3.5 tons of payload.'
+          ],
+          specs: [
+            ['Payload Capacity', '3.5 Tons / 4.2 m³'],
+            ['Drivetrain', '6-Wheeler Rear-Wheel Drive'],
+            ['Body Type', 'Hydraulic Steel Dump Bed'],
+            ['License Needed', 'Restriction Code 2 / B2+'],
+            ['Driver', 'Optional +₱700/day'],
+            ['Condition', 'LTO Registered & Serviced']
+          ],
+          notes: [
+            'Includes tarpaulin cover, wheel chocks, and hydraulic jack.',
+            'Clean OR/CR and valid insurance documents inside the glovebox.',
+            'Pickup at Brgy. Aglayan transport yard.'
+          ],
+          callout: 'Do not exceed 3.5-ton payload limit. Return with diesel at handover level to release the ₱2,500 GCash deposit.'
+        },
+        {
+          id: 'diesel-generator',
+          name: '10 kVA Silent Diesel Generator',
+          category: 'Generators & pumps',
+          owner: 'PaDaro Equipment Hub',
+          location: 'Brgy. 9, Malaybalay City, Bukidnon',
+          rating: '4.9',
+          reviews: 19,
+          rate: 1800,
+          deposit: 1500,
+          operatorRate: 0,
+          image: './assets/diesel_generator.jpg',
+          snippet: 'Sound-attenuated 10 kVA diesel generator for rice mills, poultry houses, welding, and field backup power.',
+          paragraphs: [
+            'Heavy-duty 10 kVA silent-canopy diesel generator delivering stable 220V single-phase power for remote farm operations, poultry ventilation, grain dryers, and outdoor events.',
+            'Acoustic weatherproof enclosure keeps operating noise low while the 25-liter tank supports up to 10 hours of continuous running at 75% load.'
+          ],
+          specs: [
+            ['Rated Output', '10 kVA / 8,000 W'],
+            ['Voltage', '220V · 60Hz Single-Phase'],
+            ['Enclosure', 'Silent Weatherproof Canopy'],
+            ['Fuel Tank', '25L Diesel (10 hr runtime)'],
+            ['Start Type', 'Electric Key Start'],
+            ['Condition', 'Load-Tested']
+          ],
+          notes: [
+            'Includes 15-meter heavy-duty extension cord and dual 220V outlet plugs.',
+            'Easy forklift/trailer loading at PaDaro Equipment Hub, Brgy. 9.',
+            'Voltage regulator and oil level checked prior to every release.'
+          ],
+          callout: 'Keep load under 8,000W continuous and use clean diesel only. ₱1,500 refundable GCash deposit returns upon inspection.'
+        },
+        {
+          id: 'water-pump',
+          name: 'Honda 3-Inch Irrigation Water Pump',
+          category: 'Generators & pumps',
+          owner: 'Lito Villanueva',
+          location: 'Brgy. San Jose, Malaybalay City, Bukidnon',
+          rating: '4.8',
+          reviews: 22,
+          rate: 650,
+          deposit: 500,
+          operatorRate: 0,
+          image: './assets/water_pump.jpg',
+          snippet: 'High-flow 3-inch gasoline water pump with suction hose and strainer for paddy irrigation and draining.',
+          paragraphs: [
+            'Dependable 3-inch centrifugal irrigation pump powered by an easy-start 4-stroke gasoline engine. Moves up to 1,100 liters per minute for fast rice paddy flooding, fishpond refilling, and trench dewatering.',
+            'Mounted in a rugged tubular steel roll cage so two people can carry it straight to canal banks.'
+          ],
+          specs: [
+            ['Port Size', '3-Inch (80mm) Intake/Outlet'],
+            ['Max Flow Rate', '1,100 Liters / min'],
+            ['Total Head', '28 Meters'],
+            ['Engine', '4-Stroke Gasoline (Unleaded)'],
+            ['Included Hoses', '5m Suction + 15m Discharge'],
+            ['Condition', 'Easy-Pull Start · Clean']
+          ],
+          notes: [
+            'Comes with 5m spiral suction hose, brass foot-valve strainer, and 15m lay-flat discharge hose.',
+            'Fits easily in a multicab, pickup bed, or kuliglig trailer.',
+            'Pickup in Brgy. San Jose near the irrigation main canal.'
+          ],
+          callout: 'Always prime the pump casing with water before starting. ₱500 GCash deposit is refunded immediately upon hose & unit check.'
+        },
+        {
+          id: 'concrete-mixer',
+          name: '1-Bagger Concrete Mixer (Diesel)',
+          category: 'Construction equipment',
+          owner: 'Casisang Builders Supply',
+          location: 'Brgy. Casisang, Malaybalay City, Bukidnon',
+          rating: '4.9',
+          reviews: 15,
+          rate: 1100,
+          deposit: 1000,
+          operatorRate: 0,
+          image: './assets/concrete_mixer.jpg',
+          snippet: 'Towable 1-bagger diesel concrete mixer for farm-to-market pathways, solar dryers, and bodega slabs.',
+          paragraphs: [
+            'Sturdy 1-bagger capacity concrete mixer driven by an economical air-cooled diesel engine. Ideal for pouring solar drying pavements, bodega floors, retaining walls, and barangay footbridges.',
+            'Balanced tilt wheel and pneumatic tires make positioning around tight rural job sites effortless.'
+          ],
+          specs: [
+            ['Batch Capacity', '1 Bag Cement Mix (160L)'],
+            ['Engine', '7 HP Diesel Engine'],
+            ['Mobility', '2 Pneumatic Wheels + Tow Bar'],
+            ['Drum Tilt', '360° Geared Hand Wheel'],
+            ['Fuel', 'Diesel (excluded)'],
+            ['Condition', 'Clean Drum & Blades']
+          ],
+          notes: [
+            'Mixer drum, tow hitch, and safety belt guard inspected before handover.',
+            'Can be towed behind a pickup or loaded onto a 6-wheeler.',
+            'Pickup at Casisang Builders Supply yard.'
+          ],
+          callout: 'Wash out the drum thoroughly with water right after your final pour to avoid hardened concrete. ₱1,000 GCash deposit refunded on clean return.'
+        },
+        {
+          id: 'welding-machine',
+          name: '300A Heavy-Duty Inverter Welding Machine',
+          category: 'Construction equipment',
+          owner: 'Jun-Jun Metalworks',
+          location: 'Brgy. Laguitas, Malaybalay City, Bukidnon',
+          rating: '4.9',
+          reviews: 29,
+          rate: 550,
+          deposit: 500,
+          operatorRate: 0,
+          image: './assets/welding_machine.jpg',
+          snippet: '300A inverter arc welder with electrode holder and ground clamp for gate, trailer, and implement repairs.',
+          paragraphs: [
+            'Portable 300A IGBT inverter arc welding machine built for on-site farm implement repairs, steel gate fabrication, and greenhouse trusses. Smooth arc ignition for 6011, 6013, and 7018 welding rods.',
+            'Lightweight enough to carry by hand and pairs cleanly with a 10 kVA generator in off-grid fields.'
+          ],
+          specs: [
+            ['Output Current', '20A – 300A Adjustable'],
+            ['Input Power', '220V Single-Phase'],
+            ['Rod Support', '2.5mm – 4.0mm Electrodes'],
+            ['Cables Included', '3m Holder + 2m Ground Clamp'],
+            ['Protection', 'Overheat & Overload Cutoff'],
+            ['Condition', 'Clean Terminals & Fan']
+          ],
+          notes: [
+            'Includes welding machine, electrode holder cable, ground clamp, and auto-darkening helmet.',
+            'Carry strap and sturdy plastic case for safe transport.',
+            'Welding rods sold separately at local hardware stores.'
+          ],
+          callout: 'Keep cooling vents clear of grinding dust and sparks. ₱500 GCash deposit returns upon cable and helmet check.'
+        },
+        {
+          id: 'power-sprayer',
+          name: 'Knapsack Power Mist Blower & Sprayer',
+          category: 'Other equipment',
+          owner: 'Aling Precy Agro Supply',
+          location: 'Brgy. Dalwangan, Malaybalay City, Bukidnon',
+          rating: '4.8',
+          reviews: 21,
+          rate: 450,
+          deposit: 400,
+          operatorRate: 0,
+          image: './assets/power_sprayer.jpg',
+          snippet: 'Gasoline backpack power mist blower for fast, uniform foliar spraying across corn and vegetable rows.',
+          paragraphs: [
+            'High-velocity backpack mist blower and liquid sprayer with a 14-liter chemical tank and padded ergonomic harness. Covers highland vegetable plots, corn, and fruit trees up to 4× faster than manual pump sprayers.',
+            'Adjustable misting valve lets you switch from fine foliar fogging to targeted row application.'
+          ],
+          specs: [
+            ['Tank Capacity', '14 Liters'],
+            ['Engine', '42cc 2-Stroke Gasoline'],
+            ['Horizontal Reach', 'Up to 12 Meters'],
+            ['Harness', 'Padded Dual Shoulder Straps'],
+            ['Fuel Mix', '25:1 Gasoline + 2T Oil'],
+            ['Condition', 'Flushed Tank & Clean Nozzle']
+          ],
+          notes: [
+            'Includes mist blower unit, 14L tank, fan nozzle, and measuring cup for 2T oil.',
+            'Easy to transport by motorcycle or multicab.',
+            'Pickup at Dalwangan Public Market road.'
+          ],
+          callout: 'Triple-rinse the chemical tank with clean water before returning. ₱400 GCash deposit is refunded upon inspection.'
+        }
+      ];
+
+      const CATEGORIES = [
+        'All',
+        'Farm machinery',
+        'Heavy equipment',
+        'Vehicles & hauling',
+        'Generators & pumps',
+        'Construction equipment',
+        'Other equipment'
+      ];
+
+      let activeCategory = 'All';
+      let selectedId = EQUIPMENT[0].id;
+      let selectedDays = 3;
+      let includeOperator = false;
+      let toastTimer = null;
+
+      const filterContainer = document.getElementById('category-filters');
+      const catalogGrid = document.getElementById('catalog-grid');
+      const dayButtons = document.querySelectorAll('.day-btn');
+      const operatorWrap = document.getElementById('operator-toggle-wrap');
+      const operatorCheckbox = document.getElementById('operator-checkbox');
+      const operatorSub = document.getElementById('operator-sub');
+      const selectedDaysLabel = document.getElementById('selected-days-label');
+      const subtotalLabel = document.getElementById('subtotal-label');
+      const subtotalValue = document.getElementById('subtotal-value');
+      const operatorRow = document.getElementById('operator-row');
+      const operatorLabel = document.getElementById('operator-label');
+      const operatorValue = document.getElementById('operator-value');
+      const feeValue = document.getElementById('fee-value');
+      const depositValue = document.getElementById('deposit-value');
+      const totalValue = document.getElementById('total-value');
+      const bookingRate = document.getElementById('booking-rate');
+      const requestBtn = document.getElementById('request-btn');
+      const toast = document.getElementById('feedback-toast');
+      const toastMessage = document.getElementById('toast-message');
+
+      function formatPeso(amount) {
+        return '₱' + amount.toLocaleString('en-PH');
+      }
+
+      function getSelectedItem() {
+        return EQUIPMENT.find(function (item) { return item.id === selectedId; }) || EQUIPMENT[0];
+      }
+
+      function renderFilters() {
+        filterContainer.innerHTML = '';
+        CATEGORIES.forEach(function (cat) {
+          const count = cat === 'All'
+            ? EQUIPMENT.length
+            : EQUIPMENT.filter(function (e) { return e.category === cat; }).length;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'filter-pill tabular-nums' + (activeCategory === cat ? ' active' : '');
+          btn.textContent = cat + ' (' + count + ')';
+          btn.addEventListener('click', function () {
+            activeCategory = cat;
+            const visible = getVisibleEquipment();
+            if (visible.length > 0 && !visible.some(function (e) { return e.id === selectedId; })) {
+              selectedId = visible[0].id;
+              includeOperator = false;
+              operatorCheckbox.checked = false;
+            }
+            renderFilters();
+            renderCatalog();
+            renderDetail();
+          });
+          filterContainer.appendChild(btn);
+        });
+      }
+
+      function getVisibleEquipment() {
+        if (activeCategory === 'All') return EQUIPMENT;
+        return EQUIPMENT.filter(function (item) { return item.category === activeCategory; });
+      }
+
+      function renderCatalog() {
+        const items = getVisibleEquipment();
+        catalogGrid.innerHTML = '';
+        items.forEach(function (item) {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'explore-card' + (item.id === selectedId ? ' selected' : '');
+          card.innerHTML =
+            '<div class="explore-media">' +
+              '<img src="' + item.image + '" alt="' + item.name + '" loading="lazy" />' +
+              '<div class="explore-media-badges">' +
+                '<span class="pill pill-success">' +
+                  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>' +
+                  '<span>Available</span>' +
+                '</span>' +
+                '<span class="pill pill-category">' + item.category + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="explore-body">' +
+              '<h3 class="explore-title">' + item.name + '</h3>' +
+              '<p class="explore-snippet">' + item.snippet + '</p>' +
+              '<div class="meta-row">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>' +
+                '<span>' + item.location + '</span>' +
+              '</div>' +
+              '<div class="explore-footer">' +
+                '<div class="owner-rating">' +
+                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16653A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>' +
+                  '<span>' + item.owner + '</span>' +
+                  '<span class="muted tabular-nums">· ★ ' + item.rating + ' (' + item.reviews + ')</span>' +
+                '</div>' +
+                '<div class="rate-display tabular-nums">' +
+                  '<span class="rate-amount">' + formatPeso(item.rate) + '</span>' +
+                  '<span class="rate-unit">/ day</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          card.addEventListener('click', function () {
+            selectedId = item.id;
+            includeOperator = false;
+            operatorCheckbox.checked = false;
+            renderCatalog();
+            renderDetail();
+            document.getElementById('detail-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+
+          catalogGrid.appendChild(card);
+        });
+      }
+
+      function renderDetail() {
+        const item = getSelectedItem();
+        const imgEl = document.getElementById('detail-image');
+        imgEl.src = item.image;
+        imgEl.alt = item.name + ' — ' + item.location;
+
+        document.getElementById('detail-category').textContent = item.category;
+        document.getElementById('detail-owner').textContent = 'Verified · ' + item.owner;
+        document.getElementById('detail-title').textContent = item.name;
+        document.getElementById('detail-location').textContent = item.location;
+        document.getElementById('detail-rating').innerHTML =
+          '<strong>' + item.rating + '</strong> (' + item.reviews + ' completed rentals)';
+
+        const descEl = document.getElementById('detail-description');
+        descEl.innerHTML = item.paragraphs
+          .map(function (p) { return '<p class="description-text">' + p + '</p>'; })
+          .join('');
+
+        const specsEl = document.getElementById('detail-specs');
+        specsEl.innerHTML = item.specs
+          .map(function (pair) {
+            return (
+              '<div class="spec-item">' +
+                '<span class="spec-label">' + pair[0] + '</span>' +
+                '<span class="spec-value tabular-nums">' + pair[1] + '</span>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        const notesEl = document.getElementById('detail-notes');
+        notesEl.innerHTML = item.notes
+          .map(function (note) {
+            return (
+              '<li>' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' +
+                '<span>' + note + '</span>' +
+              '</li>'
+            );
+          })
+          .join('');
+
+        document.getElementById('detail-callout').textContent = item.callout;
+
+        if (item.operatorRate > 0) {
+          operatorWrap.style.display = 'flex';
+          operatorSub.textContent = '+' + formatPeso(item.operatorRate) + ' / day · Local Bukidnon operator';
+        } else {
+          operatorWrap.style.display = 'none';
+          includeOperator = false;
+          operatorCheckbox.checked = false;
+        }
+
+        bookingRate.textContent = formatPeso(item.rate);
+        updateSummary();
+      }
+
+      function updateSummary() {
+        const item = getSelectedItem();
+        const dayWord = selectedDays === 1 ? 'day' : 'days';
+        selectedDaysLabel.textContent = selectedDays + ' ' + dayWord;
+
+        const equipmentSubtotal = item.rate * selectedDays;
+        const operatorSubtotal = (includeOperator && item.operatorRate > 0) ? item.operatorRate * selectedDays : 0;
+        const rentalSubtotal = equipmentSubtotal + operatorSubtotal;
+        const serviceFee = Math.max(10, Math.round(rentalSubtotal * 0.05));
+        const totalDue = rentalSubtotal + serviceFee + item.deposit;
+
+        subtotalLabel.textContent = 'Equipment (' + formatPeso(item.rate) + ' × ' + selectedDays + ' ' + dayWord + ')';
+        subtotalValue.textContent = formatPeso(equipmentSubtotal);
+
+        if (operatorSubtotal > 0) {
+          operatorRow.style.display = 'flex';
+          operatorLabel.textContent = 'Operator (' + formatPeso(item.operatorRate) + ' × ' + selectedDays + ' ' + dayWord + ')';
+          operatorValue.textContent = formatPeso(operatorSubtotal);
+        } else {
+          operatorRow.style.display = 'none';
+        }
+
+        feeValue.textContent = formatPeso(serviceFee);
+        depositValue.textContent = formatPeso(item.deposit);
+        totalValue.textContent = formatPeso(totalDue);
+      }
+
+      dayButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          dayButtons.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          selectedDays = Number(btn.dataset.days);
+          updateSummary();
+        });
+      });
+
+      operatorCheckbox.addEventListener('change', function () {
+        includeOperator = operatorCheckbox.checked;
+        updateSummary();
+      });
+
+      requestBtn.addEventListener('click', function () {
+        const item = getSelectedItem();
+        const dayWord = selectedDays === 1 ? 'day' : 'days';
+        toastMessage.textContent = 'Request prepared for ' + item.name + ' (' + selectedDays + ' ' + dayWord + ', ' + totalValue.textContent + ' total).';
+        toast.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('visible');
+        }, 3200);
+      });
+
+      renderFilters();
+      renderCatalog();
+      renderDetail();
+    })();
+  </script>
+</body>
+</html>

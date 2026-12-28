@@ -46,11 +46,11 @@
 |-------|-------|-------|
 | `--space-xs` | `4px` / `0.25rem` | Tight gaps |
 | `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
+| `--space-md` | `12px` / `0.75rem` | Compact card/chip spacing |
+| `--space-lg` | `16px` / `1rem` | Standard padding |
+| `--space-xl` | `24px` / `1.5rem` | Section padding |
+| `--space-2xl` | `32px` / `2rem` | Large gaps |
+| `--space-3xl` | `48px` / `3rem` | Section margins |
 
 ### Shadow Depths
 
@@ -70,27 +70,27 @@
 ```css
 /* Primary Button */
 .btn-primary {
-  background: #EA580C;
-  color: white;
+  background: #B84111;
+  color: #FFFFFF;
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: 16px;
   font-weight: 600;
   transition: all 200ms ease;
   cursor: pointer;
 }
 
 .btn-primary:hover {
-  opacity: 0.9;
+  background: #9A340C;
   transform: translateY(-1px);
 }
 
 /* Secondary Button */
 .btn-secondary {
   background: transparent;
-  color: #059669;
-  border: 2px solid #059669;
+  color: #B84111;
+  border: 1.5px solid #E5E2DC;
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: 16px;
   font-weight: 600;
   transition: all 200ms ease;
   cursor: pointer;
@@ -101,17 +101,16 @@
 
 ```css
 .card {
-  background: #ECFDF5;
-  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #E5E2DC;
+  border-radius: 16px;
   padding: 24px;
-  box-shadow: var(--shadow-md);
   transition: all 200ms ease;
   cursor: pointer;
 }
 
 .card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+  border-color: #D4CFC7;
 }
 ```
 
@@ -120,16 +119,16 @@
 ```css
 .input {
   padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  border: 1px solid #E5E2DC;
+  border-radius: 16px;
   font-size: 16px;
   transition: border-color 200ms ease;
 }
 
 .input:focus {
-  border-color: #059669;
+  border-color: #B84111;
   outline: none;
-  box-shadow: 0 0 0 3px #05966920;
+  box-shadow: 0 0 0 3px rgb(184 65 17 / 16%);
 }
 ```
 

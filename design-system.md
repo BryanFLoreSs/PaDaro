@@ -19,7 +19,9 @@
 | `color.status.success.fg / bg` | `#16653A` / `#DCF4E4` | `PadaroTone.success` | Completed steps, approved listings, deposit confirmed |
 | `color.status.attention.fg / bg` | `#8A4604` / `#FEECD0` | `PadaroTone.attention` | *"Your turn"* banners, pending review, in-person deposit prompt |
 | `color.status.danger.fg / bg` | `#9E281B` / `#FCE4DF` | `PadaroTone.danger` | Overdue alerts, rejected listings, network/conflict errors |
-| `color.status.info.fg / bg` | `#1B4F7D` / `#E0EEF9` | `PadaroTone.info` | *"Waiting on neighbor"* banners, in-flight saving state |
+| `color.status.info.fg / bg` | `#1B4F7D` / `#E0EEF9` | `PadaroTone.info` | *"Waiting on counterpart"* banners, in-flight saving state |
+
+Dark mode (`@media (prefers-color-scheme: dark)` / `ThemeMode.dark`) maps primary to `#F08A4B`, canvas to `#181615`, surface to `#1E1C1A`, primary ink to `#F5F5F4`, muted ink to `#A8A29E`, and dark status pairs (`#8EE0AE`/`#143324`, `#F7C97E`/`#36270E`, `#F5B1A4`/`#421C17`, `#A3CAF2`/`#16293D`, `#D6D3D1`/`#2B2825`).
 
 ## 2. Typography Scale
 
@@ -52,12 +54,12 @@
 1. **Field Pass Header + 4-Notch Meter:** Dark `forest` background, back link (≥48dp), wrapping role pill (*Borrowing* / *Lending*), 4-segment progress meter (`done` mint green, `active` warm amber, `danger` soft coral), item title, and 2-column `minmax(0, 1fr)` date + `₱` fee cards.
 2. **Active Step + Lock Bridge Card:** Top turn strip (`aria-live="polite"` / `Semantics(liveRegion: true)`), plain-English guidance, inline `danger` error box (when failed), 52dp+ primary CTA (disabled with *"Saving…"* label while in flight), optional low-emphasis secondary button (*Decline* in Step 1 only), and dashed bottom lock bridge showing what unlocks next.
 3. **Chronological Step Pills:** Always rendered in strict **1 → 2 → 3 → 4** order (completed steps collapse into compact single-line pills above the active card).
-4. **3-Tab Bottom Navigation:** `Explore`, `Activity` (with action-needed count badge), `My Listings` — ≥48dp tap targets, clear icon + label.
-5. **Day 1 Empty State:** Centered calm icon container, plain explanation of how PaDaro works, and one primary `forest` CTA (*Browse items* or *Post your first tool*).
+4. **5-Tab Bottom Navigation (`PadaroFloatingNavBar`):** `Explore`, `Jobs`, `Listings`, `Activity` (with action-needed count badge), `Profile` — ≥48dp tap targets, clear icon + label.
+5. **Day 1 Empty State:** Centered calm icon container, plain explanation of how PaDaro works in Bukidnon & across the Philippines, and one primary CTA (*Browse equipment* or *Post your first listing*).
 
 ## 6. Usage Rules
 
 - **Strict 360dp safety:** Every horizontal row must wrap or truncate cleanly (`min-width: 0` / `Expanded` in Flutter) — zero horizontal overflow.
-- **One primary action per screen:** Never put two filled `forest` buttons side by side.
+- **One primary action per screen:** Never put two filled primary buttons side by side.
 - **Duplicate-submit protection:** Every mutation CTA locks while awaiting Supabase RPC response.
-- **Zero backend drift:** UI renders strictly from existing Supabase tables/RPCs; no online payment or chat chrome.
+- **Aligned live flows:** UI renders from Supabase tables/RPCs and Edge Functions, supporting PayMongo GCash deposits & wallet top-ups, booking & farm job chat, FCM push notifications, and on-app balance withdrawals.

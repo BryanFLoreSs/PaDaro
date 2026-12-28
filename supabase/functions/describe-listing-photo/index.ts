@@ -63,7 +63,11 @@ Deno.serve(async (req: Request) => {
 
   let body: { image_base64?: unknown; content_type?: unknown };
   try {
-    body = await req.json();
+    const parsed = await req.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return json(400, { error: 'Invalid JSON request body' });
+    }
+    body = parsed;
   } catch {
     return json(400, { error: 'Invalid JSON request body' });
   }
@@ -93,7 +97,7 @@ Deno.serve(async (req: Request) => {
     .eq('account_status', 'active')
     .maybeSingle();
   if (!account) {
-    return json(403, { error: 'Active resident account required' });
+    return json(403, { error: 'Active PaDaro account required' });
   }
 
   let upstream: Response;

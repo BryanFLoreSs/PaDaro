@@ -32,8 +32,8 @@ WHERE category_name = 'Archived test category';
 SET LOCAL ROLE authenticated;
 DO $$
 DECLARE
-    power_tools_id bigint;
-    ladders_id bigint;
+    farm_machinery_id bigint;
+    heavy_equipment_id bigint;
     archived_id bigint := current_setting('padaro.test_archived_cat_id')::bigint;
     categorized_listing bigint;
     uncategorized_listing bigint;
@@ -52,14 +52,27 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Inactive category must not be readable by residents';
     END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM public.equipment_categories
+        WHERE lower(btrim(category_name)) IN (
+            'power tools',
+            'garden equipment',
+            'ladders',
+            'events & furniture',
+            'hand tools'
+        )
+    ) THEN
+        RAISE EXCEPTION 'Retired small-tool categories must not be readable by residents';
+    END IF;
 
-    SELECT category_id INTO STRICT power_tools_id
+    SELECT category_id INTO STRICT farm_machinery_id
     FROM public.equipment_categories
-    WHERE category_name = 'Power tools';
+    WHERE category_name = 'Farm machinery';
 
-    SELECT category_id INTO STRICT ladders_id
+    SELECT category_id INTO STRICT heavy_equipment_id
     FROM public.equipment_categories
-    WHERE category_name = 'Ladders';
+    WHERE category_name = 'Heavy equipment';
 
     -- 2. Owner creates categorized (5-arg) and uncategorized (4-arg) listings.
     PERFORM set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000001', true);
@@ -68,7 +81,7 @@ BEGIN
         'Framed hammer',
         'rent',
         100,
-        power_tools_id
+        farm_machinery_id
     );
     uncategorized_listing := public.create_equipment_listing(
         'Category tarp',
@@ -93,7 +106,7 @@ BEGIN
 
     -- 3. Owner updates category_id to another active category.
     UPDATE public.equipment_listings
-    SET category_id = ladders_id
+    SET category_id = heavy_equipment_id
     WHERE listing_id = categorized_listing;
     GET DIAGNOSTICS updated_count = ROW_COUNT;
     IF updated_count <> 1 THEN
@@ -103,8 +116,8 @@ BEGIN
     SELECT category_id INTO STRICT saved_category
     FROM public.equipment_listings
     WHERE listing_id = categorized_listing;
-    IF saved_category <> ladders_id THEN
-        RAISE EXCEPTION 'Expected updated category %, got %', ladders_id, saved_category;
+    IF saved_category <> heavy_equipment_id THEN
+        RAISE EXCEPTION 'Expected updated category %, got %', heavy_equipment_id, saved_category;
     END IF;
 
     -- Updating to an inactive category fails with 22023.
@@ -120,7 +133,7 @@ BEGIN
     -- Non-owner cannot update another owner's listing category_id.
     PERFORM set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000002', true);
     UPDATE public.equipment_listings
-    SET category_id = power_tools_id
+    SET category_id = farm_machinery_id
     WHERE listing_id = categorized_listing;
     GET DIAGNOSTICS updated_count = ROW_COUNT;
     IF updated_count <> 0 THEN
@@ -140,8 +153,8 @@ WHERE l.item_name IN ('Category hammer', 'Category tarp')
 SET LOCAL ROLE authenticated;
 DO $$
 DECLARE
-    power_tools_id bigint;
-    ladders_id bigint;
+    farm_machinery_id bigint;
+    heavy_equipment_id bigint;
     archived_id bigint := current_setting('padaro.test_archived_cat_id')::bigint;
     today date := (now() AT TIME ZONE 'Asia/Manila')::date;
     all_count integer;
@@ -151,13 +164,13 @@ DECLARE
 BEGIN
     PERFORM set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000002', true);
 
-    SELECT category_id INTO STRICT power_tools_id
+    SELECT category_id INTO STRICT farm_machinery_id
     FROM public.equipment_categories
-    WHERE category_name = 'Power tools';
+    WHERE category_name = 'Farm machinery';
 
-    SELECT category_id INTO STRICT ladders_id
+    SELECT category_id INTO STRICT heavy_equipment_id
     FROM public.equipment_categories
-    WHERE category_name = 'Ladders';
+    WHERE category_name = 'Heavy equipment';
 
     -- 4. 4-arg search returns both listings and includes category_name when categorized.
     SELECT count(*) INTO all_count
@@ -168,8 +181,8 @@ BEGIN
 
     SELECT category_name INTO hammer_category
     FROM public.search_equipment_listings('Category hammer', today, today, 'rent');
-    IF hammer_category <> 'Ladders' THEN
-        RAISE EXCEPTION 'Expected Ladders for Category hammer, got %', hammer_category;
+    IF hammer_category <> 'Heavy equipment' THEN
+        RAISE EXCEPTION 'Expected Heavy equipment for Category hammer, got %', hammer_category;
     END IF;
 
     SELECT category_name INTO tarp_category
@@ -180,16 +193,16 @@ BEGIN
 
     -- 5. 5-arg search filters strictly to matching active category.
     SELECT count(*) INTO filtered_count
-    FROM public.search_equipment_listings('Category ', today, today, 'rent', ladders_id);
+    FROM public.search_equipment_listings('Category ', today, today, 'rent', heavy_equipment_id);
     IF filtered_count <> 1 THEN
-        RAISE EXCEPTION 'Expected 1 listing in Ladders filter, got %', filtered_count;
+        RAISE EXCEPTION 'Expected 1 listing in Heavy equipment filter, got %', filtered_count;
     END IF;
 
     IF EXISTS (
         SELECT 1
-        FROM public.search_equipment_listings('Category ', today, today, 'rent', power_tools_id)
+        FROM public.search_equipment_listings('Category ', today, today, 'rent', farm_machinery_id)
     ) THEN
-        RAISE EXCEPTION 'Expected 0 listings in Power tools filter';
+        RAISE EXCEPTION 'Expected 0 listings in Farm machinery filter';
     END IF;
 
     IF EXISTS (

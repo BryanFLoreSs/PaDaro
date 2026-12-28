@@ -179,10 +179,14 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
+      if (!mounted || !_scroll.hasClients) return;
+      final duration = PadaroMotion.of(context, PadaroMotion.medium);
+      if (duration == Duration.zero) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      } else {
         _scroll.animateTo(
           _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
+          duration: duration,
           curve: Curves.easeOut,
         );
       }
@@ -325,12 +329,12 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Switch transaction item',
+                      'Switch booking',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: PadaroSpace.xs),
                     Text(
                       'Only direct bookings between you and the other party are shown here.',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -369,7 +373,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                           borderRadius: BorderRadius.circular(PadaroRadius.md),
                           onTap: () => Navigator.of(sheetContext).pop(item),
                           child: Container(
-                            padding: const EdgeInsets.all(PadaroSpace.sm + 2),
+                            padding: const EdgeInsets.all(PadaroSpace.md),
                             decoration: BoxDecoration(
                               color: colors.surface,
                               borderRadius: BorderRadius.circular(
@@ -389,7 +393,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                   photoFuture: _photoFor(item.listingId),
                                   size: 56,
                                 ),
-                                const SizedBox(width: PadaroSpace.sm + 2),
+                                const SizedBox(width: PadaroSpace.md),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -404,7 +408,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                               fontWeight: FontWeight.w700,
                                             ),
                                       ),
-                                      const SizedBox(height: 2),
+                                      const SizedBox(height: PadaroSpace.xs),
                                       Text(
                                         item.offer,
                                         style: theme.textTheme.bodySmall
@@ -637,7 +641,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                                 fontWeight: FontWeight.w700,
                                               ),
                                         ),
-                                        const SizedBox(height: 4),
+                                        const SizedBox(height: PadaroSpace.xs),
                                         Text(
                                           'Tap + below to share or switch which item you are talking about.',
                                           textAlign: TextAlign.center,
@@ -697,7 +701,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                       bottom: PadaroSpace.sm,
                                     ),
                                     padding: const EdgeInsets.all(
-                                      PadaroSpace.sm + 2,
+                                      PadaroSpace.md,
                                     ),
                                     decoration: BoxDecoration(
                                       color: colors.surface,
@@ -721,7 +725,9 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                               size: 14,
                                               color: colors.primary,
                                             ),
-                                            const SizedBox(width: 4),
+                                            const SizedBox(
+                                              width: PadaroSpace.xs,
+                                            ),
                                             Expanded(
                                               child: Text(
                                                 isMine
@@ -750,9 +756,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                               ),
                                           ],
                                         ),
-                                        const SizedBox(
-                                          height: PadaroSpace.xs + 2,
-                                        ),
+                                        const SizedBox(height: PadaroSpace.sm),
                                         Row(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -764,7 +768,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                               size: 64,
                                             ),
                                             const SizedBox(
-                                              width: PadaroSpace.sm + 2,
+                                              width: PadaroSpace.md,
                                             ),
                                             Expanded(
                                               child: Column(
@@ -781,7 +785,9 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                                               FontWeight.w700,
                                                         ),
                                                   ),
-                                                  const SizedBox(height: 2),
+                                                  const SizedBox(
+                                                    height: PadaroSpace.xs,
+                                                  ),
                                                   Text(
                                                     itemCard.offer,
                                                     style: theme
@@ -807,7 +813,9 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                                                 .onSurfaceVariant,
                                                           ),
                                                     ),
-                                                  const SizedBox(height: 6),
+                                                  const SizedBox(
+                                                    height: PadaroSpace.sm,
+                                                  ),
                                                   PadaroStatusChip(
                                                     label: itemCard.status,
                                                     tone: _toneForStatus(
@@ -849,7 +857,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: PadaroSpace.md,
-                                    vertical: PadaroSpace.sm + 2,
+                                    vertical: PadaroSpace.md,
                                   ),
                                   decoration: BoxDecoration(
                                     color: isMine
@@ -884,7 +892,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                                 fontWeight: FontWeight.w700,
                                               ),
                                         ),
-                                        const SizedBox(height: 2),
+                                        const SizedBox(height: PadaroSpace.xs),
                                       ],
                                       Text(
                                         body,
@@ -896,7 +904,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                                             ),
                                       ),
                                       if (time.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
+                                        const SizedBox(height: PadaroSpace.xs),
                                         Text(
                                           time,
                                           style: theme.textTheme.labelSmall
@@ -925,7 +933,7 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
                 horizontal: PadaroSpace.md,
-                vertical: 4,
+                vertical: PadaroSpace.xs,
               ),
               child: Row(
                 children: [
@@ -991,8 +999,8 @@ class _BookingChatScreenState extends State<BookingChatScreen> {
                         focusedBorder: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
+                          horizontal: PadaroSpace.sm,
+                          vertical: PadaroSpace.md,
                         ),
                       ),
                       onSubmitted: (_) => _sendText(),
@@ -1040,7 +1048,7 @@ class _ItemThumbnail extends StatelessWidget {
               final url = snapshot.data;
               if (url == null || url.isEmpty) {
                 return Icon(
-                  Icons.handyman_outlined,
+                  Icons.agriculture_outlined,
                   size: size * 0.45,
                   color: colors.onSurfaceVariant,
                 );
@@ -1051,7 +1059,7 @@ class _ItemThumbnail extends StatelessWidget {
                 loadingBuilder: (context, child, progress) =>
                     progress == null ? child : const PadaroSkeletonImage(),
                 errorBuilder: (_, _, _) => Icon(
-                  Icons.handyman_outlined,
+                  Icons.agriculture_outlined,
                   size: size * 0.45,
                   color: colors.onSurfaceVariant,
                 ),

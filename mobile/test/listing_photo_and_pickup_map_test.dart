@@ -120,11 +120,11 @@ void main() {
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Equipment name'),
-      'Extension Ladder',
+      'Kubota Hand Tractor',
     );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Description'),
-      'Clean 8ft aluminum ladder',
+      'Clean diesel hand tractor',
     );
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();

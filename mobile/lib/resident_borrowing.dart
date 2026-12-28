@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'farm_job_chat.dart';
+import 'farm_jobs_models.dart';
+import 'farm_jobs_tab.dart';
 import 'listing_photo_description.dart';
 import 'listing_photos.dart';
+import 'nearby_equipment_map.dart';
 import 'pickup_map.dart';
 import 'resident_app_bar.dart';
 import 'padaro_floating_nav_bar.dart';
@@ -393,7 +397,7 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: PadaroSpace.xs),
                       Text(
                         'Share the condition, size, and included parts so renters know what to expect.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -424,9 +428,9 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: PadaroSpace.xs),
                             Text(
-                              'Automatically resized & compressed to compact WebP before upload.',
+                              'Photos are automatically optimized for fast upload.',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -471,8 +475,10 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                                                     child: Container(
                                                       padding:
                                                           const EdgeInsets.symmetric(
-                                                            horizontal: 8,
-                                                            vertical: 2,
+                                                            horizontal:
+                                                                PadaroSpace.sm,
+                                                            vertical:
+                                                                PadaroSpace.xs,
                                                           ),
                                                       decoration: BoxDecoration(
                                                         color: Colors.black
@@ -481,7 +487,7 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                                                             ),
                                                         borderRadius:
                                                             BorderRadius.circular(
-                                                              99,
+                                                              PadaroRadius.pill,
                                                             ),
                                                       ),
                                                       child: const Text(
@@ -535,7 +541,9 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                                               ],
                                             ),
                                           ),
-                                          const SizedBox(height: 4),
+                                          const SizedBox(
+                                            height: PadaroSpace.xs,
+                                          ),
                                           Text(
                                             'Compressed to ${photo.formattedSize} · ready to upload',
                                             maxLines: 1,
@@ -602,7 +610,8 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                         enabled: detailsEnabled,
                         decoration: const InputDecoration(
                           labelText: 'Equipment name',
-                          hintText: 'e.g. Heavy-Duty Folding Table (6ft)',
+                          hintText:
+                              'e.g. Kubota Hand Tractor or 5kVA Generator',
                         ),
                         textInputAction: TextInputAction.next,
                         validator: _required,
@@ -733,7 +742,7 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                         decoration: InputDecoration(
                           labelText: 'Refundable deposit (₱)',
                           prefixText: '₱ ',
-                          helperText: '20% auto-deposit (editable) · deducts/day; midway cancel fee applies.',
+                          helperText: 'Suggested 20% deposit (editable). A cancellation fee may apply if cancelled midway.',
                           helperMaxLines: 2,
                           suffixIcon:
                               _depositManuallyEdited &&
@@ -772,7 +781,9 @@ class _CreateBorrowListingState extends State<CreateBorrowListing> {
                       ],
                       const SizedBox(height: PadaroSpace.lg),
                       ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 52),
+                        constraints: const BoxConstraints(
+                          minHeight: PadaroControlHeight.standard,
+                        ),
                         child: FilledButton(
                           onPressed: _saving ? null : _save,
                           child: Text(
@@ -820,6 +831,8 @@ class BrowseBorrowListings extends StatefulWidget {
     this.lendingBadgeCount = 0,
     this.activeRequestsCount = 0,
     this.onOpenRequests,
+    this.onOpenJobs,
+    this.onJobApplied,
     this.scrollController,
     this.onShowGuide,
     this.searchBarKey,
@@ -843,6 +856,8 @@ class BrowseBorrowListings extends StatefulWidget {
   final int lendingBadgeCount;
   final int activeRequestsCount;
   final VoidCallback? onOpenRequests;
+  final VoidCallback? onOpenJobs;
+  final VoidCallback? onJobApplied;
   final ScrollController? scrollController;
   final VoidCallback? onShowGuide;
   final Key? searchBarKey;
@@ -862,6 +877,10 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
   PostgrestList _categories = const [];
   int? _categoryId;
   final String _mode = 'rent';
+  List<FarmJob> _farmJobs = const [];
+  bool _applyingJob = false;
+  NearbyLocationSelection? _nearbyLocation;
+  PostgrestList _latestItems = const [];
 
   @override
   void initState() {
@@ -870,6 +889,136 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
     _dates = DateTimeRange(start: today, end: today);
     _results = _search();
     _loadCategories();
+    _loadFarmJobs();
+    _loadSavedNearbyLocation();
+  }
+
+  Future<void> _loadSavedNearbyLocation() async {
+    final saved = await loadNearbyLocation();
+    if (!mounted || saved == null) return;
+    setState(() => _nearbyLocation = saved);
+  }
+
+  Future<void> _pickNearbyLocation() async {
+    final result = await Navigator.of(context).push<PickupPinSelection>(
+      MaterialPageRoute(
+        builder: (_) => PickupPinPickerScreen(
+          initial: _nearbyLocation?.coordinates,
+          title: 'Choose your area',
+          instructionText:
+              'Drag the map to choose where to search nearby equipment.',
+          confirmLabel: 'Show equipment near here',
+          saveAsUsualPickup: false,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final label = (result.city?.trim().isNotEmpty ?? false)
+        ? result.city!.trim()
+        : extractCityLabel(result.suggestedAddress) ??
+              result.coordinates.formatted;
+    final selection = NearbyLocationSelection(
+      coordinates: result.coordinates,
+      label: label,
+      radiusKm: _nearbyLocation?.radiusKm,
+    );
+    await saveNearbyLocation(selection);
+    if (!mounted) return;
+    setState(() => _nearbyLocation = selection);
+  }
+
+  List<NearbyEquipmentItem> _toNearbyItems(PostgrestList items) {
+    final nearbyItems = <NearbyEquipmentItem>[];
+    for (final item in items) {
+      final coords = PickupCoordinates.fromRow(item);
+      if (coords == null) continue;
+      final id = item['listing_id'] as int;
+      nearbyItems.add(
+        NearbyEquipmentItem(
+          id: id,
+          title: item['item_name'] as String? ?? 'Equipment',
+          priceLabel: _price(item),
+          category: item['category_name'] as String?,
+          pickupLocation: item['pickup_location'] as String?,
+          coordinates: coords,
+          photoUrlFuture: _coverPhotoFor(id),
+        ),
+      );
+    }
+    return nearbyItems;
+  }
+
+  List<NearbyEquipmentItem> _toNearbyJobItems(List<FarmJob> jobs) {
+    final nearbyJobs = <NearbyEquipmentItem>[];
+    for (final job in jobs) {
+      final coords = job.coordinates;
+      if (coords == null) continue;
+      final badge = job.cropType != null
+          ? '${job.taskType.label} · ${job.cropType}'
+          : job.taskType.label;
+      nearbyJobs.add(
+        NearbyEquipmentItem(
+          id: job.jobId,
+          kind: NearbyMapPinKind.job,
+          title: job.title,
+          priceLabel: job.paySummary,
+          priceUnitSuffix: '',
+          category: job.taskType.label,
+          badgeLabel: badge,
+          pickupLocation: job.locationText,
+          coordinates: coords,
+          icon: job.taskType.icon,
+        ),
+      );
+    }
+    return nearbyJobs;
+  }
+
+  Future<void> _openNearbyMap(
+    PostgrestList items, {
+    int? focusListingId,
+  }) async {
+    final nearbyItems = _toNearbyItems(items);
+    final nearbyJobs = focusListingId == null
+        ? _toNearbyJobItems(_farmJobs)
+        : const <NearbyEquipmentItem>[];
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NearbyEquipmentMapScreen(
+          items: nearbyItems,
+          jobItems: nearbyJobs,
+          initialLocation: _nearbyLocation,
+          initialFocusedItemId: focusListingId,
+          onLocationChanged: (selection) {
+            if (!mounted) return;
+            setState(() => _nearbyLocation = selection);
+          },
+          onSelectItem: (selected) {
+            Navigator.of(context).pop();
+            if (focusListingId != null && selected.id == focusListingId) {
+              return;
+            }
+            final match = items.cast<Map<String, dynamic>?>().firstWhere(
+              (row) => row?['listing_id'] == selected.id,
+              orElse: () => null,
+            );
+            if (match != null) {
+              _openProduct(match);
+            }
+          },
+          onSelectJob: (selected) {
+            Navigator.of(context).pop();
+            final match = _farmJobs.cast<FarmJob?>().firstWhere(
+              (job) => job?.jobId == selected.id,
+              orElse: () => null,
+            );
+            if (match != null) {
+              _openFarmJobDetails(match);
+            }
+          },
+        ),
+      ),
+    );
   }
 
   Future<String?> _coverPhotoFor(int listingId) =>
@@ -918,15 +1067,21 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
     'end_on': _dates.end.toIso8601String().substring(0, 10),
   };
 
-  Future<PostgrestList> _search() async =>
-      await widget.client.rpc<PostgrestList>(
-        'search_equipment_listings',
-        params: {
-          ..._dateParams,
-          'search_text': _query.text,
-          if (_categoryId != null) 'target_category_id': _categoryId,
-        },
-      );
+  Future<PostgrestList> _search() async {
+    final items = await widget.client.rpc<PostgrestList>(
+      'search_equipment_listings',
+      params: {
+        ..._dateParams,
+        'search_text': _query.text,
+        if (_categoryId != null) 'target_category_id': _categoryId,
+      },
+    );
+    _latestItems = items;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+    return items;
+  }
 
   bool get _hasActiveFilters =>
       _query.text.trim().isNotEmpty || _categoryId != null;
@@ -938,12 +1093,14 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
       _categoryId = null;
       _results = _search();
     });
+    _loadFarmJobs();
   }
 
   void _refresh() {
     setState(() {
       _results = _search();
     });
+    _loadFarmJobs();
   }
 
   Future<void> _pullRefresh() async {
@@ -952,11 +1109,121 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
       _coverPhotoFutures.clear();
       _results = next;
     });
+    await Future.wait<void>([
+      next.then((_) {}, onError: (_) {}),
+      _loadFarmJobs(),
+    ]);
+  }
+
+  Future<void> _loadFarmJobs() async {
     try {
-      await next;
+      final raw = await widget.client.rpc(
+        'browse_farm_jobs',
+        params: {
+          'search_text': _query.text.trim(),
+          'target_task_type': null,
+          'target_pay_unit': null,
+          'from_date': null,
+        },
+      );
+      if (!mounted) return;
+      final jobs = (raw as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(FarmJob.fromMap)
+          .toList();
+      setState(() => _farmJobs = jobs);
     } catch (_) {
-      // The FutureBuilder handles and displays the retryable error state.
+      // Explore keeps equipment browsing available even if jobs RPC is unavailable.
     }
+  }
+
+  Future<bool> _applyToFarmJob(FarmJob job, String note) async {
+    if (_applyingJob) return false;
+    setState(() => _applyingJob = true);
+    try {
+      await widget.client.rpc(
+        'apply_to_farm_job',
+        params: {
+          'target_job_id': job.jobId,
+          'application_note': note.trim().isEmpty ? null : note.trim(),
+        },
+      );
+      if (!mounted) return false;
+      setState(() => _applyingJob = false);
+      await _loadFarmJobs();
+      if (!mounted) return true;
+      widget.onJobApplied?.call();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Application submitted.')));
+      return true;
+    } catch (_) {
+      if (!mounted) return false;
+      setState(() => _applyingJob = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not submit application. Try again.'),
+        ),
+      );
+      return false;
+    }
+  }
+
+  Future<void> _openFarmJobDetails(FarmJob job) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return FarmJobDetailSheet(
+          job: job,
+          isVerified: widget.isVerified,
+          onVerifyId: () {
+            Navigator.of(sheetContext).pop();
+            widget.onVerifyId?.call();
+          },
+          onDirections: job.coordinates == null
+              ? null
+              : () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PickupDirectionsScreen(
+                        pickup: job.coordinates!,
+                        itemTitle: job.title,
+                        pickupLandmark: job.locationText,
+                        isOwnerPreview: job.isMine,
+                      ),
+                    ),
+                  );
+                },
+          onApply: (note) async {
+            final ok = await _applyToFarmJob(job, note);
+            if (ok && sheetContext.mounted) {
+              Navigator.of(sheetContext).pop();
+            }
+          },
+          onOpenChat: job.myApplicationId == null
+              ? null
+              : () {
+                  Navigator.of(sheetContext).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FarmJobChatScreen(
+                        client: widget.client,
+                        applicationId: job.myApplicationId!,
+                        jobTitle: job.title,
+                        counterpartName: job.posterName,
+                        applicationStatus: job.myApplicationStatus,
+                        paySummary: job.paySummary,
+                        locationText: job.locationText,
+                      ),
+                    ),
+                  );
+                },
+        );
+      },
+    );
   }
 
   Future<void> _chooseDates() async {
@@ -991,6 +1258,13 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
           dateLabel: _dateLabel(context),
           days: _days,
           coverPhotoFuture: _coverPhotoFor(listing['listing_id'] as int),
+          nearbyLocation: _nearbyLocation,
+          onViewOnMap: PickupCoordinates.fromRow(listing) == null
+              ? null
+              : () => _openNearbyMap(
+                  _latestItems.isNotEmpty ? _latestItems : [listing],
+                  focusListingId: listing['listing_id'] as int,
+                ),
           isVerified: widget.isVerified,
           hasIdDocument: widget.hasIdDocument,
           onVerifyId: widget.onVerifyId,
@@ -1122,7 +1396,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
       (
         '2',
         'Pay GCash deposit',
-        'Once the owner approves, pay the refundable deposit (and rental fee, if any) via PayMongo GCash.',
+        'Once the owner approves, pay the refundable deposit and rental fee via PayMongo GCash or On-App Balance.',
       ),
       (
         '3',
@@ -1192,7 +1466,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: PadaroSpace.xs),
                             Text(
                               body,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -1236,6 +1510,15 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
         DateUtils.isSameDay(a.start, b.start) &&
         DateUtils.isSameDay(a.end, b.end);
 
+    final nearbyItems = _toNearbyItems(_latestItems);
+    final pinnedCount = _nearbyLocation?.radiusKm == null
+        ? nearbyItems.length
+        : filterAndSortNearbyItems(
+            nearbyItems,
+            reference: _nearbyLocation!.coordinates,
+            radiusKm: _nearbyLocation!.radiusKm,
+          ).length;
+
     return Scaffold(
       appBar: widget.showBrandHeader
           ? null
@@ -1243,285 +1526,449 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
       body: SafeArea(
         top: !widget.showBrandHeader,
         bottom: false,
-        child: RefreshIndicator(
-          onRefresh: _pullRefresh,
-          child: CustomScrollView(
-            controller: widget.scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: PadaroExploreHero(
-                  title: widget.showBrandHeader
-                      ? padaroTimeGreeting(fullName: widget.greetingName)
-                      : 'Tools near you',
-                  subtitle: 'Equipment, machinery & vehicles',
-                  topInset: widget.showBrandHeader
-                      ? MediaQuery.paddingOf(context).top
-                      : 0,
-                  backgroundArtAsset: widget.showBrandHeader
-                      ? 'assets/art/home_farming_hero.png'
-                      : null,
-                  darkBackgroundArtAsset: widget.showBrandHeader
-                      ? 'assets/art/home_farming_hero_dark.png'
-                      : null,
-                  topBar: widget.showBrandHeader
-                      ? PadaroHeroTopBar(
-                          mode: widget.roleMode,
-                          onModeChanged: widget.onRoleModeChanged,
-                          lendingBadgeCount: widget.lendingBadgeCount,
-                          modeSwitchKey: widget.roleModeSwitchKey,
-                          onShowGuide: widget.onShowGuide ?? _showHowItWorks,
-                          actions: widget.appBarActions,
-                          onArtwork: true,
-                        )
-                      : null,
-                  searchBar: PadaroFloatingSearchBar(
-                    key: widget.searchBarKey,
-                    controller: _query,
-                    hintText: 'Search equipment',
-                    onChanged: _onQueryChanged,
-                    onSubmitted: (_) {
-                      _searchDebounce?.cancel();
-                      _refresh();
-                    },
-                    onClear: () {
-                      _searchDebounce?.cancel();
-                      _query.clear();
-                      _refresh();
-                    },
-                    onFilterTap: _chooseDates,
-                    filterTooltip: 'Select rental dates',
-                    hasActiveFilter: _hasActiveFilters,
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: _pullRefresh,
+              child: CustomScrollView(
+                controller: widget.scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: PadaroExploreHero(
+                      title: widget.showBrandHeader
+                          ? padaroTimeGreeting(fullName: widget.greetingName)
+                          : 'Equipment near you',
+                      subtitle: 'Equipment, machinery & vehicles',
+                      topInset: widget.showBrandHeader
+                          ? MediaQuery.paddingOf(context).top
+                          : 0,
+                      backgroundArtAsset: widget.showBrandHeader
+                          ? 'assets/art/home_farming_hero.png'
+                          : null,
+                      darkBackgroundArtAsset: widget.showBrandHeader
+                          ? 'assets/art/home_farming_hero_dark.png'
+                          : null,
+                      topBar: widget.showBrandHeader
+                          ? PadaroHeroTopBar(
+                              mode: widget.roleMode,
+                              onModeChanged: widget.onRoleModeChanged,
+                              lendingBadgeCount: widget.lendingBadgeCount,
+                              modeSwitchKey: widget.roleModeSwitchKey,
+                              onShowGuide:
+                                  widget.onShowGuide ?? _showHowItWorks,
+                              actions: widget.appBarActions,
+                              onArtwork: true,
+                            )
+                          : null,
+                      locationChip: PadaroFilterChip(
+                        label: _nearbyLocation == null
+                            ? 'Near me'
+                            : 'Near ${_nearbyLocation!.label}',
+                        icon: Icons.location_on_outlined,
+                        selected: _nearbyLocation != null,
+                        onTap: _pickNearbyLocation,
+                        onClear: _nearbyLocation == null
+                            ? null
+                            : () async {
+                                await clearNearbyLocation();
+                                if (mounted) {
+                                  setState(() => _nearbyLocation = null);
+                                }
+                              },
+                        clearTooltip: 'Clear location',
+                      ),
+                      searchBar: PadaroFloatingSearchBar(
+                        key: widget.searchBarKey,
+                        controller: _query,
+                        hintText: 'Search equipment',
+                        onChanged: _onQueryChanged,
+                        onSubmitted: (_) {
+                          _searchDebounce?.cancel();
+                          _refresh();
+                        },
+                        onClear: () {
+                          _searchDebounce?.cancel();
+                          _query.clear();
+                          _refresh();
+                        },
+                        onFilterTap: _chooseDates,
+                        filterTooltip: 'Select rental dates',
+                        hasActiveFilter: _hasActiveFilters,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  PadaroSpace.lg,
-                  PadaroSpace.sm,
-                  PadaroSpace.lg,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: PadaroAvailabilityBanner(
-                    headline: 'Daily equipment rentals',
-                    detail:
-                        '${_bannerDateLabel()} · $_days ${_days == 1 ? 'day' : 'days'}',
-                    ctaLabel: 'Change dates',
-                    onTapCta: _chooseDates,
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PadaroSpace.lg,
+                      PadaroSpace.sm,
+                      PadaroSpace.lg,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: PadaroAvailabilityBanner(
+                        headline: 'Daily equipment rentals',
+                        detail:
+                            '${_bannerDateLabel()} · $_days ${_days == 1 ? 'day' : 'days'}',
+                        ctaLabel: 'Change dates',
+                        onTapCta: _chooseDates,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  PadaroSpace.lg,
-                  PadaroSpace.sm,
-                  PadaroSpace.lg,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: PadaroFilterBar(
-                    key: widget.filterBarKey,
-                    children: [
-                      PadaroFilterChip(
-                        label: 'Today',
-                        icon: Icons.today_outlined,
-                        selected: sameRange(_dates, todayRange),
-                        onTap: () => _selectDateRange(todayRange),
-                      ),
-                      PadaroFilterChip(
-                        label: 'Tomorrow',
-                        icon: Icons.event_outlined,
-                        selected: sameRange(_dates, tomorrowRange),
-                        onTap: () => _selectDateRange(tomorrowRange),
-                      ),
-                      PadaroFilterChip(
-                        label: 'Weekend',
-                        icon: Icons.weekend_outlined,
-                        selected: sameRange(_dates, weekendRange),
-                        onTap: () => _selectDateRange(weekendRange),
-                      ),
-                      if (_categories.isNotEmpty)
-                        PopupMenuButton<int>(
-                          tooltip: 'Filter by category',
-                          onSelected: (value) {
-                            final next = value < 0 ? null : value;
-                            if (_categoryId == next) return;
-                            setState(() {
-                              _categoryId = next;
-                              _results = _search();
-                            });
-                          },
-                          itemBuilder: (_) => [
-                            const PopupMenuItem<int>(
-                              value: -1,
-                              child: Text('All categories'),
-                            ),
-                            for (final category in _categories)
-                              if (category['category_id'] case final int id)
-                                PopupMenuItem<int>(
-                                  value: id,
-                                  child: Text(
-                                    category['category_name'] as String? ??
-                                        'Other',
-                                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PadaroSpace.lg,
+                      PadaroSpace.sm,
+                      PadaroSpace.lg,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: PadaroFilterBar(
+                        key: widget.filterBarKey,
+                        children: [
+                          PadaroFilterChip(
+                            label: 'Today',
+                            icon: Icons.today_outlined,
+                            selected: sameRange(_dates, todayRange),
+                            onTap: () => _selectDateRange(todayRange),
+                          ),
+                          PadaroFilterChip(
+                            label: 'Tomorrow',
+                            icon: Icons.event_outlined,
+                            selected: sameRange(_dates, tomorrowRange),
+                            onTap: () => _selectDateRange(tomorrowRange),
+                          ),
+                          PadaroFilterChip(
+                            label: 'Weekend',
+                            icon: Icons.weekend_outlined,
+                            selected: sameRange(_dates, weekendRange),
+                            onTap: () => _selectDateRange(weekendRange),
+                          ),
+                          if (_categories.isNotEmpty)
+                            PopupMenuButton<int>(
+                              tooltip: 'Filter by category',
+                              onSelected: (value) {
+                                final next = value < 0 ? null : value;
+                                if (_categoryId == next) return;
+                                setState(() {
+                                  _categoryId = next;
+                                  _results = _search();
+                                });
+                              },
+                              itemBuilder: (_) => [
+                                const PopupMenuItem<int>(
+                                  value: -1,
+                                  child: Text('All categories'),
                                 ),
-                          ],
-                          child: Semantics(
-                            button: true,
-                            label: 'Category filter: $_selectedCategoryLabel',
-                            child: ExcludeSemantics(
-                              child: PadaroFilterChip(
-                                label: _selectedCategoryLabel,
-                                icon: Icons.category_outlined,
-                                trailingIcon: Icons.keyboard_arrow_down_rounded,
-                                selected: _categoryId != null,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (widget.activeRequestsCount > 0 &&
-                  widget.onOpenRequests != null)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PadaroSpace.lg,
-                    PadaroSpace.sm,
-                    PadaroSpace.lg,
-                    0,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Material(
-                      color: colors.primaryContainer.withValues(alpha: 0.55),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(PadaroRadius.lg),
-                        side: BorderSide(
-                          color: colors.primary.withValues(alpha: 0.22),
-                        ),
-                      ),
-                      child: InkWell(
-                        onTap: widget.onOpenRequests,
-                        borderRadius: BorderRadius.circular(PadaroRadius.lg),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: PadaroSpace.md + 2,
-                            vertical: PadaroSpace.sm + 2,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.receipt_long_rounded,
-                                size: 18,
-                                color: colors.primary,
-                              ),
-                              const SizedBox(width: PadaroSpace.sm),
-                              Expanded(
-                                child: Text(
-                                  '${widget.activeRequestsCount} active ${widget.activeRequestsCount == 1 ? 'request' : 'requests'} · View handover pass',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: colors.onPrimaryContainer,
-                                    fontWeight: FontWeight.w700,
+                                for (final category in _categories)
+                                  if (category['category_id'] case final int id)
+                                    PopupMenuItem<int>(
+                                      value: id,
+                                      child: Text(
+                                        category['category_name'] as String? ??
+                                            'Other',
+                                      ),
+                                    ),
+                              ],
+                              child: Semantics(
+                                button: true,
+                                label:
+                                    'Category filter: $_selectedCategoryLabel',
+                                child: ExcludeSemantics(
+                                  child: PadaroFilterChip(
+                                    label: _selectedCategoryLabel,
+                                    icon: Icons.category_outlined,
+                                    trailingIcon:
+                                        Icons.keyboard_arrow_down_rounded,
+                                    selected: _categoryId != null,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: PadaroSpace.xs),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: colors.primary,
+                            ),
+                          if (_categoryId != null || _nearbyLocation != null)
+                            PadaroFilterChip(
+                              label: 'Reset',
+                              icon: Icons.refresh_rounded,
+                              selected: false,
+                              onTap: () async {
+                                final hadCategory = _categoryId != null;
+                                await clearNearbyLocation();
+                                if (!mounted) return;
+                                setState(() {
+                                  _nearbyLocation = null;
+                                  if (hadCategory) {
+                                    _categoryId = null;
+                                    _results = _search();
+                                  }
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (widget.activeRequestsCount > 0 &&
+                      widget.onOpenRequests != null)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        PadaroSpace.lg,
+                        PadaroSpace.sm,
+                        PadaroSpace.lg,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Material(
+                          color: colors.primaryContainer.withValues(
+                            alpha: 0.55,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              PadaroRadius.lg,
+                            ),
+                            side: BorderSide(
+                              color: colors.primary.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: InkWell(
+                            onTap: widget.onOpenRequests,
+                            borderRadius: BorderRadius.circular(
+                              PadaroRadius.lg,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: PadaroSpace.lg,
+                                vertical: PadaroSpace.md,
                               ),
-                            ],
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.receipt_long_rounded,
+                                    size: 18,
+                                    color: colors.primary,
+                                  ),
+                                  const SizedBox(width: PadaroSpace.sm),
+                                  Expanded(
+                                    child: Text(
+                                      '${widget.activeRequestsCount} active ${widget.activeRequestsCount == 1 ? 'request' : 'requests'} · View handover pass',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: colors.onPrimaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: PadaroSpace.xs),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 16,
+                                    color: colors.primary,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
 
-              FutureBuilder<PostgrestList>(
-                future: _results,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done &&
-                      !snapshot.hasData) {
-                    return const SliverToBoxAdapter(
-                      child: PadaroSkeletonGrid(key: ValueKey('loading')),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: PadaroSpace.xl,
+                  FutureBuilder<PostgrestList>(
+                    future: _results,
+                    builder: (context, snapshot) {
+                      final isLoading =
+                          (snapshot.connectionState != ConnectionState.done &&
+                              !snapshot.hasData) ||
+                          (!snapshot.hasError && snapshot.data == null);
+                      final Widget loadedSliver;
+                      if (isLoading) {
+                        loadedSliver = const SliverToBoxAdapter(
+                          child: SizedBox.shrink(),
+                        );
+                      } else if (snapshot.hasError) {
+                        loadedSliver = SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: PadaroSpace.xl,
+                            ),
+                            child: PadaroStateMessage(
+                              key: const ValueKey('error'),
+                              icon: Icons.cloud_off,
+                              tone: PadaroTone.danger,
+                              title: 'Could not load equipment',
+                              message: 'Check your connection and try again.',
+                              actionLabel: 'Retry',
+                              onAction: _refresh,
+                            ),
+                          ),
+                        );
+                      } else {
+                        final items = snapshot.requireData;
+                        if (items.isEmpty) {
+                          loadedSliver = SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: PadaroSpace.xl,
+                              ),
+                              child: PadaroStateMessage(
+                                key: const ValueKey('empty'),
+                                icon: Icons.search_off,
+                                title: _hasActiveFilters
+                                    ? 'No matching equipment'
+                                    : 'Nothing available',
+                                message: _hasActiveFilters
+                                    ? 'No available equipment matches your current search or category filter.'
+                                    : 'No other owners have equipment available for these dates. Your own listings are in the Listings tab.',
+                                actionLabel: _hasActiveFilters
+                                    ? 'Clear filters'
+                                    : 'Change dates',
+                                onAction: _hasActiveFilters
+                                    ? _clearFilters
+                                    : _chooseDates,
+                              ),
+                            ),
+                          );
+                        } else {
+                          loadedSliver = _resultsSlivers(context, items);
+                        }
+                      }
+                      return PadaroSliverSkeletonHandover(
+                        loading: isLoading,
+                        skeleton: const PadaroSkeletonGrid(
+                          key: ValueKey('loading'),
                         ),
-                        child: PadaroStateMessage(
-                          key: const ValueKey('error'),
-                          icon: Icons.cloud_off,
-                          tone: PadaroTone.danger,
-                          title: 'Could not load equipment',
-                          message: 'Check your connection and try again.',
-                          actionLabel: 'Retry',
-                          onAction: _refresh,
-                        ),
-                      ),
-                    );
-                  }
-                  final items = snapshot.data;
-                  if (items == null) {
-                    return const SliverToBoxAdapter(
-                      child: PadaroSkeletonGrid(key: ValueKey('loading')),
-                    );
-                  }
-                  if (items.isEmpty) {
-                    return SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: PadaroSpace.xl,
-                        ),
-                        child: PadaroStateMessage(
-                          key: const ValueKey('empty'),
-                          icon: Icons.search_off,
-                          title: _hasActiveFilters
-                              ? 'No matching equipment'
-                              : 'Nothing available',
-                          message: _hasActiveFilters
-                              ? 'No available equipment matches your current search or category filter.'
-                              : 'No other owners have equipment available for these dates. Your own listings are in the Listings tab.',
-                          actionLabel: _hasActiveFilters
-                              ? 'Clear filters'
-                              : 'Change dates',
-                          onAction: _hasActiveFilters
-                              ? _clearFilters
-                              : _chooseDates,
-                        ),
-                      ),
-                    );
-                  }
-                  return _resultsSlivers(context, items);
-                },
+                        sliver: loadedSliver,
+                      );
+                    },
+                  ),
+                  if (_farmJobs.isNotEmpty) _farmJobsSliver(context),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height:
+                          PadaroFloatingNavBar.scrollClearance(context) + 64,
+                    ),
+                  ),
+                ],
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: PadaroFloatingNavBar.scrollClearance(context),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: (widget.showBrandHeader && !widget.isVerified)
+                  ? PadaroSpace.md
+                  : MediaQuery.paddingOf(context).bottom + PadaroSpace.md,
+              child: Center(
+                child: PadaroFloatingMapButton(
+                  count: pinnedCount > 0 ? pinnedCount : null,
+                  onTap: () => _openNearbyMap(_latestItems),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  Widget _farmJobsSliver(BuildContext context) {
+    final theme = Theme.of(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final cardHeight =
+        186.0 + (textScale > 1.0 ? (textScale - 1.0) * 96.0 : 0.0);
+    final previewJobs = _farmJobs.take(6).toList();
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            PadaroSpace.lg,
+            PadaroSpace.sm,
+            PadaroSpace.lg,
+            PadaroSpace.xs,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Farm jobs near you',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (widget.onOpenJobs != null)
+                  TextButton(
+                    onPressed: widget.onOpenJobs,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: const Text('See all'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: cardHeight,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: PadaroSpace.lg,
+                vertical: PadaroSpace.xs,
+              ),
+              itemCount: previewJobs.length,
+              separatorBuilder: (_, _) => const SizedBox(width: PadaroSpace.md),
+              itemBuilder: (context, index) {
+                final job = previewJobs[index];
+                return FarmJobExploreCard(
+                  job: job,
+                  onTap: () => _openFarmJobDetails(job),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _resultsSlivers(BuildContext context, PostgrestList items) {
+    _latestItems = items;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final cardExtent =
-        264.0 + (textScale > 1.0 ? (textScale - 1.0) * 124.0 : 0.0);
+        296.0 + (textScale > 1.0 ? (textScale - 1.0) * 124.0 : 0.0);
+
+    final nearby = _nearbyLocation;
+    final distances = <int, double>{};
+    var displayItems = items;
+    if (nearby != null) {
+      final pinned = <Map<String, dynamic>>[];
+      final unpinned = <Map<String, dynamic>>[];
+      final maxMeters = nearby.radiusKm != null
+          ? nearby.radiusKm! * 1000.0
+          : null;
+      for (final item in items) {
+        final coords = PickupCoordinates.fromRow(item);
+        if (coords != null) {
+          final meters = distanceMetersBetween(nearby.coordinates, coords);
+          if (maxMeters != null && meters > maxMeters) continue;
+          distances[item['listing_id'] as int] = meters;
+          pinned.add(item);
+        } else {
+          unpinned.add(item);
+        }
+      }
+      pinned.sort((a, b) {
+        final da = distances[a['listing_id'] as int] ?? 0;
+        final db = distances[b['listing_id'] as int] ?? 0;
+        return da.compareTo(db);
+      });
+      displayItems = [...pinned, ...unpinned];
+    }
+
     return SliverMainAxisGroup(
       slivers: [
         SliverPadding(
@@ -1536,7 +1983,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
               width: double.infinity,
               child: Wrap(
                 spacing: PadaroSpace.sm,
-                runSpacing: 2,
+                runSpacing: PadaroSpace.xs,
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
@@ -1547,7 +1994,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
                     ),
                   ),
                   Text(
-                    '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                    '${displayItems.length} ${displayItems.length == 1 ? 'item' : 'items'}',
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colors.primary,
                     ),
@@ -1557,35 +2004,56 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
             ),
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            PadaroSpace.lg,
-            PadaroSpace.sm,
-            PadaroSpace.lg,
-            PadaroSpace.xl,
-          ),
-          sliver: SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 240,
-              mainAxisSpacing: PadaroSpace.md,
-              crossAxisSpacing: PadaroSpace.md,
-              mainAxisExtent: cardExtent,
+        if (displayItems.isEmpty && nearby?.radiusKm != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: PadaroSpace.xl),
+              child: PadaroStateMessage(
+                icon: Icons.location_off_outlined,
+                title: 'No equipment within ${nearby!.radiusKm!.round()} km',
+                message: 'Try expanding your radius or clearing the location filter.',
+                actionLabel: 'Show all areas',
+                onAction: () async {
+                  final next = nearby.copyWith(clearRadius: true);
+                  await saveNearbyLocation(next);
+                  if (mounted) setState(() => _nearbyLocation = next);
+                },
+              ),
             ),
-            itemCount: items.length,
-            itemBuilder: (context, index) => PadaroFadeSlideIn(
-              index: index,
-              child: PadaroPressScale(
-                child: _ProductCard(
-                  item: items[index],
-                  photoFuture: _coverPhotoFor(
-                    items[index]['listing_id'] as int,
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              PadaroSpace.lg,
+              PadaroSpace.sm,
+              PadaroSpace.lg,
+              PadaroSpace.xl,
+            ),
+            sliver: SliverGrid.builder(
+              addAutomaticKeepAlives: false,
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 240,
+                mainAxisSpacing: PadaroSpace.md,
+                crossAxisSpacing: PadaroSpace.md,
+                mainAxisExtent: cardExtent,
+              ),
+              itemCount: displayItems.length,
+              itemBuilder: (context, index) => PadaroFadeSlideIn(
+                index: index,
+                child: PadaroPressScale(
+                  child: _ProductCard(
+                    item: displayItems[index],
+                    photoFuture: _coverPhotoFor(
+                      displayItems[index]['listing_id'] as int,
+                    ),
+                    distanceMeters:
+                        distances[displayItems[index]['listing_id'] as int],
+                    onOpen: () => _openProduct(displayItems[index]),
                   ),
-                  onOpen: () => _openProduct(items[index]),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -1593,7 +2061,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
 
 String _price(Map<String, dynamic> item) {
   final rate = item['rental_rate'];
-  if (rate == null) return 'Free';
+  if (rate == null) return 'Rate TBD';
   final value = rate as num;
   return '₱${value.toStringAsFixed(value % 1 == 0 ? 0 : 2)}';
 }
@@ -1616,17 +2084,41 @@ class _ProductThumb extends StatelessWidget {
   static IconData iconFor(String name) {
     final text = name.toLowerCase();
     for (final (words, icon) in const [
-      (['ladder', 'hagdan'], Icons.stairs_outlined),
-      (['table', 'mesa', 'chair', 'silya'], Icons.table_restaurant_outlined),
-      (['cutter', 'grass', 'mower', 'trimmer'], Icons.grass),
-      (['drill', 'saw', 'grinder', 'hammer'], Icons.hardware_outlined),
-      (['tent', 'canopy', 'trapal'], Icons.festival_outlined),
-      (['speaker', 'sound', 'mic'], Icons.speaker_outlined),
-      (['shovel', 'pala', 'rake'], Icons.yard_outlined),
+      (
+        [
+          'tractor',
+          'harvester',
+          'kuliglig',
+          'tiller',
+          'plow',
+          'thresher',
+          'rice mill',
+        ],
+        Icons.agriculture_outlined,
+      ),
+      (
+        [
+          'excavator',
+          'backhoe',
+          'loader',
+          'bulldozer',
+          'mixer',
+          'compactor',
+          'welder',
+          'welding',
+        ],
+        Icons.construction_outlined,
+      ),
+      (
+        ['truck', 'van', 'pickup', 'trailer', 'hauling', 'dump'],
+        Icons.local_shipping_outlined,
+      ),
+      (['generator', 'kva', 'compressor', 'power'], Icons.bolt_outlined),
+      (['pump', 'irrigation', 'sprayer', 'blower'], Icons.water_drop_outlined),
     ]) {
       if (words.any(text.contains)) return icon;
     }
-    return Icons.handyman_outlined;
+    return Icons.agriculture_outlined;
   }
 
   @override
@@ -1661,21 +2153,40 @@ class _ProductThumb extends StatelessWidget {
           : FutureBuilder<String?>(
               future: photoFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const PadaroSkeletonImage();
-                }
+                final loading =
+                    snapshot.connectionState != ConnectionState.done;
                 final url = snapshot.data;
-                if (url == null || url.isEmpty) return placeholder;
-                return ExcludeSemantics(
-                  child: Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null ? child : const PadaroSkeletonImage(),
-                    errorBuilder: (context, error, stack) => placeholder,
-                  ),
+                final Widget content;
+                if (loading) {
+                  content = const SizedBox.shrink();
+                } else if (url == null || url.isEmpty) {
+                  content = placeholder;
+                } else {
+                  final cacheWidth =
+                      (240 * MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                          .clamp(240, 720);
+                  content = ExcludeSemantics(
+                    child: Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      cacheWidth: cacheWidth,
+                      loadingBuilder: (context, child, progress) =>
+                          PadaroSkeletonHandover.fill(
+                            loading: progress != null,
+                            skeleton: const PadaroSkeletonImage(),
+                            child: child,
+                          ),
+                      errorBuilder: (context, error, stack) => placeholder,
+                    ),
+                  );
+                }
+                return PadaroSkeletonHandover.fill(
+                  loading: loading,
+                  skeleton: const PadaroSkeletonImage(),
+                  child: content,
                 );
               },
             ),
@@ -1687,20 +2198,20 @@ class _ProductCard extends StatelessWidget {
   const _ProductCard({
     required this.item,
     this.photoFuture,
+    this.distanceMeters,
     required this.onOpen,
   });
 
   final Map<String, dynamic> item;
   final Future<String?>? photoFuture;
+  final double? distanceMeters;
   final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final status = PadaroStatusColors.of(context);
     final name = item['item_name'] as String;
-    final badgeFg = status.foreground[PadaroTone.info]!;
     return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -1716,7 +2227,7 @@ class _ProductCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  height: 112,
+                  height: 148,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -1726,36 +2237,12 @@ class _ProductCard extends StatelessWidget {
                         photoFuture: photoFuture,
                       ),
                       Positioned(
-                        left: PadaroSpace.sm,
-                        top: PadaroSpace.sm,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: PadaroSpace.sm,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.surface.withValues(alpha: 0.96),
-                            borderRadius: BorderRadius.circular(
-                              PadaroRadius.sm,
-                            ),
-                            border: Border.all(color: colors.outlineVariant),
-                          ),
-                          child: Text(
-                            'Rent',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: badgeFg,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
                         right: PadaroSpace.sm,
                         top: PadaroSpace.sm,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 3,
+                            horizontal: PadaroSpace.sm,
+                            vertical: PadaroSpace.xs,
                           ),
                           decoration: BoxDecoration(
                             color: colors.surface.withValues(alpha: 0.96),
@@ -1773,7 +2260,7 @@ class _ProductCard extends StatelessWidget {
                                 color: PadaroStatusColors.of(context)
                                     .foreground[PadaroTone.success],
                               ),
-                              const SizedBox(width: 3),
+                              const SizedBox(width: PadaroSpace.xs),
                               Text(
                                 'Verified',
                                 style: theme.textTheme.labelSmall?.copyWith(
@@ -1824,9 +2311,11 @@ class _ProductCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: PadaroSpace.xs),
                         Text(
                           [
+                            if (distanceMeters case final meters?)
+                              '${formatNearbyDistance(meters)} away',
                             if (item['deposit_amount'] case final num dep)
                               '₱${dep.toStringAsFixed(dep % 1 == 0 ? 0 : 2)} deposit'
                             else
@@ -1855,7 +2344,7 @@ class _ProductCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: PadaroSpace.xs),
                             Icon(
                               Icons.arrow_forward_rounded,
                               size: 15,
@@ -1887,6 +2376,8 @@ class _ProductPage extends StatefulWidget {
     required this.dateLabel,
     required this.days,
     this.coverPhotoFuture,
+    this.nearbyLocation,
+    this.onViewOnMap,
     this.isVerified = true,
     this.hasIdDocument = true,
     this.onVerifyId,
@@ -1900,6 +2391,8 @@ class _ProductPage extends StatefulWidget {
   final String dateLabel;
   final int days;
   final Future<String?>? coverPhotoFuture;
+  final NearbyLocationSelection? nearbyLocation;
+  final VoidCallback? onViewOnMap;
   final bool isVerified;
   final bool hasIdDocument;
   final VoidCallback? onVerifyId;
@@ -2281,9 +2774,121 @@ class _ProductPageState extends State<_ProductPage> {
                                 ),
                               ),
                             ),
+                            if (PickupCoordinates.fromRow(widget.listing)
+                                case final coords?) ...[
+                              const SizedBox(height: PadaroSpace.md),
+                              Container(
+                                padding: const EdgeInsets.all(PadaroSpace.md),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(
+                                    PadaroRadius.lg,
+                                  ),
+                                  border: Border.all(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: colors.primaryContainer,
+                                        borderRadius: BorderRadius.circular(
+                                          PadaroRadius.md,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.pin_drop_rounded,
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: PadaroSpace.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Pickup location',
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          Text(
+                                            [
+                                              if ((widget.listing['pickup_location']
+                                                          as String?)
+                                                      ?.trim()
+                                                  case final loc?
+                                                  when loc.isNotEmpty)
+                                                loc
+                                              else
+                                                'Pinned on map',
+                                              if (widget.nearbyLocation
+                                                  case final nearby?)
+                                                '${formatNearbyDistance(distanceMetersBetween(nearby.coordinates, coords))} away',
+                                            ].join(' · '),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color:
+                                                      colors.onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: PadaroSpace.sm),
+                                    OutlinedButton.icon(
+                                      onPressed:
+                                          widget.onViewOnMap ??
+                                          () {
+                                            Navigator.of(context).push<void>(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    NearbyEquipmentMapScreen(
+                                                      items: [
+                                                        NearbyEquipmentItem(
+                                                          id: id,
+                                                          title: _name,
+                                                          priceLabel: _price(
+                                                            widget.listing,
+                                                          ),
+                                                          category:
+                                                              widget.listing['category_name']
+                                                                  as String?,
+                                                          pickupLocation:
+                                                              widget.listing['pickup_location']
+                                                                  as String?,
+                                                          coordinates: coords,
+                                                          photoUrlFuture: widget
+                                                              .coverPhotoFuture,
+                                                        ),
+                                                      ],
+                                                      initialLocation:
+                                                          widget.nearbyLocation,
+                                                      initialFocusedItemId: id,
+                                                    ),
+                                              ),
+                                            );
+                                          },
+                                      icon: const Icon(
+                                        Icons.map_outlined,
+                                        size: 16,
+                                      ),
+                                      label: const Text('View on map'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             const PadaroSectionHeader('When & how long'),
                             Container(
-                              padding: const EdgeInsets.all(PadaroSpace.md + 2),
+                              padding: const EdgeInsets.all(PadaroSpace.lg),
                               decoration: BoxDecoration(
                                 color: colors.surface,
                                 borderRadius: BorderRadius.circular(
@@ -2297,7 +2902,9 @@ class _ProductPageState extends State<_ProductPage> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.all(3),
+                                    padding: const EdgeInsets.all(
+                                      PadaroSpace.xs,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: colors.surfaceContainerLow,
                                       borderRadius: BorderRadius.circular(
@@ -2319,7 +2926,7 @@ class _ProductPageState extends State<_ProductPage> {
                                                 : _setStartNow,
                                           ),
                                         ),
-                                        const SizedBox(width: 4),
+                                        const SizedBox(width: PadaroSpace.xs),
                                         Expanded(
                                           child: _ScheduleSegmentButton(
                                             label: _startsToday
@@ -2349,9 +2956,7 @@ class _ProductPageState extends State<_ProductPage> {
                                         7,
                                       ].indexed) ...[
                                         if (i > 0)
-                                          const SizedBox(
-                                            width: PadaroSpace.xs + 2,
-                                          ),
+                                          const SizedBox(width: PadaroSpace.sm),
                                         Expanded(
                                           child: _DurationChipButton(
                                             label: d == 7
@@ -2366,7 +2971,7 @@ class _ProductPageState extends State<_ProductPage> {
                                       ],
                                     ],
                                   ),
-                                  const SizedBox(height: PadaroSpace.sm + 2),
+                                  const SizedBox(height: PadaroSpace.md),
                                   Row(
                                     children: [
                                       Icon(
@@ -2374,7 +2979,7 @@ class _ProductPageState extends State<_ProductPage> {
                                         size: 14,
                                         color: colors.onSurfaceVariant,
                                       ),
-                                      const SizedBox(width: 6),
+                                      const SizedBox(width: PadaroSpace.sm),
                                       Expanded(
                                         child: Text(
                                           'Reviewed first-come, first-served by the owner.',
@@ -2391,7 +2996,7 @@ class _ProductPageState extends State<_ProductPage> {
                             ),
                             const PadaroSectionHeader('How handover works'),
                             Container(
-                              padding: const EdgeInsets.all(PadaroSpace.md + 2),
+                              padding: const EdgeInsets.all(PadaroSpace.lg),
                               decoration: BoxDecoration(
                                 color: colors.surface,
                                 borderRadius: BorderRadius.circular(
@@ -2451,7 +3056,7 @@ class _ProductPageState extends State<_ProductPage> {
                                           Expanded(
                                             child: Padding(
                                               padding: const EdgeInsets.only(
-                                                top: 5,
+                                                top: PadaroSpace.sm,
                                               ),
                                               child: Text(
                                                 text,
@@ -2512,7 +3117,7 @@ class _ProductPageState extends State<_ProductPage> {
                                 size: 15,
                                 color: colors.onSurfaceVariant,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: PadaroSpace.sm),
                               Expanded(
                                 child: Text(
                                   '$_activeDays ${_activeDays == 1 ? 'day' : 'days'} · ${_activeDateLabel(context)}',
@@ -2526,7 +3131,7 @@ class _ProductPageState extends State<_ProductPage> {
                               ),
                               const SizedBox(width: PadaroSpace.sm),
                               Text(
-                                _total ?? 'Free',
+                                _total ?? 'Rate TBD',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: colors.primary,
                                   fontWeight: FontWeight.w700,
@@ -2537,7 +3142,7 @@ class _ProductPageState extends State<_ProductPage> {
                           const SizedBox(height: PadaroSpace.sm),
                           if (!widget.isVerified) ...[
                             Container(
-                              padding: const EdgeInsets.all(PadaroSpace.sm + 2),
+                              padding: const EdgeInsets.all(PadaroSpace.md),
                               decoration: BoxDecoration(
                                 color: status.background[PadaroTone.attention],
                                 borderRadius: BorderRadius.circular(
@@ -2553,7 +3158,7 @@ class _ProductPageState extends State<_ProductPage> {
                                     color:
                                         status.foreground[PadaroTone.attention],
                                   ),
-                                  const SizedBox(width: PadaroSpace.xs + 2),
+                                  const SizedBox(width: PadaroSpace.sm),
                                   Expanded(
                                     child: Text(
                                       widget.hasIdDocument
@@ -2573,7 +3178,9 @@ class _ProductPageState extends State<_ProductPage> {
                             ),
                             const SizedBox(height: PadaroSpace.sm),
                             ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 50),
+                              constraints: const BoxConstraints(
+                                minHeight: PadaroControlHeight.standard,
+                              ),
                               child: FilledButton.icon(
                                 onPressed: widget.onVerifyId == null
                                     ? null
@@ -2593,7 +3200,9 @@ class _ProductPageState extends State<_ProductPage> {
                             ),
                           ] else ...[
                             ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 50),
+                              constraints: const BoxConstraints(
+                                minHeight: PadaroControlHeight.standard,
+                              ),
                               child: FilledButton(
                                 onPressed: _sending || _openingReview
                                     ? null
@@ -2640,7 +3249,7 @@ class _ProductPageState extends State<_ProductPage> {
                                     color: colors.onSurfaceVariant,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
+                                const SizedBox(width: PadaroSpace.sm),
                                 Expanded(
                                   child: Text(
                                     _rent
@@ -2650,7 +3259,7 @@ class _ProductPageState extends State<_ProductPage> {
                                               'No charge today · +₱${dep.toStringAsFixed(dep % 1 == 0 ? 0 : 2)} refundable deposit & 5% fee via PayMongo GCash after approval',
                                             _ => 'No charge today · Pay deposit & rental via PayMongo GCash after approval',
                                           }
-                                        : 'Free to request · Owner confirms first · Refundable GCash deposit after approval',
+                                        : 'No charge today · Owner confirms first · Deposit & rental due after approval',
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: colors.onSurfaceVariant,
                                     ),
@@ -2756,14 +3365,14 @@ class _ReviewSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: labelStyle),
-              const SizedBox(height: 2),
+              const SizedBox(height: PadaroSpace.xs),
               Text(value, style: valueStyle),
             ],
           ),
         );
       }
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: PadaroSpace.xs + 1),
+        padding: const EdgeInsets.symmetric(vertical: PadaroSpace.xs),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2793,7 +3402,7 @@ class _ReviewSheet extends StatelessWidget {
             Text('Review your request', style: theme.textTheme.titleLarge),
             const SizedBox(height: PadaroSpace.md),
             Container(
-              padding: const EdgeInsets.all(PadaroSpace.md + 2),
+              padding: const EdgeInsets.all(PadaroSpace.lg),
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(PadaroRadius.lg),
@@ -2914,13 +3523,13 @@ class _ScheduleSegmentButton extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: PadaroSpace.sm,
-              vertical: PadaroSpace.sm + 2,
+              vertical: PadaroSpace.md,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 15, color: fg),
-                const SizedBox(width: 6),
+                const SizedBox(width: PadaroSpace.sm),
                 Flexible(
                   child: Text(
                     label,
@@ -2976,7 +3585,7 @@ class _DurationChipButton extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: PadaroSpace.xs,
-              vertical: PadaroSpace.sm + 2,
+              vertical: PadaroSpace.md,
             ),
             child: Text(
               label,

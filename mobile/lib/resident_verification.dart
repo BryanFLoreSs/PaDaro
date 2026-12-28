@@ -288,7 +288,7 @@ class _BarangayIdUploadScreenState extends State<BarangayIdUploadScreen> {
           verified ? 'Identity Verified' : 'Verify Your Identity',
           style: theme.textTheme.titleLarge,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: PadaroSpace.xs),
         statusChip,
       ],
     );

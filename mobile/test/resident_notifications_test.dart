@@ -87,13 +87,13 @@ void main() {
                     'notification_id': 2,
                     'audience': 'user',
                     'category': 'message',
-                    'title': 'Message from Maria · Cordless Drill',
-                    'body': 'Hi! Is the drill ready for pickup?',
+                    'title': 'Message from Maria · Kubota Hand Tractor',
+                    'body': 'Hi! Is the tractor ready for pickup?',
                     'action_type': 'open_chat',
                     'action_payload': {
                       'request_id': 502,
                       'listing_id': 78,
-                      'listing_name': 'Cordless Drill',
+                      'listing_name': 'Kubota Hand Tractor',
                       'counterpart_name': 'Maria',
                     },
                     'is_read': false,
@@ -114,7 +114,7 @@ void main() {
                     'notification_id': 4,
                     'audience': 'user',
                     'category': 'listing_review',
-                    'title': 'Listing approved: Folding Ladder',
+                    'title': 'Listing approved: Honda Water Pump',
                     'body': 'Your equipment listing is now live on Explore.',
                     'action_type': 'open_listing',
                     'action_payload': {'listing_id': 79},
@@ -172,14 +172,17 @@ void main() {
 
       // All notifications render with inline action buttons.
       expect(find.text('Date conflict on Pressure Washer'), findsOneWidget);
-      expect(find.text('Message from Maria · Cordless Drill'), findsOneWidget);
+      expect(
+        find.text('Message from Maria · Kubota Hand Tractor'),
+        findsOneWidget,
+      );
       expect(find.text('Promoted to Level 2: Active Sharer'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Listing approved: Folding Ladder'),
+        find.text('Listing approved: Honda Water Pump'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
-      expect(find.text('Listing approved: Folding Ladder'), findsOneWidget);
+      expect(find.text('Listing approved: Honda Water Pump'), findsOneWidget);
       expect(find.text('Auto-arrange dates'), findsOneWidget);
       expect(find.text('Reply in chat'), findsOneWidget);
       expect(find.text('View perks & level'), findsOneWidget);

@@ -38,6 +38,7 @@ class ResidentRequestHistory extends StatefulWidget {
     this.onActiveCountChanged,
     this.onShowGuide,
     this.showAppBar = true,
+    this.queueFilterKey,
   });
 
   final SupabaseClient client;
@@ -61,6 +62,7 @@ class ResidentRequestHistory extends StatefulWidget {
   final ValueChanged<int>? onActiveCountChanged;
   final VoidCallback? onShowGuide;
   final bool showAppBar;
+  final Key? queueFilterKey;
 
   @override
   State<ResidentRequestHistory> createState() => _ResidentRequestHistoryState();
@@ -418,16 +420,11 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
           ? null
           : FilledButton.icon(
               onPressed: widget.onAddListing,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 36),
-                tapTargetSize: MaterialTapTargetSize.padded,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: PadaroSpace.md,
-                  vertical: PadaroSpace.xs + 2,
-                ),
-                shape: const StadiumBorder(),
-                textStyle: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              style: PadaroButtonStyles.compactFilled(context).copyWith(
+                textStyle: WidgetStatePropertyAll(
+                  theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               icon: const Icon(Icons.add_rounded, size: 16),
@@ -548,73 +545,66 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                   .toList();
         final hasSearch = _searchQuery.trim().isNotEmpty;
 
-        return RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              0,
-              useLendingHero ? 0 : PadaroSpace.md,
-              0,
-              PadaroFloatingNavBar.scrollClearance(context),
-            ),
-            children: [
-              if (useLendingHero) ...[
-                buildLendingHero(context),
-                const SizedBox(height: PadaroSpace.sm),
-              ],
-              if (allItems.isNotEmpty || !widget.isVerified) ...[
-                ResidentDashboardSummary(
-                  items: allItems,
-                  isOwner: isOwner,
-                  isVerified: widget.isVerified,
-                  hasIdDocument: widget.hasIdDocument,
-                  onVerifyId: widget.onVerifyId,
-                  onTapOverdue: overdueCount > 0
-                      ? () => setState(() => _tab = _ActivityQueueTab.overdue)
-                      : null,
-                  onTapUnpaid: !isOwner && unpaidCount > 0
-                      ? () => setState(() => _tab = _ActivityQueueTab.unpaid)
-                      : null,
-                ),
-                const SizedBox(height: PadaroSpace.md),
-              ],
-              if (allItems.isNotEmpty) ...[
-                if (!useLendingHero)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PadaroSpace.lg,
-                    ),
-                    child: PadaroSearchBar(
-                      controller: _search,
-                      semanticLabel: 'Search requests',
-                      hintText: isOwner
-                          ? 'Search item, renter, or #id…'
-                          : 'Search item, owner, or #id…',
-                      onChanged: (value) =>
-                          setState(() => _searchQuery = value),
-                      onClear: () => setState(() => _searchQuery = ''),
-                    ),
+        final header = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (useLendingHero) ...[
+              buildLendingHero(context),
+              const SizedBox(height: PadaroSpace.sm),
+            ],
+            if (allItems.isNotEmpty || !widget.isVerified) ...[
+              ResidentDashboardSummary(
+                items: allItems,
+                isOwner: isOwner,
+                isVerified: widget.isVerified,
+                hasIdDocument: widget.hasIdDocument,
+                onVerifyId: widget.onVerifyId,
+                onTapOverdue: overdueCount > 0
+                    ? () => setState(() => _tab = _ActivityQueueTab.overdue)
+                    : null,
+                onTapUnpaid: !isOwner && unpaidCount > 0
+                    ? () => setState(() => _tab = _ActivityQueueTab.unpaid)
+                    : null,
+              ),
+              const SizedBox(height: PadaroSpace.md),
+            ],
+            if (allItems.isNotEmpty) ...[
+              if (!useLendingHero)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PadaroSpace.lg,
                   ),
-                if (hasSearch) ...[
-                  const SizedBox(height: PadaroSpace.xs),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PadaroSpace.lg,
-                    ),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        '${visibleItems.length} ${visibleItems.length == 1 ? 'result' : 'results'}',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                  child: PadaroSearchBar(
+                    controller: _search,
+                    semanticLabel: 'Search requests',
+                    hintText: isOwner
+                        ? 'Search item, renter, or #id…'
+                        : 'Search item, owner, or #id…',
+                    onChanged: (value) => setState(() => _searchQuery = value),
+                    onClear: () => setState(() => _searchQuery = ''),
+                  ),
+                ),
+              if (hasSearch) ...[
+                const SizedBox(height: PadaroSpace.xs),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PadaroSpace.lg,
+                  ),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      '${visibleItems.length} ${visibleItems.length == 1 ? 'result' : 'results'}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                ],
-                const SizedBox(height: PadaroSpace.sm),
-                _QueueFilterBar(
+                ),
+              ],
+              const SizedBox(height: PadaroSpace.sm),
+              KeyedSubtree(
+                key: widget.queueFilterKey,
+                child: _QueueFilterBar(
                   selected: _tab,
                   allCount: allItems.length,
                   yourTurnCount: yourTurnCount,
@@ -625,10 +615,61 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                   historyCount: historyCount,
                   onChanged: (next) => setState(() => _tab = next),
                 ),
-                const SizedBox(height: PadaroSpace.md),
-              ],
-              if (visibleItems.isEmpty)
-                Padding(
+              ),
+              const SizedBox(height: PadaroSpace.md),
+            ],
+          ],
+        );
+
+        final pagination = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PadaroSpace.lg),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: PadaroSpace.sm,
+            children: [
+              if (_pageStarts.length > 1)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: TextButton(
+                    onPressed: _declining ? null : () => _changePage(),
+                    child: const Text('Newer requests'),
+                  ),
+                ),
+              if (hasNext)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: TextButton(
+                    onPressed: _declining
+                        ? null
+                        : () => _changePage(
+                            after: pageRows.last['request_id'] as int,
+                          ),
+                    child: const Text('Older requests'),
+                  ),
+                ),
+            ],
+          ),
+        );
+
+        final itemCount = visibleItems.isEmpty ? 3 : visibleItems.length + 2;
+
+        return RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            addAutomaticKeepAlives: false,
+            padding: EdgeInsets.fromLTRB(
+              0,
+              useLendingHero ? 0 : PadaroSpace.md,
+              0,
+              PadaroFloatingNavBar.scrollClearance(context),
+            ),
+            itemCount: itemCount,
+            itemBuilder: (context, index) {
+              if (index == 0) return header;
+              if (index == itemCount - 1) return pagination;
+              if (visibleItems.isEmpty) {
+                return Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: PadaroSpace.lg,
                   ),
@@ -661,50 +702,19 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                             });
                           },
                   ),
-                )
-              else
-                for (final item in visibleItems) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PadaroSpace.lg,
-                    ),
-                    child: _passCard(
-                      item,
-                      fifoRank: fifoPosition[item.requestId],
-                    ),
-                  ),
-                  const SizedBox(height: PadaroSpace.md),
-                ],
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: PadaroSpace.lg),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: PadaroSpace.sm,
-                  children: [
-                    if (_pageStarts.length > 1)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: TextButton(
-                          onPressed: _declining ? null : () => _changePage(),
-                          child: const Text('Newer requests'),
-                        ),
-                      ),
-                    if (hasNext)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: TextButton(
-                          onPressed: _declining
-                              ? null
-                              : () => _changePage(
-                                  after: pageRows.last['request_id'] as int,
-                                ),
-                          child: const Text('Older requests'),
-                        ),
-                      ),
-                  ],
+                );
+              }
+              final item = visibleItems[index - 1];
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PadaroSpace.lg,
+                  0,
+                  PadaroSpace.lg,
+                  PadaroSpace.md,
                 ),
-              ),
-            ],
+                child: _passCard(item, fifoRank: fifoPosition[item.requestId]),
+              );
+            },
           ),
         );
       },
@@ -838,7 +848,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                         size: 16,
                         color: stripFg,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: PadaroSpace.sm),
                       Expanded(
                         child: Text(
                           item.turnBannerTitle,
@@ -865,7 +875,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       bannerRow,
-                      const SizedBox(height: 2),
+                      const SizedBox(height: PadaroSpace.xs),
                       Text(
                         item.roleLabel,
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -911,16 +921,16 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                             if (item.itemName != null) ...[
                               const SizedBox(height: PadaroSpace.xs),
                               Wrap(
-                                spacing: PadaroSpace.xs + 2,
-                                runSpacing: 4,
+                                spacing: PadaroSpace.sm,
+                                runSpacing: PadaroSpace.xs,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(item.reference, style: muted),
                                   if (fifoRank != null)
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
+                                        horizontal: PadaroSpace.sm,
+                                        vertical: PadaroSpace.xs,
                                       ),
                                       decoration: BoxDecoration(
                                         color: colors.primaryContainer
@@ -951,10 +961,10 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                   ),
                   if (item.counterpartLabel != null ||
                       item.formattedAgreedFee != null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: PadaroSpace.xs),
                     Wrap(
                       spacing: PadaroSpace.xs,
-                      runSpacing: 2,
+                      runSpacing: PadaroSpace.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
@@ -977,8 +987,8 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
+                              horizontal: PadaroSpace.sm,
+                              vertical: PadaroSpace.xs,
                             ),
                             decoration: BoxDecoration(
                               color: status.background[PadaroTone.success],
@@ -994,7 +1004,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                                   size: 11,
                                   color: status.foreground[PadaroTone.success],
                                 ),
-                                const SizedBox(width: 3),
+                                const SizedBox(width: PadaroSpace.xs),
                                 Text(
                                   'ID Verified',
                                   style: theme.textTheme.labelSmall?.copyWith(
@@ -1033,7 +1043,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                                 color: status.foreground[depTone],
                               ),
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: PadaroSpace.xs),
                             Expanded(
                               child: Text(
                                 settled
@@ -1054,7 +1064,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                     ),
                   ],
                   if (paymentSummary != null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: PadaroSpace.xs),
                     Text(
                       paymentSummary,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1116,7 +1126,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                     ),
                   ],
                   if (item.releasedAt case final String released) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: PadaroSpace.xs),
                     Text(
                       'Released ${formatTimestamp(released)}',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1125,7 +1135,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                     ),
                   ],
                   if (item.returnedAt case final String returned) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: PadaroSpace.xs),
                     Text(
                       'Returned ${formatTimestamp(returned)}',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1167,8 +1177,8 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                                   onPressed: _declining
                                       ? null
                                       : () => _decline(item),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: colors.error,
+                                  style: PadaroButtonStyles.dangerOutlined(
+                                    context,
                                   ),
                                   child: const Text('Decline'),
                                 ),
@@ -1183,8 +1193,8 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
                                   onPressed: _declining
                                       ? null
                                       : () => _cancel(item),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: colors.error,
+                                  style: PadaroButtonStyles.dangerOutlined(
+                                    context,
                                   ),
                                   child: const Text('Cancel request'),
                                 ),
@@ -1231,7 +1241,7 @@ class _ResidentRequestHistoryState extends State<ResidentRequestHistory> {
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: PadaroSpace.lg,
-                vertical: PadaroSpace.sm + 2,
+                vertical: PadaroSpace.sm,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

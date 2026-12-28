@@ -16,6 +16,7 @@ import 'resident_borrowing.dart';
 import 'resident_date_offer.dart';
 import 'resident_listing_schedule.dart';
 import 'resident_notifications.dart';
+import 'resident_pickup_action_sheet.dart';
 import 'resident_profile.dart';
 import 'resident_request_history.dart';
 import 'resident_theme.dart';
@@ -50,11 +51,17 @@ class ResidentOwnerListings extends StatefulWidget {
   final VoidCallback? onOpenVerification;
   final VoidCallback? onRefreshVerification;
 
+  @visibleForTesting
+  static void resetSessionPromptedPickupIds() {
+    _ResidentOwnerListingsState._sessionPromptedPickupKeys.clear();
+  }
+
   @override
   State<ResidentOwnerListings> createState() => _ResidentOwnerListingsState();
 }
 
 class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
+  static final Set<String> _sessionPromptedPickupKeys = <String>{};
   final _form = GlobalKey<FormState>();
   final _pickupLocationController = TextEditingController();
   Future<PostgrestList>? _listings;
@@ -85,7 +92,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       0; // 0 = Explore, 1 = Requests, 2 = Inbox, 3 = My listings, 4 = Profile
   PadaroRoleMode _roleMode = PadaroRoleMode.borrowing;
   String? _residentName;
-  final Set<int> _visitedTabs = {0, 1, 2};
+  final Set<int> _visitedTabs = {0};
   int _requestsActionCount = 0;
   int _requestsActiveCount = 0;
   int _inboxActionCount = 0;
@@ -98,10 +105,27 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
   String? _blockError;
   _OwnerListingFilter _listingFilter = _OwnerListingFilter.all;
   final _exploreScrollController = ScrollController();
+  final _listingsScrollController = ScrollController();
+  final _profileScrollController = ScrollController();
+  final _jobsScrollController = ScrollController();
   final _tourSearchKey = GlobalKey();
   final _tourFiltersKey = GlobalKey();
   final _tourNavBarKey = GlobalKey();
-  bool _tourActive = false;
+  final _tourJobsSectionKey = GlobalKey();
+  final _tourJobsSearchKey = GlobalKey();
+  final _tourJobsFilterKey = GlobalKey();
+  final _tourListingsAddKey = GlobalKey();
+  final _tourListingsFilterKey = GlobalKey();
+  final _tourActivityBorrowerSwitchKey = GlobalKey();
+  final _tourActivityBorrowerFilterKey = GlobalKey();
+  final _tourActivityOwnerSwitchKey = GlobalKey();
+  final _tourActivityOwnerFilterKey = GlobalKey();
+  final _tourProfileIdentityKey = GlobalKey();
+  final _tourProfileMetricsKey = GlobalKey();
+  final _tourProfileWalletKey = GlobalKey();
+  int _jobsShowFindWorkToken = 0;
+  PadaroTourPage? _activeTourPage;
+  bool get _tourActive => _activeTourPage != null;
   int _tourCheckGeneration = 0;
   int _unreadNotificationsCount = 0;
   Timer? _notificationsPollTimer;
@@ -128,6 +152,57 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       (_) => _refreshUnreadNotifications(),
     );
     _listenForPush();
+    unawaited(_maybePromptPickupDueBookings());
+  }
+
+  Future<void> _maybePromptPickupDueBookings() async {
+    try {
+      final raw = await widget.client.rpc<dynamic>(
+        'get_my_pickup_due_bookings',
+      );
+      if (!mounted || raw is! List || raw.isEmpty) return;
+
+      Map<String, dynamic>? candidate;
+      for (final entry in raw) {
+        if (entry is! Map) continue;
+        final row = Map<String, dynamic>.from(entry);
+        final requestId = (row['request_id'] as num?)?.toInt();
+        if (requestId == null ||
+            _sessionPromptedPickupKeys.contains(
+              '${widget.userId}:$requestId',
+            )) {
+          continue;
+        }
+        candidate = row;
+        break;
+      }
+      if (candidate == null) return;
+
+      final requestId = (candidate['request_id'] as num).toInt();
+      final sessionKey = '${widget.userId}:$requestId';
+      final isOwner = candidate['is_owner'] == true;
+      final itemName = (candidate['item_name'] as String?)?.trim();
+      final counterpartName = (candidate['counterpart_name'] as String?)
+          ?.trim();
+
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || _activeTourPage != null) return;
+        if (!_sessionPromptedPickupKeys.add(sessionKey)) return;
+        final changed = await showPickupActionPopup(
+          context,
+          client: widget.client,
+          requestId: requestId,
+          isOwnerHint: isOwner,
+          fallbackItemName: itemName,
+          fallbackCounterpartName: counterpartName,
+        );
+        if (!mounted || changed != true) return;
+        _selectTab(isOwner ? 2 : 1, forceRefresh: true);
+        _refreshUnreadNotifications();
+      });
+    } catch (_) {
+      // Safe no-op when offline or when test mocks omit this RPC.
+    }
   }
 
   void _listenForPush() {
@@ -170,23 +245,79 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
     if (oldWidget.userId != widget.userId) {
       _maybeStartFirstRunTour();
       _refreshUnreadNotifications();
+      unawaited(_maybePromptPickupDueBookings());
     }
   }
 
-  Future<void> _maybeStartFirstRunTour() async {
+  PadaroTourPage _tourPageForTab(int tabIndex) => switch (tabIndex) {
+    0 => PadaroTourPage.explore,
+    1 || 2 => PadaroTourPage.activity,
+    3 => PadaroTourPage.listings,
+    4 => PadaroTourPage.profile,
+    5 => PadaroTourPage.jobs,
+    _ => PadaroTourPage.explore,
+  };
+
+  Future<void> _maybeStartFirstRunTour([PadaroTourPage? page]) async {
+    final targetPage = page ?? _tourPageForTab(_tabIndex);
     final gen = ++_tourCheckGeneration;
     final uid = widget.userId;
-    final seen = await hasCompletedPadaroOnboardingTour(uid);
+    final seen = await hasCompletedPadaroOnboardingTour(uid, page: targetPage);
     if (seen || !mounted || gen != _tourCheckGeneration) return;
     if (_editingId != null ||
         _incomingListingId != null ||
-        _tabIndex != 0 ||
+        _tourPageForTab(_tabIndex) != targetPage) {
+      return;
+    }
+    if (targetPage == PadaroTourPage.explore &&
         _roleMode != PadaroRoleMode.borrowing) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || gen != _tourCheckGeneration) return;
-      setState(() => _tourActive = true);
+      if (!mounted ||
+          gen != _tourCheckGeneration ||
+          _tourPageForTab(_tabIndex) != targetPage) {
+        return;
+      }
+      setState(() => _activeTourPage = targetPage);
+    });
+  }
+
+  void _startPageTour(PadaroTourPage page) {
+    if (_editingId != null || _incomingListingId != null) {
+      setState(() {
+        _editingId = null;
+        _incomingListingId = null;
+      });
+    }
+    switch (page) {
+      case PadaroTourPage.explore:
+        if (_exploreScrollController.hasClients &&
+            _exploreScrollController.offset > 0) {
+          _exploreScrollController.jumpTo(0);
+        }
+      case PadaroTourPage.jobs:
+        if (_jobsScrollController.hasClients &&
+            _jobsScrollController.offset > 0) {
+          _jobsScrollController.jumpTo(0);
+        }
+        setState(() => _jobsShowFindWorkToken++);
+      case PadaroTourPage.listings:
+        if (_listingsScrollController.hasClients &&
+            _listingsScrollController.offset > 0) {
+          _listingsScrollController.jumpTo(0);
+        }
+      case PadaroTourPage.activity:
+        break;
+      case PadaroTourPage.profile:
+        if (_profileScrollController.hasClients &&
+            _profileScrollController.offset > 0) {
+          _profileScrollController.jumpTo(0);
+        }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _activeTourPage = page);
     });
   }
 
@@ -198,44 +329,135 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       _tabIndex = 0;
       _visitedTabs.add(0);
     });
-    if (_exploreScrollController.hasClients &&
-        _exploreScrollController.offset > 0) {
-      _exploreScrollController.jumpTo(0);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() => _tourActive = true);
-    });
+    _startPageTour(PadaroTourPage.explore);
   }
 
   void _finishOnboardingTour() {
-    if (!_tourActive) return;
-    setState(() => _tourActive = false);
-    markPadaroOnboardingTourCompleted(widget.userId);
+    final page = _activeTourPage;
+    if (page == null) return;
+    setState(() => _activeTourPage = null);
+    markPadaroOnboardingTourCompleted(widget.userId, page: page);
   }
 
-  List<PadaroTourStep> _onboardingTourSteps() => [
-    PadaroTourStep(
-      targetKey: _tourSearchKey,
-      spotlightRadius: PadaroRadius.pill,
-      icon: Icons.search_rounded,
-      title: 'Search & pick your dates',
-      description: 'Look up equipment by name, or tap the calendar button to check availability for the days you need.',
+  List<PadaroTourStep> _tourStepsForPage(PadaroTourPage page) => switch (page) {
+    PadaroTourPage.explore => [
+      PadaroTourStep(
+        targetKey: _tourSearchKey,
+        spotlightRadius: PadaroRadius.pill,
+        icon: Icons.search_rounded,
+        title: 'Search & pick your dates',
+        description: 'Look up equipment by name, or tap the calendar button to check availability for the days you need.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourFiltersKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.tune_rounded,
+        title: 'Filter rentals & dates',
+        description: 'Use quick date chips or filter by category to find available rentals.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourNavBarKey,
+        spotlightRadius: PadaroRadius.pill,
+        icon: Icons.explore_outlined,
+        title: 'Navigate all of PaDaro',
+        description: 'Switch between Explore (equipment), Jobs (farm work & hiring), Listings (your equipment), Activity (requests & owner inbox), and Profile anytime.',
+      ),
+    ],
+    PadaroTourPage.jobs => [
+      PadaroTourStep(
+        targetKey: _tourJobsSectionKey,
+        spotlightRadius: PadaroRadius.pill,
+        icon: Icons.agriculture_rounded,
+        title: 'Switch between work & hiring',
+        description: 'Browse open farm jobs in Find work, track your Applied jobs, or switch to My posts to hire farm workers.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourJobsSearchKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.search_rounded,
+        title: 'Search by crop or barangay',
+        description: 'Type a crop, farm task, or barangay name to quickly find nearby farm work.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourJobsFilterKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.tune_rounded,
+        title: 'Filter by task & pay',
+        description: 'Narrow open jobs by task type like plowing or harvesting, or by pay rate.',
+      ),
+    ],
+    PadaroTourPage.listings => [
+      PadaroTourStep(
+        targetKey: _tourListingsAddKey,
+        spotlightRadius: PadaroRadius.pill,
+        icon: Icons.add_circle_outline_rounded,
+        title: 'List your equipment',
+        description: 'Tap here to add farm machinery, heavy equipment, or vehicles with your rate, photos, and pickup map pin.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourListingsFilterKey,
+        spotlightRadius: PadaroRadius.pill,
+        icon: Icons.inventory_2_outlined,
+        title: 'Track review & availability',
+        description: 'Filter your listings by Live, In review, or Hidden, and open any item to edit details or block unavailable dates.',
+      ),
+    ],
+    PadaroTourPage.activity => [
+      PadaroTourStep(
+        targetKey: _tabIndex == 2
+            ? _tourActivityOwnerSwitchKey
+            : _tourActivityBorrowerSwitchKey,
+        spotlightRadius: PadaroRadius.pill,
+        icon: Icons.swap_horiz_rounded,
+        title: 'Switch between renter & owner',
+        description: 'Check equipment you requested in My requests, or switch to Owner inbox to approve incoming bookings.',
+      ),
+      PadaroTourStep(
+        targetKey: _tabIndex == 2
+            ? _tourActivityOwnerFilterKey
+            : _tourActivityBorrowerFilterKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.fact_check_outlined,
+        title: 'Track handovers & deadlines',
+        description: 'Filter requests by status and follow every step from approval and GCash deposit to pickup pass and return proof.',
+      ),
+    ],
+    PadaroTourPage.profile => [
+      PadaroTourStep(
+        targetKey: _tourProfileIdentityKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.verified_user_outlined,
+        title: 'Your profile & trust status',
+        description: 'Update your photo or display name, check your valid ID verification badge, and view your renter rating.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourProfileMetricsKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.insights_rounded,
+        title: 'Quick activity counts',
+        description: 'Tap Listings, Requests, or Completed anytime to jump straight to those records.',
+      ),
+      PadaroTourStep(
+        targetKey: _tourProfileWalletKey,
+        spotlightRadius: PadaroRadius.lg,
+        icon: Icons.account_balance_wallet_outlined,
+        title: 'Wallet & PaDaro rewards',
+        description: 'Check your rental balance, top up or withdraw funds, and track your XP and achievement badges.',
+      ),
+    ],
+  };
+
+  List<Widget> _actionsWithGuide(
+    List<Widget> baseActions,
+    PadaroTourPage page,
+  ) => [
+    IconButton(
+      onPressed: () => _startPageTour(page),
+      tooltip: 'App guide',
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: const Icon(Icons.help_outline_rounded),
     ),
-    PadaroTourStep(
-      targetKey: _tourFiltersKey,
-      spotlightRadius: PadaroRadius.lg,
-      icon: Icons.tune_rounded,
-      title: 'Filter rentals & dates',
-      description: 'Use quick date chips or filter by category to find available rentals.',
-    ),
-    PadaroTourStep(
-      targetKey: _tourNavBarKey,
-      spotlightRadius: PadaroRadius.pill,
-      icon: Icons.explore_outlined,
-      title: 'Navigate all of PaDaro',
-      description: 'Switch between Explore (equipment), Jobs (farm work & hiring), Listings (your equipment), Activity (requests & owner inbox), and Profile anytime.',
-    ),
+    ...baseActions,
   ];
 
   Future<void> _loadResidentGreetingName() async {
@@ -261,6 +483,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
 
   void _selectTab(int index, {bool forceRefresh = false}) {
     setState(() {
+      _activeTourPage = null;
       final alreadyVisited = _visitedTabs.contains(index);
       _visitedTabs.add(index);
       _tabIndex = index;
@@ -271,20 +494,21 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         _activityIsOwner = true;
         _roleMode = PadaroRoleMode.lending;
       }
-      if (index == 1 && (alreadyVisited || forceRefresh)) {
+      if (index == 1 && alreadyVisited) {
         _requestsRefresh++;
-      } else if (index == 2 && (alreadyVisited || forceRefresh)) {
+      } else if (index == 2 && alreadyVisited) {
         _inboxRefresh++;
       } else if (index == 3) {
         if (!alreadyVisited || forceRefresh || _listings == null) {
           _listings = _load();
         }
-      } else if (index == 4 && (alreadyVisited || forceRefresh)) {
+      } else if (index == 4 && alreadyVisited) {
         _profileRefresh++;
-      } else if (index == 5 && (alreadyVisited || forceRefresh)) {
+      } else if (index == 5 && alreadyVisited) {
         _jobsRefresh++;
       }
     });
+    _maybeStartFirstRunTour(_tourPageForTab(index));
   }
 
   Future<PostgrestList> _load() async {
@@ -460,6 +684,23 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         );
         if (!mounted) return;
         if (accepted != null) _selectTab(1, forceRefresh: true);
+      case 'pickup_action':
+        final requestId = item.requestId;
+        if (requestId == null) {
+          _selectTab(item.isOwnerRole == true ? 2 : 1, forceRefresh: true);
+          return;
+        }
+        final changed = await showPickupActionPopup(
+          context,
+          client: widget.client,
+          requestId: requestId,
+          isOwnerHint: item.isOwnerRole,
+          fallbackItemName: item.listingName,
+          fallbackCounterpartName: item.counterpartName,
+        );
+        if (!mounted || changed != true) return;
+        _selectTab(item.isOwnerRole == true ? 2 : 1, forceRefresh: true);
+        _refreshUnreadNotifications();
       case 'open_verification':
         if (widget.onOpenVerification case final openVerification?) {
           openVerification();
@@ -772,6 +1013,9 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
     _pushTapSub?.cancel();
     _pushReceivedSub?.cancel();
     _exploreScrollController.dispose();
+    _listingsScrollController.dispose();
+    _profileScrollController.dispose();
+    _jobsScrollController.dispose();
     _pickupLocationController.dispose();
     super.dispose();
   }
@@ -815,7 +1059,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
               children: [
                 if (widget.error case final error?)
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(PadaroSpace.lg),
                     child: _errorText(context, error),
                   ),
                 Expanded(child: _editor(context)),
@@ -856,15 +1100,21 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  PadaroSpace.lg,
+                  PadaroSpace.md,
+                  PadaroSpace.lg,
+                  0,
+                ),
                 child: _errorText(context, error),
               ),
             ),
           Expanded(
-            child: PadaroAnimatedTabStack(
+            child: PadaroAnimatedTabStack.builder(
               index: _tabIndex,
-              children: [
-                BrowseBorrowListings(
+              itemCount: 6,
+              itemBuilder: (context, tabIndex) => switch (tabIndex) {
+                0 => BrowseBorrowListings(
                   client: widget.client,
                   showBrandHeader: true,
                   appBarActions: actions,
@@ -877,125 +1127,135 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                   lendingBadgeCount: _inboxActionCount,
                   activeRequestsCount: _requestsActiveCount,
                   onOpenRequests: () => _selectTab(1),
+                  onOpenJobs: () => _selectTab(5),
+                  onJobApplied: () => setState(() => _jobsRefresh++),
                   onRequestSent: () => _selectTab(1, forceRefresh: true),
                   scrollController: _exploreScrollController,
-                  onShowGuide: _startOnboardingTour,
+                  onShowGuide: () => _startPageTour(PadaroTourPage.explore),
                   searchBarKey: _tourSearchKey,
                   filterBarKey: _tourFiltersKey,
                 ),
-                if (_visitedTabs.contains(1))
-                  _ActivityWorkspace(
-                    isOwner: false,
-                    borrowerBadgeCount: borrowerBadgeCount,
-                    ownerBadgeCount: _inboxActionCount,
-                    actions: actions,
-                    onToggleOwner: (owner) => _selectTab(owner ? 2 : 1),
-                    onOpenMyListings: () => _selectTab(3),
-                    onAddListing: widget.signingOut ? null : _addListing,
-                    child: ResidentRequestHistory(
-                      client: widget.client,
-                      authUserId: widget.userId,
-                      showAppBar: false,
-                      refreshToken: _requestsRefresh,
-                      appBarActions: actions,
-                      isVerified: widget.verificationStatus == 'verified',
-                      hasIdDocument: widget.hasIdDocument,
-                      onVerifyId: widget.onOpenVerification,
-                      emptyActionLabel: 'Browse tools',
-                      onEmptyAction: () => _selectTab(0),
-                      onActionCountChanged: (count) =>
-                          setState(() => _requestsActionCount = count),
-                      onActiveCountChanged: (count) =>
-                          setState(() => _requestsActiveCount = count),
-                    ),
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (_visitedTabs.contains(2))
-                  _ActivityWorkspace(
-                    isOwner: true,
-                    borrowerBadgeCount: borrowerBadgeCount,
-                    ownerBadgeCount: _inboxActionCount,
-                    actions: actions,
-                    onToggleOwner: (owner) => _selectTab(owner ? 2 : 1),
-                    onOpenMyListings: () => _selectTab(3),
-                    onAddListing: widget.signingOut ? null : _addListing,
-                    child: ResidentRequestHistory(
-                      client: widget.client,
-                      authUserId: widget.userId,
-                      allIncoming: true,
-                      showAppBar: false,
-                      refreshToken: _inboxRefresh,
-                      appBarActions: actions,
-                      isVerified: widget.verificationStatus == 'verified',
-                      hasIdDocument: widget.hasIdDocument,
-                      onVerifyId: widget.onOpenVerification,
-                      emptyActionLabel: 'View my listings',
-                      onEmptyAction: () => _selectTab(3),
-                      onAddListing: widget.signingOut ? null : _addListing,
-                      onActionCountChanged: (count) =>
-                          setState(() => _inboxActionCount = count),
-                    ),
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (_visitedTabs.contains(3))
-                  Scaffold(
-                    appBar: ResidentAppBar(
-                      title: 'My listings',
-                      titleWidget: Row(
-                        children: [
-                          const ResidentBrandMark(size: 28),
-                          const SizedBox(width: PadaroSpace.sm),
-                          Expanded(
-                            child: Text(
-                              'My listings',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                        ],
-                      ),
-                      actions: actions,
-                    ),
-                    body: SafeArea(bottom: false, child: _listingList()),
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (_visitedTabs.contains(4))
-                  ResidentProfileTab(
+                1 => _ActivityWorkspace(
+                  isOwner: false,
+                  borrowerBadgeCount: borrowerBadgeCount,
+                  ownerBadgeCount: _inboxActionCount,
+                  actions: _actionsWithGuide(actions, PadaroTourPage.activity),
+                  switchKey: _tourActivityBorrowerSwitchKey,
+                  onToggleOwner: (owner) => _selectTab(owner ? 2 : 1),
+                  onOpenMyListings: () => _selectTab(3),
+                  onAddListing: widget.signingOut ? null : _addListing,
+                  child: ResidentRequestHistory(
                     client: widget.client,
                     authUserId: widget.userId,
-                    verificationStatus: widget.verificationStatus,
-                    hasIdDocument: widget.hasIdDocument,
-                    verificationNotes: widget.verificationNotes,
-                    signingOut: widget.signingOut,
-                    onSignOut: widget.onSignOut,
-                    onNavigateTab: _selectTab,
-                    onOpenVerification: widget.onOpenVerification,
-                    onRefreshVerification: widget.onRefreshVerification,
-                    onReplayGuide: _startOnboardingTour,
-                    onDisplayNameChanged: (name) {
-                      if (mounted) setState(() => _residentName = name);
-                    },
-                    refreshToken: _profileRefresh,
+                    showAppBar: false,
+                    refreshToken: _requestsRefresh,
                     appBarActions: actions,
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (_visitedTabs.contains(5))
-                  FarmJobsTab(
-                    client: widget.client,
                     isVerified: widget.verificationStatus == 'verified',
                     hasIdDocument: widget.hasIdDocument,
                     onVerifyId: widget.onOpenVerification,
+                    emptyActionLabel: 'Browse equipment',
+                    onEmptyAction: () => _selectTab(0),
+                    queueFilterKey: _tourActivityBorrowerFilterKey,
+                    onActionCountChanged: (count) =>
+                        setState(() => _requestsActionCount = count),
+                    onActiveCountChanged: (count) =>
+                        setState(() => _requestsActiveCount = count),
+                  ),
+                ),
+                2 => _ActivityWorkspace(
+                  isOwner: true,
+                  borrowerBadgeCount: borrowerBadgeCount,
+                  ownerBadgeCount: _inboxActionCount,
+                  actions: _actionsWithGuide(actions, PadaroTourPage.activity),
+                  switchKey: _tourActivityOwnerSwitchKey,
+                  onToggleOwner: (owner) => _selectTab(owner ? 2 : 1),
+                  onOpenMyListings: () => _selectTab(3),
+                  onAddListing: widget.signingOut ? null : _addListing,
+                  child: ResidentRequestHistory(
+                    client: widget.client,
+                    authUserId: widget.userId,
+                    allIncoming: true,
+                    showAppBar: false,
+                    refreshToken: _inboxRefresh,
                     appBarActions: actions,
-                    refreshToken: _jobsRefresh,
-                  )
-                else
-                  const SizedBox.shrink(),
-              ],
+                    isVerified: widget.verificationStatus == 'verified',
+                    hasIdDocument: widget.hasIdDocument,
+                    onVerifyId: widget.onOpenVerification,
+                    emptyActionLabel: 'View my listings',
+                    onEmptyAction: () => _selectTab(3),
+                    onAddListing: widget.signingOut ? null : _addListing,
+                    queueFilterKey: _tourActivityOwnerFilterKey,
+                    onActionCountChanged: (count) =>
+                        setState(() => _inboxActionCount = count),
+                  ),
+                ),
+                3 => Scaffold(
+                  appBar: ResidentAppBar(
+                    title: 'My listings',
+                    titleWidget: Row(
+                      children: [
+                        const ResidentBrandMark(size: 28),
+                        const SizedBox(width: PadaroSpace.sm),
+                        Expanded(
+                          child: Text(
+                            'My listings',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    actions: _actionsWithGuide(
+                      actions,
+                      PadaroTourPage.listings,
+                    ),
+                  ),
+                  body: SafeArea(bottom: false, child: _listingList()),
+                ),
+                4 => ResidentProfileTab(
+                  client: widget.client,
+                  authUserId: widget.userId,
+                  verificationStatus: widget.verificationStatus,
+                  hasIdDocument: widget.hasIdDocument,
+                  verificationNotes: widget.verificationNotes,
+                  signingOut: widget.signingOut,
+                  onSignOut: widget.onSignOut,
+                  onNavigateTab: _selectTab,
+                  onOpenVerification: widget.onOpenVerification,
+                  onRefreshVerification: widget.onRefreshVerification,
+                  onReplayGuide: _startOnboardingTour,
+                  onDisplayNameChanged: (name) {
+                    if (mounted) setState(() => _residentName = name);
+                  },
+                  refreshToken: _profileRefresh,
+                  appBarActions: _actionsWithGuide(
+                    actions,
+                    PadaroTourPage.profile,
+                  ),
+                  scrollController: _profileScrollController,
+                  identityCardKey: _tourProfileIdentityKey,
+                  metricsRowKey: _tourProfileMetricsKey,
+                  walletCardKey: _tourProfileWalletKey,
+                ),
+                5 => FarmJobsTab(
+                  client: widget.client,
+                  isVerified: widget.verificationStatus == 'verified',
+                  hasIdDocument: widget.hasIdDocument,
+                  onVerifyId: widget.onOpenVerification,
+                  appBarActions: _actionsWithGuide(
+                    actions,
+                    PadaroTourPage.jobs,
+                  ),
+                  refreshToken: _jobsRefresh,
+                  scrollController: _jobsScrollController,
+                  sectionSwitchKey: _tourJobsSectionKey,
+                  searchBarKey: _tourJobsSearchKey,
+                  filterBarKey: _tourJobsFilterKey,
+                  showFindWorkToken: _jobsShowFindWorkToken,
+                ),
+                _ => const SizedBox.shrink(),
+              },
             ),
           ),
           if (widget.verificationStatus != 'verified')
@@ -1061,9 +1321,12 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
       child: Stack(
         children: [
           scaffold,
-          if (_tourActive)
+          if (_activeTourPage case final activePage?)
             PadaroSpotlightTourOverlay(
-              steps: _onboardingTourSteps(),
+              steps: _tourStepsForPage(activePage),
+              finishLabel: activePage == PadaroTourPage.explore
+                  ? 'Get started'
+                  : 'Got it',
               onComplete: _finishOnboardingTour,
               onSkip: _finishOnboardingTour,
             ),
@@ -1112,7 +1375,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: PadaroSpace.md,
-          vertical: PadaroSpace.sm + 2,
+          vertical: PadaroSpace.md,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -1212,13 +1475,9 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         PadaroSectionHeader(
           'Your listings',
           trailing: FilledButton.icon(
+            key: _tourListingsAddKey,
             onPressed: busy ? null : _addListing,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(
-                horizontal: PadaroSpace.md,
-                vertical: PadaroSpace.sm,
-              ),
-            ),
+            style: PadaroButtonStyles.compactFilled(context),
             icon: Icon(
               widget.verificationStatus == 'verified'
                   ? Icons.add
@@ -1234,6 +1493,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
         ),
         if (listings != null && listings.isNotEmpty) ...[
           PadaroSegmentedNav<_OwnerListingFilter>(
+            key: _tourListingsFilterKey,
             selected: _listingFilter,
             onChanged: (next) => setState(() => _listingFilter = next),
             segments: [
@@ -1325,116 +1585,118 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
           child: _ownerSummaryHeader(context, listings),
         );
         final bottomPad = PadaroFloatingNavBar.scrollClearance(context);
-        Widget below(Widget child) => RefreshIndicator(
-          onRefresh: _reloadListings,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(bottom: bottomPad),
-            children: [header, child],
-          ),
-        );
-
-        if (snapshot.connectionState != ConnectionState.done) {
-          return below(
-            const PadaroSkeletonList(
-              label: 'Loading your listings',
-              count: 3,
-              scrollable: false,
-            ),
-          );
-        }
-        if (snapshot.hasError) {
-          final inactive = snapshot.error is _ProfileUnavailable;
-          return below(
-            PadaroStateMessage(
+        final isLoading = snapshot.connectionState != ConnectionState.done;
+        Widget? stateMessage;
+        List<Map<String, dynamic>> filteredItems = const [];
+        if (!isLoading) {
+          if (snapshot.hasError) {
+            final inactive = snapshot.error is _ProfileUnavailable;
+            stateMessage = PadaroStateMessage(
               icon: inactive ? Icons.person_off_outlined : Icons.cloud_off,
               tone: PadaroTone.danger,
               title: inactive ? 'Account not active' : null,
               message: inactive
-                  ? 'Your PaDaro profile is not active. Contact the project owner for access.'
+                  ? 'Your PaDaro account is not active. Contact PaDaro support for access.'
                   : 'Could not load your listings.',
               actionLabel: 'Try again',
               onAction: _retryListings,
-            ),
-          );
+            );
+          } else {
+            final items = listings!;
+            if (items.isEmpty) {
+              final isVerified = widget.verificationStatus == 'verified';
+              stateMessage = isVerified
+                  ? PadaroStateMessage(
+                      icon: Icons.agriculture_outlined,
+                      title: 'No listings yet',
+                      message: 'You have no equipment listings yet. Add equipment, machinery, or a vehicle others can rent.',
+                      actionLabel: 'Add listing',
+                      onAction: widget.signingOut ? null : _addListing,
+                    )
+                  : PadaroStateMessage(
+                      icon: Icons.verified_user_outlined,
+                      tone: PadaroTone.attention,
+                      title: 'Verify your ID first',
+                      message: widget.hasIdDocument
+                          ? 'Your ID is under admin review. Once approved, you can list equipment.'
+                          : 'Upload a clear photo of your ID before listing equipment.',
+                      actionLabel: widget.onOpenVerification != null
+                          ? (widget.hasIdDocument ? 'Update ID' : 'Upload ID')
+                          : null,
+                      onAction: widget.signingOut
+                          ? null
+                          : widget.onOpenVerification,
+                    );
+            } else {
+              filteredItems = _listingFilter == _OwnerListingFilter.all
+                  ? items
+                  : [
+                      for (final row in items)
+                        if (_listingBucket(row) == _listingFilter) row,
+                    ];
+              if (filteredItems.isEmpty) {
+                stateMessage = PadaroStateMessage(
+                  icon: Icons.filter_list_off,
+                  title: 'No matching listings',
+                  message: 'No listings in this view.',
+                  actionLabel: 'Show all',
+                  onAction: () =>
+                      setState(() => _listingFilter = _OwnerListingFilter.all),
+                );
+              }
+            }
+          }
         }
-
-        final items = listings!;
-        if (items.isEmpty) {
-          final isVerified = widget.verificationStatus == 'verified';
-          return below(
-            isVerified
-                ? PadaroStateMessage(
-                    icon: Icons.handyman_outlined,
-                    title: 'No listings yet',
-                    message: 'You have no equipment listings yet. Add equipment, machinery, or a vehicle others can rent.',
-                    actionLabel: 'Add listing',
-                    onAction: widget.signingOut ? null : _addListing,
-                  )
-                : PadaroStateMessage(
-                    icon: Icons.verified_user_outlined,
-                    tone: PadaroTone.attention,
-                    title: 'Verify your ID first',
-                    message: widget.hasIdDocument
-                        ? 'Your ID is under admin review. Once approved, you can list equipment.'
-                        : 'Upload a clear photo of your ID before listing equipment.',
-                    actionLabel: widget.onOpenVerification != null
-                        ? (widget.hasIdDocument ? 'Update ID' : 'Upload ID')
-                        : null,
-                    onAction: widget.signingOut
-                        ? null
-                        : widget.onOpenVerification,
-                  ),
-          );
-        }
-        final filteredItems = _listingFilter == _OwnerListingFilter.all
-            ? items
-            : [
-                for (final row in items)
-                  if (_listingBucket(row) == _listingFilter) row,
-              ];
-        if (filteredItems.isEmpty) {
-          return below(
-            PadaroStateMessage(
-              icon: Icons.filter_list_off,
-              title: 'No matching listings',
-              message: 'No listings in this view.',
-              actionLabel: 'Show all',
-              onAction: () =>
-                  setState(() => _listingFilter = _OwnerListingFilter.all),
-            ),
-          );
-        }
+        final itemCount = (isLoading || stateMessage != null)
+            ? 2
+            : filteredItems.length + 1;
         return RefreshIndicator(
           onRefresh: _reloadListings,
           child: ListView.builder(
+            controller: _listingsScrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.only(bottom: bottomPad),
-            itemCount: filteredItems.length + 1,
+            itemCount: itemCount,
             itemBuilder: (context, index) {
               if (index == 0) return header;
+              if (isLoading) {
+                return const PadaroSkeletonList(
+                  label: 'Loading your listings',
+                  count: 3,
+                  scrollable: false,
+                );
+              }
+              if (stateMessage != null) {
+                return PadaroHandoverReveal(
+                  key: const ValueKey('owner-listings-state'),
+                  child: stateMessage,
+                );
+              }
               final listing = filteredItems[index - 1];
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: PadaroSpace.lg),
-                child: PadaroFadeSlideIn(
-                  index: index,
-                  child: _ListingCard(
-                    listing: listing,
-                    client: widget.client,
-                    applicants:
-                        (listing['applicants']
-                            as List<ListingApplicantScheduleItem>?) ??
-                        const [],
-                    onEdit: widget.signingOut ? null : () => _edit(listing),
-                    onSchedule: widget.signingOut
-                        ? null
-                        : () => _openSchedule(listing),
-                    onRequests: widget.signingOut
-                        ? null
-                        : () => setState(
-                            () => _incomingListingId =
-                                listing['listing_id'] as int,
-                          ),
+                child: PadaroHandoverReveal(
+                  key: ValueKey('owner-listing-${listing['listing_id']}'),
+                  child: PadaroFadeSlideIn(
+                    index: index,
+                    child: _ListingCard(
+                      listing: listing,
+                      client: widget.client,
+                      applicants:
+                          (listing['applicants']
+                              as List<ListingApplicantScheduleItem>?) ??
+                          const [],
+                      onEdit: widget.signingOut ? null : () => _edit(listing),
+                      onSchedule: widget.signingOut
+                          ? null
+                          : () => _openSchedule(listing),
+                      onRequests: widget.signingOut
+                          ? null
+                          : () => setState(
+                              () => _incomingListingId =
+                                  listing['listing_id'] as int,
+                            ),
+                    ),
                   ),
                 ),
               );
@@ -1459,7 +1721,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
             Semantics(
               liveRegion: true,
               child: Container(
-                padding: const EdgeInsets.all(PadaroSpace.md + 2),
+                padding: const EdgeInsets.all(PadaroSpace.lg),
                 decoration: BoxDecoration(
                   color: status.background[PadaroTone.danger],
                   borderRadius: BorderRadius.circular(PadaroRadius.lg),
@@ -1508,7 +1770,7 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
             const SizedBox(height: PadaroSpace.md),
           ] else if (_editingReviewOutcome == 'pending') ...[
             Container(
-              padding: const EdgeInsets.all(PadaroSpace.md + 2),
+              padding: const EdgeInsets.all(PadaroSpace.lg),
               decoration: BoxDecoration(
                 color: status.background[PadaroTone.attention],
                 borderRadius: BorderRadius.circular(PadaroRadius.lg),
@@ -1676,7 +1938,9 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                 ],
                 const SizedBox(height: PadaroSpace.lg),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 52),
+                  constraints: const BoxConstraints(
+                    minHeight: PadaroControlHeight.standard,
+                  ),
                   child: FilledButton(
                     onPressed:
                         _saving ||
@@ -1832,17 +2096,13 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                 FutureBuilder<PostgrestList>(
                   future: _blockedDates,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const PadaroSkeletonList(
-                        style: PadaroSkeletonStyle.row,
-                        count: 2,
-                        label: 'Loading blocked dates',
-                        padding: EdgeInsets.zero,
-                        scrollable: false,
-                      );
-                    }
-                    if (snapshot.hasError) {
-                      return Column(
+                    final isLoading =
+                        snapshot.connectionState != ConnectionState.done;
+                    final Widget loadedContent;
+                    if (isLoading) {
+                      loadedContent = const SizedBox.shrink();
+                    } else if (snapshot.hasError) {
+                      loadedContent = Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _errorText(context, 'Could not load blocked dates.'),
@@ -1856,119 +2116,146 @@ class _ResidentOwnerListingsState extends State<ResidentOwnerListings> {
                           ),
                         ],
                       );
-                    }
-                    final ranges = snapshot.requireData;
-                    if (ranges.isEmpty) {
-                      return Container(
-                        padding: const EdgeInsets.all(PadaroSpace.md),
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(PadaroRadius.md),
-                        ),
-                        child: Text(
-                          'No blocked dates.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
+                    } else {
+                      final ranges = snapshot.requireData;
+                      if (ranges.isEmpty) {
+                        loadedContent = Container(
+                          padding: const EdgeInsets.all(PadaroSpace.md),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(
+                              PadaroRadius.md,
+                            ),
                           ),
-                        ),
-                      );
-                    }
-                    final localizations = MaterialLocalizations.of(context);
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(PadaroRadius.md),
-                        border: Border.all(
-                          color: colors.outlineVariant.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (index, range) in ranges.indexed) ...[
-                            if (index > 0)
-                              Divider(
-                                height: 1,
-                                color: colors.outlineVariant.withValues(
-                                  alpha: 0.7,
-                                ),
-                              ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: PadaroSpace.md,
-                                vertical: PadaroSpace.sm,
-                              ),
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final stackRow =
-                                      MediaQuery.textScalerOf(context)
-                                              .scale(1) >=
-                                          1.35 ||
-                                      constraints.maxWidth < 310;
-                                  final rangeInfo = Row(
-                                    children: [
-                                      Icon(
-                                        Icons.calendar_today_outlined,
-                                        size: 16,
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: PadaroSpace.sm),
-                                      Expanded(
-                                        child: Text(
-                                          _formatDateRange(
-                                            localizations,
-                                            range,
-                                          ),
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                  final removeButton = TextButton(
-                                    onPressed:
-                                        _removingBlock ||
-                                            _saving ||
-                                            widget.signingOut
-                                        ? null
-                                        : () => _confirmBlockRemoval(
-                                            range['availability_id'] as int,
-                                            _editingId!,
-                                          ),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: colors.error,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: PadaroSpace.sm,
-                                      ),
-                                    ),
-                                    child: const Text('Remove block'),
-                                  );
-                                  if (stackRow) {
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        rangeInfo,
-                                        const SizedBox(height: PadaroSpace.xs),
-                                        removeButton,
-                                      ],
-                                    );
-                                  }
-                                  return Row(
-                                    children: [
-                                      Expanded(child: rangeInfo),
-                                      const SizedBox(width: PadaroSpace.sm),
-                                      removeButton,
-                                    ],
-                                  );
-                                },
+                          child: Text(
+                            'No blocked dates.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        );
+                      } else {
+                        final localizations = MaterialLocalizations.of(context);
+                        loadedContent = Container(
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(
+                              PadaroRadius.md,
+                            ),
+                            border: Border.all(
+                              color: colors.outlineVariant.withValues(
+                                alpha: 0.7,
                               ),
                             ),
-                          ],
-                        ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (index, range) in ranges.indexed) ...[
+                                if (index > 0)
+                                  Divider(
+                                    height: 1,
+                                    color: colors.outlineVariant.withValues(
+                                      alpha: 0.7,
+                                    ),
+                                  ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: PadaroSpace.md,
+                                    vertical: PadaroSpace.sm,
+                                  ),
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final stackRow =
+                                          MediaQuery.textScalerOf(context)
+                                                  .scale(1) >=
+                                              1.35 ||
+                                          constraints.maxWidth < 310;
+                                      final rangeInfo = Row(
+                                        children: [
+                                          Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 16,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: PadaroSpace.sm),
+                                          Expanded(
+                                            child: Text(
+                                              _formatDateRange(
+                                                localizations,
+                                                range,
+                                              ),
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                      final removeButton = TextButton(
+                                        onPressed:
+                                            _removingBlock ||
+                                                _saving ||
+                                                widget.signingOut
+                                            ? null
+                                            : () => _confirmBlockRemoval(
+                                                range['availability_id'] as int,
+                                                _editingId!,
+                                              ),
+                                        style:
+                                            PadaroButtonStyles.dangerText(
+                                              context,
+                                            ).copyWith(
+                                              padding:
+                                                  const WidgetStatePropertyAll(
+                                                    EdgeInsets.symmetric(
+                                                      horizontal:
+                                                          PadaroSpace.sm,
+                                                    ),
+                                                  ),
+                                            ),
+                                        child: const Text('Remove block'),
+                                      );
+                                      if (stackRow) {
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            rangeInfo,
+                                            const SizedBox(
+                                              height: PadaroSpace.xs,
+                                            ),
+                                            removeButton,
+                                          ],
+                                        );
+                                      }
+                                      return Row(
+                                        children: [
+                                          Expanded(child: rangeInfo),
+                                          const SizedBox(width: PadaroSpace.sm),
+                                          removeButton,
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }
+                    }
+                    return PadaroSkeletonHandover(
+                      loading: isLoading,
+                      skeleton: const PadaroSkeletonList(
+                        style: PadaroSkeletonStyle.row,
+                        count: 2,
+                        label: 'Loading blocked dates',
+                        padding: EdgeInsets.zero,
+                        scrollable: false,
                       ),
+                      child: loadedContent,
                     );
                   },
                 ),
@@ -2150,7 +2437,7 @@ class _ListingCard extends StatelessWidget {
                       ),
                     ),
                   ] else if (active && reviewOutcome == 'pending') ...[
-                    const SizedBox(height: PadaroSpace.xs + 2),
+                    const SizedBox(height: PadaroSpace.sm),
                     Text(
                       'Hidden from Explore until admin approves.',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -2188,37 +2475,19 @@ class _ListingCard extends StatelessWidget {
                       textScale >= 1.35 || constraints.maxWidth < 330;
                   final editButton = OutlinedButton.icon(
                     onPressed: onEdit,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 42),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PadaroSpace.md,
-                        vertical: PadaroSpace.xs + 2,
-                      ),
-                    ),
+                    style: PadaroButtonStyles.compactOutlined(context),
                     icon: const Icon(Icons.edit_outlined, size: 16),
                     label: const Text('Edit'),
                   );
                   final scheduleButton = OutlinedButton.icon(
                     onPressed: onSchedule,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 42),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PadaroSpace.md,
-                        vertical: PadaroSpace.xs + 2,
-                      ),
-                    ),
+                    style: PadaroButtonStyles.compactOutlined(context),
                     icon: const Icon(Icons.calendar_month_outlined, size: 16),
                     label: const Text('Schedule'),
                   );
                   final requestsButton = FilledButton.tonalIcon(
                     onPressed: onRequests,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 42),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PadaroSpace.md,
-                        vertical: PadaroSpace.xs + 2,
-                      ),
-                    ),
+                    style: PadaroButtonStyles.compactFilled(context),
                     icon: const Icon(Icons.inbox_outlined, size: 16),
                     label: Text(
                       'Incoming requests',
@@ -2230,7 +2499,7 @@ class _ListingCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       requestsButton,
-                      const SizedBox(height: PadaroSpace.xs + 2),
+                      const SizedBox(height: PadaroSpace.sm),
                       Row(
                         children: [
                           Expanded(child: editButton),
@@ -2277,7 +2546,7 @@ class _RecentApplicantsStrip extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(PadaroSpace.sm + 2),
+      padding: const EdgeInsets.all(PadaroSpace.md),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(PadaroRadius.md),
@@ -2293,7 +2562,7 @@ class _RecentApplicantsStrip extends StatelessWidget {
                 size: 15,
                 color: colors.primary,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: PadaroSpace.sm),
               Expanded(
                 child: Text(
                   pending.isNotEmpty
@@ -2306,19 +2575,14 @@ class _RecentApplicantsStrip extends StatelessWidget {
                 ),
               ),
               if (overflowCount > 0)
-                GestureDetector(
-                  onTap: onOpenRequests,
-                  child: Text(
-                    '+$overflowCount more',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                TextButton(
+                  onPressed: onOpenRequests,
+                  style: PadaroButtonStyles.compactText(context),
+                  child: Text('+$overflowCount more'),
                 ),
             ],
           ),
-          const SizedBox(height: PadaroSpace.xs + 2),
+          const SizedBox(height: PadaroSpace.sm),
           for (var i = 0; i < visible.length; i++) ...[
             if (i > 0)
               Divider(
@@ -2329,7 +2593,7 @@ class _RecentApplicantsStrip extends StatelessWidget {
               onTap: onOpenSchedule ?? onOpenRequests,
               borderRadius: BorderRadius.circular(PadaroRadius.sm),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                padding: const EdgeInsets.symmetric(vertical: PadaroSpace.xs),
                 child: Row(
                   children: [
                     BorrowerAvatar(
@@ -2389,6 +2653,7 @@ class _ActivityWorkspace extends StatelessWidget {
     required this.borrowerBadgeCount,
     required this.ownerBadgeCount,
     required this.actions,
+    this.switchKey,
     required this.onToggleOwner,
     required this.onOpenMyListings,
     this.onAddListing,
@@ -2399,6 +2664,7 @@ class _ActivityWorkspace extends StatelessWidget {
   final int borrowerBadgeCount;
   final int ownerBadgeCount;
   final List<Widget> actions;
+  final Key? switchKey;
   final ValueChanged<bool> onToggleOwner;
   final VoidCallback onOpenMyListings;
   final VoidCallback? onAddListing;
@@ -2436,6 +2702,7 @@ class _ActivityWorkspace extends StatelessWidget {
               PadaroSpace.xs,
             ),
             child: PadaroSegmentedNav<bool>(
+              key: switchKey,
               selected: isOwner,
               onChanged: onToggleOwner,
               segments: [

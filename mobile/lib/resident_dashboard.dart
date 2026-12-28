@@ -129,7 +129,7 @@ class ResidentDashboardSummary extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PadaroSpace.lg),
       child: Container(
-        padding: const EdgeInsets.all(PadaroSpace.md + 2),
+        padding: const EdgeInsets.all(PadaroSpace.md),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(PadaroRadius.lg),
@@ -154,7 +154,7 @@ class ResidentDashboardSummary extends StatelessWidget {
                     color: colors.primary,
                   ),
                 ),
-                const SizedBox(width: PadaroSpace.xs + 2),
+                const SizedBox(width: PadaroSpace.sm),
                 Expanded(
                   child: Text(
                     isOwner ? 'Owner dashboard' : 'Rental dashboard',
@@ -177,11 +177,11 @@ class ResidentDashboardSummary extends StatelessWidget {
               children: [
                 titleRow,
                 if (stackHeader && headerBadge != null) ...[
-                  const SizedBox(height: PadaroSpace.xs + 2),
+                  const SizedBox(height: PadaroSpace.sm),
                   headerBadge,
                 ],
                 if (!isVerified) ...[
-                  const SizedBox(height: PadaroSpace.xs + 2),
+                  const SizedBox(height: PadaroSpace.sm),
                   if (stackHeader)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,7 +220,7 @@ class ResidentDashboardSummary extends StatelessWidget {
                       ],
                     ),
                 ],
-                const SizedBox(height: PadaroSpace.sm + 2),
+                const SizedBox(height: PadaroSpace.md),
                 if (stackTiles)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,7 +278,7 @@ class _MetricTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final content = Padding(
-      padding: const EdgeInsets.all(PadaroSpace.sm + 2),
+      padding: const EdgeInsets.all(PadaroSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -289,7 +289,7 @@ class _MetricTile extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: PadaroSpace.xs),
           Text(
             value,
             style: theme.textTheme.titleLarge?.copyWith(

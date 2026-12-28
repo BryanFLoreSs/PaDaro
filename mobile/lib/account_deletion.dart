@@ -144,7 +144,7 @@ class _AccountDeletionTileState extends State<AccountDeletionTile> {
         _busy
             ? 'Sending…'
             : pending
-            ? 'Requested ${requestedAt == null ? '' : _shortDate(requestedAt)}'
+            ? '${requestedAt == null ? 'Requested' : 'Requested ${_shortDate(requestedAt)}'}'
                   ' · Tap to cancel'
             : 'Ask an administrator to remove your account',
       ),
@@ -193,7 +193,6 @@ class _RequestDeletionSheetState extends State<_RequestDeletionSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final danger = PadaroStatusColors.of(context).foreground[PadaroTone.danger];
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -253,7 +252,7 @@ class _RequestDeletionSheetState extends State<_RequestDeletionSheet> {
             ),
             const SizedBox(height: PadaroSpace.sm),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: danger),
+              style: PadaroButtonStyles.dangerFilled(context),
               onPressed: () => Navigator.pop(context, _reason.text.trim()),
               child: const Text('Request deletion'),
             ),

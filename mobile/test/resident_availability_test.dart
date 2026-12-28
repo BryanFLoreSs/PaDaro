@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:padaro/main.dart';
 
 void main() {
-  testWidgets('filtering a blocked day hides the drill until dates clear', (
+  testWidgets('filtering a blocked day hides the tractor until dates clear', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -18,8 +18,8 @@ void main() {
     }
 
     await tap(find.text('Enter sample preview'));
-    final drill = find.text('DeWalt 18V Cordless Drill');
-    expect(drill, findsOneWidget);
+    final tractor = find.text('Kubota L4018 4WD Tractor + Rotary Tiller');
+    expect(tractor, findsOneWidget);
     await tap(find.text('Filter by dates'));
     final today = DateTime.now();
     final blockedDay = DateTime(today.year, today.month, today.day + 4);
@@ -31,9 +31,9 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('Save'));
 
-    expect(drill, findsNothing);
-    expect(find.text('Stihl Grass Cutter'), findsOneWidget);
+    expect(tractor, findsNothing);
+    expect(find.text('Kubota DC-70 Plus Combine Harvester'), findsOneWidget);
     await tap(find.byTooltip('Clear date filter'));
-    expect(drill, findsOneWidget);
+    expect(tractor, findsOneWidget);
   });
 }

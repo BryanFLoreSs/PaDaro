@@ -283,37 +283,48 @@ class _PadaroListingThumbnailState extends State<PadaroListingThumbnail> {
       ),
       alignment: Alignment.center,
       child: Icon(
-        Icons.handyman_outlined,
+        Icons.agriculture_outlined,
         size: widget.size * 0.44,
         color: colors.primary.withValues(alpha: 0.75),
       ),
     );
 
+    final isLoadingUrl = widget.listingId != null && !_resolved;
+    final Widget resolvedChild;
     if (_url case final url? when url.isNotEmpty) {
-      return ClipRRect(
+      final cacheWidth = (widget.size * MediaQuery.devicePixelRatioOf(context))
+          .round()
+          .clamp(96, 360);
+      resolvedChild = ClipRRect(
         borderRadius: BorderRadius.circular(PadaroRadius.md),
         child: Image.network(
           url,
           width: widget.size,
           height: widget.size,
           fit: BoxFit.cover,
-          loadingBuilder: (context, child, progress) => progress == null
-              ? child
-              : SizedBox.square(
-                  dimension: widget.size,
-                  child: const PadaroSkeletonImage(),
-                ),
+          cacheWidth: cacheWidth,
+          loadingBuilder: (context, child, progress) =>
+              PadaroSkeletonHandover.fill(
+                loading: progress != null,
+                skeleton: const PadaroSkeletonImage(),
+                child: child,
+              ),
           errorBuilder: (_, _, _) => placeholder(),
         ),
       );
+    } else if (isLoadingUrl) {
+      resolvedChild = const SizedBox.shrink();
+    } else {
+      resolvedChild = placeholder();
     }
-    if (widget.listingId != null && !_resolved) {
-      return SizedBox.square(
-        dimension: widget.size,
-        child: const PadaroSkeletonImage(radius: PadaroRadius.md),
-      );
-    }
-    return placeholder();
+    return SizedBox.square(
+      dimension: widget.size,
+      child: PadaroSkeletonHandover.fill(
+        loading: isLoadingUrl,
+        skeleton: const PadaroSkeletonImage(radius: PadaroRadius.md),
+        child: resolvedChild,
+      ),
+    );
   }
 }
 
@@ -359,22 +370,24 @@ class _ListingPhotosState extends State<ListingPhotos> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
-              subtitle: const Text('Automatically resized & compressed'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
-              subtitle: const Text('Automatically resized & compressed'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Take a photo'),
+                subtitle: const Text('Automatically resized & compressed'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from gallery'),
+                subtitle: const Text('Automatically resized & compressed'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -438,10 +451,7 @@ class _ListingPhotosState extends State<ListingPhotos> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
+            style: PadaroButtonStyles.dangerFilled(dialogContext),
             child: const Text('Remove'),
           ),
         ],
@@ -508,7 +518,7 @@ class _ListingPhotosState extends State<ListingPhotos> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: PadaroSpace.xs),
                       Text(
                         atLimit
                             ? 'Maximum of $kMaxCreateListingPhotos photos reached. Remove one to add another.'
@@ -521,13 +531,7 @@ class _ListingPhotosState extends State<ListingPhotos> {
                   );
                   final addButton = OutlinedButton.icon(
                     onPressed: _busy || atLimit ? null : _chooseSourceAndUpload,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PadaroSpace.md,
-                        vertical: PadaroSpace.sm,
-                      ),
-                    ),
+                    style: PadaroButtonStyles.compactOutlined(context),
                     icon: const Icon(
                       Icons.add_photo_alternate_outlined,
                       size: 18,
@@ -565,123 +569,141 @@ class _ListingPhotosState extends State<ListingPhotos> {
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Could not load photos. Retry'),
               )
-            else if (!snapshot.hasData)
-              widget.editable
-                  ? const SizedBox(
-                      height: 112,
-                      child: PadaroSkeletonImage(radius: PadaroRadius.md),
-                    )
-                  : const SizedBox.shrink()
-            else if (photos!.isEmpty ||
-                (!widget.editable && photos.length <= 1))
-              if (!widget.editable)
-                const SizedBox.shrink()
-              else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PadaroSpace.lg,
-                    vertical: PadaroSpace.lg,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(PadaroRadius.md),
-                    border: Border.all(color: colors.outlineVariant),
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: colors.primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.photo_library_outlined,
-                          size: 22,
-                          color: colors.onPrimaryContainer,
-                        ),
-                      ),
-                      const SizedBox(height: PadaroSpace.sm),
-                      Text(
-                        'No photos uploaded yet',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Auto-compressed to compact WebP before upload',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
+            else if (!snapshot.hasData && !widget.editable)
+              const SizedBox.shrink()
             else
-              Wrap(
-                spacing: PadaroSpace.sm,
-                runSpacing: PadaroSpace.sm,
-                children: [
-                  for (final (index, photo) in photos.indexed)
-                    SizedBox(
-                      width: 140,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              PadaroRadius.md,
-                            ),
-                            child: Image.network(
-                              photo.value,
-                              width: 140,
-                              height: 112,
-                              fit: BoxFit.cover,
-                              semanticLabel: 'Equipment photo ${index + 1}',
-                              loadingBuilder: (context, child, progress) =>
-                                  progress == null
-                                  ? child
-                                  : const SizedBox(
-                                      width: 140,
-                                      height: 112,
-                                      child: PadaroSkeletonImage(),
-                                    ),
-                              errorBuilder: (_, error, stack) => Container(
-                                width: 140,
-                                height: 112,
-                                color: colors.surfaceContainerHigh,
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'Photo unavailable',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
+              PadaroSkeletonHandover(
+                loading: !snapshot.hasData,
+                skeleton: const SizedBox(
+                  height: 112,
+                  child: PadaroSkeletonImage(radius: PadaroRadius.md),
+                ),
+                child: !snapshot.hasData
+                    ? const SizedBox.shrink()
+                    : (photos!.isEmpty ||
+                          (!widget.editable && photos.length <= 1))
+                    ? (!widget.editable
+                          ? const SizedBox.shrink()
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: PadaroSpace.lg,
+                                vertical: PadaroSpace.lg,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(
+                                  PadaroRadius.md,
+                                ),
+                                border: Border.all(
+                                  color: colors.outlineVariant,
                                 ),
                               ),
-                            ),
-                          ),
-                          if (widget.editable)
-                            Semantics(
-                              button: true,
-                              enabled: !_busy,
-                              label: 'Remove equipment photo ${index + 1}',
-                              excludeSemantics: true,
-                              child: TextButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _remove(photo.key),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: colors.error,
-                                  minimumSize: const Size(48, 48),
-                                ),
-                                child: const Text('Remove photo'),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: colors.primaryContainer,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 22,
+                                      color: colors.onPrimaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(height: PadaroSpace.sm),
+                                  Text(
+                                    'No photos uploaded yet',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                  const SizedBox(height: PadaroSpace.xs),
+                                  Text(
+                                    'Automatically optimized for fast upload',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ))
+                    : Wrap(
+                        spacing: PadaroSpace.sm,
+                        runSpacing: PadaroSpace.sm,
+                        children: [
+                          for (final (index, photo) in photos.indexed)
+                            SizedBox(
+                              width: 140,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      PadaroRadius.md,
+                                    ),
+                                    child: Image.network(
+                                      photo.value,
+                                      width: 140,
+                                      height: 112,
+                                      fit: BoxFit.cover,
+                                      semanticLabel:
+                                          'Equipment photo ${index + 1}',
+                                      loadingBuilder:
+                                          (
+                                            context,
+                                            child,
+                                            progress,
+                                          ) => SizedBox(
+                                            width: 140,
+                                            height: 112,
+                                            child: PadaroSkeletonHandover.fill(
+                                              loading: progress != null,
+                                              skeleton:
+                                                  const PadaroSkeletonImage(),
+                                              child: child,
+                                            ),
+                                          ),
+                                      errorBuilder: (_, error, stack) =>
+                                          Container(
+                                            width: 140,
+                                            height: 112,
+                                            color: colors.surfaceContainerHigh,
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              'Photo unavailable',
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        colors.onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ),
+                                    ),
+                                  ),
+                                  if (widget.editable)
+                                    Semantics(
+                                      button: true,
+                                      enabled: !_busy,
+                                      label:
+                                          'Remove equipment photo ${index + 1}',
+                                      excludeSemantics: true,
+                                      child: TextButton(
+                                        onPressed: _busy
+                                            ? null
+                                            : () => _remove(photo.key),
+                                        style: PadaroButtonStyles.dangerText(
+                                          context,
+                                        ),
+                                        child: const Text('Remove photo'),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                         ],
                       ),
-                    ),
-                ],
               ),
           ],
         );

@@ -22,33 +22,33 @@ void main() {
       const categories = [
         {
           'category_id': 1,
-          'category_name': 'Ladders',
-          'description': 'Step ladders and extension ladders',
+          'category_name': 'Generators & pumps',
+          'description': 'Power generators and irrigation water pumps',
         },
         {
           'category_id': 2,
-          'category_name': 'Power tools',
-          'description': 'Drills and powered equipment',
+          'category_name': 'Farm machinery',
+          'description': 'Tractors, hand tractors, and harvesters',
         },
       ];
       const allListings = [
         {
           'listing_id': 10,
-          'item_name': 'Extension ladder',
-          'description': '20ft aluminum ladder for roof checks.',
+          'item_name': 'Honda 3-Inch Water Pump',
+          'description': 'High-flow 3-inch gasoline water pump for irrigation.',
           'rental_rate': null,
           'rate_unit': null,
           'category_id': 1,
-          'category_name': 'Ladders',
+          'category_name': 'Generators & pumps',
         },
         {
           'listing_id': 11,
-          'item_name': 'Cordless drill',
-          'description': '18V hammer drill with two batteries.',
+          'item_name': 'Kubota Hand Tractor',
+          'description': 'Diesel hand tractor with cage wheels.',
           'rental_rate': null,
           'rate_unit': null,
           'category_id': 2,
-          'category_name': 'Power tools',
+          'category_name': 'Farm machinery',
         },
       ];
 
@@ -88,23 +88,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('All categories'), findsOneWidget);
-      expect(find.text('Extension ladder'), findsOneWidget);
-      expect(find.text('Cordless drill'), findsOneWidget);
+      expect(find.text('Honda 3-Inch Water Pump'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
 
       await tester.tap(find.text('All categories'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ladders').last);
+      await tester.tap(find.text('Generators & pumps').last);
       await tester.pumpAndSettle();
 
       expect(searchCalls.last['target_category_id'], 1);
-      expect(find.text('Extension ladder'), findsOneWidget);
-      expect(find.text('Cordless drill'), findsNothing);
-      expect(find.text('Ladders'), findsOneWidget);
+      expect(find.text('Honda 3-Inch Water Pump'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsNothing);
+      expect(find.text('Generators & pumps'), findsOneWidget);
 
       await tester.tap(find.text('View details'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ladders'), findsOneWidget);
+      expect(find.text('Generators & pumps'), findsOneWidget);
     },
   );
 
@@ -125,8 +125,8 @@ void main() {
               return _jsonResponse(request, [
                 {
                   'category_id': 2,
-                  'category_name': 'Power tools',
-                  'description': 'Drills and powered equipment',
+                  'category_name': 'Farm machinery',
+                  'description': 'Tractors, hand tractors, and harvesters',
                 },
               ]);
             case '/rest/v1/rpc/create_equipment_listing':
@@ -167,16 +167,16 @@ void main() {
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Equipment name'),
-      'Hammer drill',
+      'Kubota Hand Tractor',
     );
     await tester.tap(find.text('No category'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Power tools').last);
+    await tester.tap(find.text('Farm machinery').last);
     await tester.pumpAndSettle();
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Description'),
-      'Cordless hammer drill with charger',
+      'Diesel hand tractor with trailer',
     );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Daily rental rate (₱)'),
@@ -187,7 +187,7 @@ void main() {
     await tester.tap(find.text('Create listing'));
     await tester.pumpAndSettle();
 
-    expect(createdParams['equipment_name'], 'Hammer drill');
+    expect(createdParams['equipment_name'], 'Kubota Hand Tractor');
     expect(createdParams['target_category_id'], 2);
     expect(popped, isTrue);
   });
@@ -216,13 +216,13 @@ void main() {
               return _jsonResponse(request, [
                 {
                   'category_id': 1,
-                  'category_name': 'Ladders',
-                  'description': 'Step ladders and extension ladders',
+                  'category_name': 'Generators & pumps',
+                  'description': 'Power generators and irrigation water pumps',
                 },
                 {
                   'category_id': 2,
-                  'category_name': 'Power tools',
-                  'description': 'Drills and powered equipment',
+                  'category_name': 'Farm machinery',
+                  'description': 'Tractors, hand tractors, and harvesters',
                 },
               ]);
             case '/rest/v1/equipment_listings':
@@ -235,8 +235,8 @@ void main() {
                 {
                   'listing_id': 15,
                   'category_id': currentCategoryId,
-                  'item_name': 'Rotary drill',
-                  'description': 'Heavy-duty drill for masonry.',
+                  'item_name': 'Kubota Rotary Tiller',
+                  'description': 'Heavy-duty rotary tiller for upland plots.',
                   'offer_type': 'borrow',
                   'listing_status': 'active',
                   'rental_rate': null,
@@ -282,16 +282,16 @@ void main() {
     await tester.tap(find.text('My listings').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Power tools · Rent · ₱100 deposit'), findsOneWidget);
+    expect(find.text('Farm machinery · Rent · ₱100 deposit'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Edit'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Power tools'));
+    await tester.tap(find.text('Farm machinery'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ladders').last);
+    await tester.tap(find.text('Generators & pumps').last);
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Save changes'));
@@ -300,7 +300,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(savedPatch?['category_id'], 1);
-    expect(find.text('Ladders · Rent · ₱100 deposit'), findsOneWidget);
+    expect(
+      find.text('Generators & pumps · Rent · ₱100 deposit'),
+      findsOneWidget,
+    );
   });
 }
 

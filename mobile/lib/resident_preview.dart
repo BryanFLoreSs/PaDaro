@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'farm_jobs_models.dart';
 import 'farm_jobs_tab.dart';
+import 'nearby_equipment_map.dart';
 import 'padaro_floating_nav_bar.dart';
 import 'padaro_theme_reveal.dart';
+import 'pickup_map.dart';
 import 'resident_app_bar.dart';
 import 'resident_theme.dart';
 import 'resident_ui.dart';
@@ -50,6 +53,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
   (int, int)? _reviewingRequest;
   String _query = '';
   String? _categoryFilter;
+  NearbyLocationSelection? _nearbyLocation;
   final _listings = <ResidentListing>[];
   final _search = TextEditingController();
   final _scroll = ScrollController();
@@ -178,6 +182,49 @@ class _ResidentPreviewState extends State<ResidentPreview> {
       _booking!.stage != _Stage.declined &&
       _booking!.stage != _Stage.returned;
 
+  List<SampleTool> _filteredPreviewTools() {
+    final tools = [
+      ...catalog,
+      for (final (index, listing) in _listings.indexed)
+        _listedTool(listing, listingIndex: index),
+    ];
+    final query = _query.trim().toLowerCase();
+    final dates = _availabilityFilter;
+    final results = tools.where((tool) {
+      final matchesText =
+          (tool.name.toLowerCase().contains(query) ||
+              tool.description.toLowerCase().contains(query)) &&
+          (_categoryFilter == null || tool.category == _categoryFilter) &&
+          (dates == null ||
+              (_conflict(tool, dates) == null &&
+                  !_reservedFor(tool).any((range) => _overlaps(range, dates))));
+      if (!matchesText) return false;
+      final nearby = _nearbyLocation;
+      if (nearby != null &&
+          nearby.radiusKm != null &&
+          tool.coordinates != null) {
+        final meters = distanceMetersBetween(
+          nearby.coordinates,
+          tool.coordinates!,
+        );
+        if (meters > nearby.radiusKm! * 1000.0) return false;
+      }
+      return true;
+    }).toList();
+    if (_nearbyLocation case final nearby?) {
+      results.sort((a, b) {
+        final da = a.coordinates == null
+            ? double.infinity
+            : distanceMetersBetween(nearby.coordinates, a.coordinates!);
+        final db = b.coordinates == null
+            ? double.infinity
+            : distanceMetersBetween(nearby.coordinates, b.coordinates!);
+        return da.compareTo(db);
+      });
+    }
+    return results;
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = switch (_page) {
@@ -189,6 +236,65 @@ class _ResidentPreviewState extends State<ResidentPreview> {
       _Page.owner => 'Owner workspace',
     };
     final isDetail = _page == _Page.details || _page == _Page.request;
+    final previewResults = _page == _Page.explore
+        ? _filteredPreviewTools()
+        : const <SampleTool>[];
+    final pinnedPreviewCount = previewResults
+        .where((t) => t.coordinates != null)
+        .length;
+    final listBody = LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontalPad = constraints.maxWidth > 720
+            ? (constraints.maxWidth - 680) / 2
+            : 16.0;
+        final bottomPad = isDetail
+            ? 24.0
+            : (_page == _Page.explore ? 168.0 : 104.0);
+        return ListView(
+          controller: _scroll,
+          padding: _page == _Page.explore
+              ? EdgeInsets.only(bottom: bottomPad)
+              : EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  PadaroSpace.md,
+                  horizontalPad,
+                  bottomPad,
+                ),
+          children: switch (_page) {
+            _Page.explore => _explore(
+              constraints.maxWidth >= 620,
+              horizontalPad: horizontalPad,
+              results: previewResults,
+            ),
+            _Page.jobs => const [],
+            _Page.details => _details(),
+            _Page.request => _request(),
+            _Page.requests => _tracking(owner: false),
+            _Page.owner => [
+              _Panel(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.inventory_2_outlined),
+                  title: const Text('My listings'),
+                  subtitle: const Text('Add or edit equipment you own'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ResidentListings(listings: _listings),
+                      ),
+                    );
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+              ..._incomingControls(),
+              ..._tracking(owner: true),
+            ],
+          },
+        );
+      },
+    );
     return Stack(
       children: [
         Scaffold(
@@ -210,65 +316,39 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 ),
           body: _page == _Page.jobs
               ? const FarmJobsTab(client: null, previewMode: true)
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final horizontalPad = constraints.maxWidth > 720
-                        ? (constraints.maxWidth - 680) / 2
-                        : 16.0;
-                    final bottomPad = isDetail ? 24.0 : 104.0;
-                    return ListView(
-                      controller: _scroll,
-                      padding: _page == _Page.explore
-                          ? EdgeInsets.only(bottom: bottomPad)
-                          : EdgeInsets.fromLTRB(
-                              horizontalPad,
-                              12,
-                              horizontalPad,
-                              bottomPad,
-                            ),
-                      children: switch (_page) {
-                        _Page.explore => _explore(
-                          constraints.maxWidth >= 620,
-                          horizontalPad: horizontalPad,
-                        ),
-                        _Page.jobs => const [],
-                        _Page.details => _details(),
-                        _Page.request => _request(),
-                        _Page.requests => _tracking(owner: false),
-                        _Page.owner => [
-                          _Panel(
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.inventory_2_outlined),
-                              title: const Text('My listings'),
-                              subtitle: const Text(
-                                'Add or edit equipment you own',
+              : (_page == _Page.explore
+                    ? Stack(
+                        children: [
+                          listBody,
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom:
+                                MediaQuery.paddingOf(context).bottom +
+                                PadaroSpace.md,
+                            child: Center(
+                              child: PadaroFloatingMapButton(
+                                count: pinnedPreviewCount > 0
+                                    ? pinnedPreviewCount
+                                    : null,
+                                onTap: () => _openPreviewMap(previewResults),
                               ),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () async {
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        ResidentListings(listings: _listings),
-                                  ),
-                                );
-                                if (mounted) setState(() {});
-                              },
                             ),
                           ),
-                          ..._incomingControls(),
-                          ..._tracking(owner: true),
                         ],
-                      },
-                    );
-                  },
-                ),
+                      )
+                    : listBody),
           bottomNavigationBar: isDetail
               ? ResidentBarSurface(
                   child: SafeArea(
                     top: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(
+                        PadaroSpace.lg,
+                        PadaroSpace.md,
+                        PadaroSpace.lg,
+                        PadaroSpace.md,
+                      ),
                       child: _page == _Page.details
                           ? FilledButton(
                               onPressed: _active || _tool.owned
@@ -346,7 +426,11 @@ class _ResidentPreviewState extends State<ResidentPreview> {
     );
   }
 
-  List<Widget> _explore(bool twoColumns, {double horizontalPad = 16}) {
+  List<Widget> _explore(
+    bool twoColumns, {
+    double horizontalPad = 16,
+    required List<SampleTool> results,
+  }) {
     final tools = [
       ...catalog,
       for (final (index, listing) in _listings.indexed)
@@ -356,18 +440,24 @@ class _ResidentPreviewState extends State<ResidentPreview> {
       ..sort();
     final query = _query.trim().toLowerCase();
     final dates = _availabilityFilter;
-    final results = tools.where((tool) {
-      return (tool.name.toLowerCase().contains(query) ||
-              tool.description.toLowerCase().contains(query)) &&
-          (_categoryFilter == null || tool.category == _categoryFilter) &&
-          (dates == null ||
-              (_conflict(tool, dates) == null &&
-                  !_reservedFor(tool).any((range) => _overlaps(range, dates))));
+    final matchingJobs = sampleFarmJobs().where((job) {
+      if (query.isEmpty) return true;
+      final haystack = [
+        job.title,
+        job.description,
+        job.cropType ?? '',
+        job.locationText,
+        job.taskType.label,
+      ].join(' ').toLowerCase();
+      return haystack.contains(query);
     }).toList();
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final jobCardHeight =
+        186.0 + (textScale > 1.0 ? (textScale - 1.0) * 96.0 : 0.0);
     final columns = twoColumns ? 2 : 1;
     return [
       PadaroExploreHero(
-        title: 'Tools near you',
+        title: 'Equipment near you',
         subtitle: 'Bukidnon · Philippines',
         topInset: MediaQuery.paddingOf(context).top,
         backgroundArtAsset: 'assets/art/home_farming_hero.png',
@@ -375,7 +465,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
         topBar: Row(
           children: [
             const ResidentBrandMark(size: 30),
-            const SizedBox(width: PadaroSpace.sm + 2),
+            const SizedBox(width: PadaroSpace.md),
             Expanded(
               child: Text(
                 'PaDaro',
@@ -396,6 +486,42 @@ class _ResidentPreviewState extends State<ResidentPreview> {
             ),
           ],
         ),
+        locationChip: PadaroFilterChip(
+          label: _nearbyLocation == null
+              ? 'Near me'
+              : 'Near ${_nearbyLocation!.label}',
+          icon: Icons.location_on_outlined,
+          selected: _nearbyLocation != null,
+          onTap: () async {
+            final picked = await Navigator.of(context).push<PickupPinSelection>(
+              MaterialPageRoute(
+                builder: (_) => PickupPinPickerScreen(
+                  initial: _nearbyLocation?.coordinates,
+                  title: 'Choose your area',
+                  instructionText: 'Drag the map to choose where to search nearby equipment.',
+                  confirmLabel: 'Show equipment near here',
+                  saveAsUsualPickup: false,
+                ),
+              ),
+            );
+            if (!mounted || picked == null) return;
+            final label = (picked.city?.trim().isNotEmpty ?? false)
+                ? picked.city!.trim()
+                : extractCityLabel(picked.suggestedAddress) ??
+                      picked.coordinates.formatted;
+            setState(() {
+              _nearbyLocation = NearbyLocationSelection(
+                coordinates: picked.coordinates,
+                label: label,
+                radiusKm: _nearbyLocation?.radiusKm,
+              );
+            });
+          },
+          onClear: _nearbyLocation == null
+              ? null
+              : () => setState(() => _nearbyLocation = null),
+          clearTooltip: 'Clear location',
+        ),
         searchBar: PadaroFloatingSearchBar(
           controller: _search,
           hintText: 'Search equipment',
@@ -414,7 +540,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
           children: [
             PadaroAvailabilityBanner(
               headline:
-                  '${results.length} ${results.length == 1 ? 'tool' : 'tools'} ready',
+                  '${results.length} ${results.length == 1 ? 'listing' : 'listings'} ready',
               detail: dates == null
                   ? 'Rent equipment nearby'
                   : 'Available ${_range(dates)}',
@@ -457,12 +583,12 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: PadaroSpace.lg),
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: PadaroSpace.md),
               child: Wrap(
-                spacing: 12,
-                runSpacing: 4,
+                spacing: PadaroSpace.md,
+                runSpacing: PadaroSpace.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
@@ -483,7 +609,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('No tools match your search.'),
+                    const Text('No equipment matches your search.'),
                     TextButton(
                       onPressed: () => setState(() {
                         _search.clear();
@@ -504,7 +630,9 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(
-                          right: twoColumns && tool == results[index] ? 12 : 0,
+                          right: twoColumns && tool == results[index]
+                              ? PadaroSpace.md
+                              : 0,
                         ),
                         child: _catalogCard(tool, compact: !twoColumns),
                       ),
@@ -512,6 +640,42 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                   if (twoColumns && index + 1 == results.length) const Spacer(),
                 ],
               ),
+            if (matchingJobs.isNotEmpty) ...[
+              const SizedBox(height: PadaroSpace.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Farm jobs near you',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _open(_Page.jobs),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: const Text('See all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: PadaroSpace.xs),
+              SizedBox(
+                height: jobCardHeight,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(vertical: PadaroSpace.xs),
+                  itemCount: matchingJobs.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: PadaroSpace.md),
+                  itemBuilder: (context, index) => FarmJobExploreCard(
+                    job: matchingJobs[index],
+                    onTap: () => _open(_Page.jobs),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -532,7 +696,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: PadaroSpace.xs),
         Text(
           'Listed by ${tool.owner}',
           style: TextStyle(
@@ -541,9 +705,13 @@ class _ResidentPreviewState extends State<ResidentPreview> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: PadaroSpace.sm),
         Text(
-          tool.offer,
+          [
+            tool.offer,
+            if (_nearbyLocation != null && tool.coordinates != null)
+              '${formatNearbyDistance(distanceMetersBetween(_nearbyLocation!.coordinates, tool.coordinates!))} away',
+          ].join(' · '),
           style: TextStyle(
             color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.w700,
@@ -563,7 +731,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
           },
           child: compact
               ? Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(PadaroSpace.md),
                   child: Row(
                     children: [
                       ClipRRect(
@@ -573,7 +741,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                           child: _ToolPhoto(tool, aspectRatio: 1),
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: PadaroSpace.lg),
                       Expanded(child: details),
                       Icon(
                         Icons.chevron_right,
@@ -586,9 +754,83 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _ToolPhoto(tool, aspectRatio: 1.8),
-                    Padding(padding: const EdgeInsets.all(14), child: details),
+                    Padding(
+                      padding: const EdgeInsets.all(PadaroSpace.lg),
+                      child: details,
+                    ),
                   ],
                 ),
+        ),
+      ),
+    );
+  }
+
+  void _openPreviewMap(List<SampleTool> tools, {SampleTool? focusTool}) {
+    final pinnedTools = tools
+        .asMap()
+        .entries
+        .where((e) => e.value.coordinates != null)
+        .toList();
+    final items = [
+      for (final entry in pinnedTools)
+        NearbyEquipmentItem(
+          id: entry.key + 1,
+          title: entry.value.name,
+          priceLabel: '₱${entry.value.rate}',
+          category: entry.value.category,
+          pickupLocation: entry.value.pickupLocation,
+          coordinates: entry.value.coordinates!,
+          photoAsset: entry.value.image,
+        ),
+    ];
+    final focusIndex = focusTool == null
+        ? null
+        : pinnedTools.indexWhere((e) => identical(e.value, focusTool));
+    final previewJobs = focusTool == null
+        ? [
+            for (final job in sampleFarmJobs())
+              if (job.coordinates != null)
+                NearbyEquipmentItem(
+                  id: job.jobId,
+                  kind: NearbyMapPinKind.job,
+                  title: job.title,
+                  priceLabel: job.paySummary,
+                  priceUnitSuffix: '',
+                  category: job.taskType.label,
+                  badgeLabel: job.cropType != null
+                      ? '${job.taskType.label} · ${job.cropType}'
+                      : job.taskType.label,
+                  pickupLocation: job.locationText,
+                  coordinates: job.coordinates!,
+                  icon: job.taskType.icon,
+                ),
+          ]
+        : const <NearbyEquipmentItem>[];
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NearbyEquipmentMapScreen(
+          items: items,
+          jobItems: previewJobs,
+          initialLocation: _nearbyLocation,
+          initialFocusedItemId: focusIndex != null && focusIndex >= 0
+              ? focusIndex + 1
+              : null,
+          onLocationChanged: (selection) {
+            if (mounted) setState(() => _nearbyLocation = selection);
+          },
+          onSelectItem: (selected) {
+            Navigator.of(context).pop();
+            final matched = pinnedTools[selected.id - 1].value;
+            setState(() {
+              _tool = matched;
+              _dates = _availabilityFilter;
+            });
+            _open(_Page.details);
+          },
+          onSelectJob: (selected) {
+            Navigator.of(context).pop();
+            setState(() => _page = _Page.jobs);
+          },
         ),
       ),
     );
@@ -602,24 +844,66 @@ class _ResidentPreviewState extends State<ResidentPreview> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Tag(_tool.offer),
-          const SizedBox(height: 12),
+          const SizedBox(height: PadaroSpace.md),
           Text(_tool.description),
         ],
       ),
     ),
+    if (_tool.coordinates case final coords?)
+      _Panel(
+        child: Row(
+          children: [
+            Icon(
+              Icons.pin_drop_rounded,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: PadaroSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pickup location',
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    [
+                      if (_tool.pickupLocation case final loc?)
+                        loc
+                      else
+                        'Pinned on map',
+                      if (_nearbyLocation case final nearby?)
+                        '${formatNearbyDistance(distanceMetersBetween(nearby.coordinates, coords))} away',
+                    ].join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _openPreviewMap([_tool], focusTool: _tool),
+              icon: const Icon(Icons.map_outlined, size: 16),
+              label: const Text('View on map'),
+            ),
+          ],
+        ),
+      ),
     _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Availability', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: PadaroSpace.sm),
           if (_blockedFor(_tool).isEmpty && _reservedFor(_tool).isEmpty)
             const Text('No unavailable dates in the next 90 days.'),
           for (final range in _blockedFor(_tool))
             Text('Not available: ${_range(range)}'),
           for (final range in _reservedFor(_tool))
             Text('Reserved: ${_range(range)}'),
-          const SizedBox(height: 4),
+          const SizedBox(height: PadaroSpace.xs),
           Text(
             'Unavailable days are greyed out when you pick dates.',
             style: TextStyle(
@@ -664,13 +948,15 @@ class _ResidentPreviewState extends State<ResidentPreview> {
             _Tag(_tool.offer),
             if (_tool.rents && dates != null && error == null)
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: PadaroSpace.md),
                 child: Text(
                   '₱${_tool.rate * _days(dates)} total · ${_dayCount(_days(dates))}',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: PadaroTextStyles.numeric(
+                    Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PadaroSpace.md),
             const Text(
               'The owner must approve your request to reserve the dates. '
               'After approval, give the owner the deposit before pickup. '
@@ -741,7 +1027,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
             if (_reviewingRequest != null && _booking != null)
               TextButton(
                 onPressed: () => setState(() => _reviewingRequest = null),
-                child: const Text('Back to the cordless drill request'),
+                child: const Text('Back to the sample rental request'),
               ),
           ],
         ),
@@ -779,7 +1065,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 color: Theme.of(context).colorScheme.primary,
                 size: 32,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: PadaroSpace.md),
               Text(
                 owner ? 'No incoming requests' : 'No requests yet',
                 style: Theme.of(context).textTheme.titleLarge,
@@ -821,12 +1107,12 @@ class _ResidentPreviewState extends State<ResidentPreview> {
               stage.label,
               attention: stage == _Stage.pending || stage == _Stage.declined,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PadaroSpace.md),
             Text(
               currentTool.name,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: PadaroSpace.xs),
             Text(_range(booking.dates)),
             if (stage.index >= _Stage.approved.index)
               Text('Return due ${_date(due)}'),
@@ -941,7 +1227,10 @@ class _ResidentPreviewState extends State<ResidentPreview> {
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
+  const _Panel({
+    required this.child,
+    this.padding = const EdgeInsets.all(PadaroSpace.xl),
+  });
   final Widget child;
   final EdgeInsets padding;
 
@@ -949,7 +1238,7 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: PadaroSpace.lg),
       child: Padding(padding: padding, child: child),
     );
   }
@@ -962,7 +1251,7 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.only(bottom: PadaroSpace.lg),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -971,7 +1260,7 @@ class _Heading extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: PadaroSpace.xs),
         Text(
           subtitle,
           style: TextStyle(
@@ -1012,7 +1301,7 @@ class _ToolPhoto extends StatelessWidget {
       null => ColoredBox(
         color: Theme.of(context).colorScheme.primaryContainer,
         child: Icon(
-          Icons.handyman_outlined,
+          Icons.agriculture_outlined,
           size: 52,
           color: Theme.of(context).colorScheme.onPrimaryContainer,
         ),

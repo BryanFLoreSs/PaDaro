@@ -637,8 +637,8 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
       final detail = e.details is Map ? e.details['error']?.toString() : null;
       setState(() {
         _errorMessage = detail != null && detail.isNotEmpty
-            ? '$detail (HTTP ${e.status})'
-            : 'Could not open PayMongo GCash checkout (HTTP ${e.status}). Try again.';
+            ? detail
+            : 'Could not open PayMongo GCash checkout. Try again.';
       });
     } catch (_) {
       if (!mounted) return;
@@ -971,93 +971,101 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
           }
 
           return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PadaroSpace.lg,
-                0,
-                PadaroSpace.lg,
-                PadaroSpace.lg,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Confirm item returned',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: PadaroSpace.xs),
-                  Text(
-                    'Confirm you received the item in good condition. Remaining booked dates will be freed immediately.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: PadaroSpace.md),
-                  Text(
-                    'Return proof photo (optional)',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: PadaroSpace.xs),
-                  Wrap(
-                    spacing: PadaroSpace.sm,
-                    runSpacing: PadaroSpace.xs,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: uploadingPhoto
-                            ? null
-                            : () => pickPhoto(ImageSource.camera),
-                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                        label: const Text('Take photo'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: uploadingPhoto
-                            ? null
-                            : () => pickPhoto(ImageSource.gallery),
-                        icon: const Icon(
-                          Icons.photo_library_outlined,
-                          size: 18,
-                        ),
-                        label: const Text('Gallery'),
-                      ),
-                    ],
-                  ),
-                  if (uploadedPhotoPath != null &&
-                      uploadedPhotoPath!.isNotEmpty) ...[
-                    const SizedBox(height: PadaroSpace.xs),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  PadaroSpace.lg,
+                  0,
+                  PadaroSpace.lg,
+                  PadaroSpace.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      'Proof photo attached.',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.primary,
+                      'Confirm item returned',
+                      style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                  if (sheetError != null) ...[
                     const SizedBox(height: PadaroSpace.xs),
                     Text(
-                      sheetError!,
+                      'Confirm you received the item in good condition. Remaining booked dates will be freed immediately.',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.error,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: PadaroSpace.md),
+                    Text(
+                      'Return proof photo (optional)',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: PadaroSpace.xs),
+                    Wrap(
+                      spacing: PadaroSpace.sm,
+                      runSpacing: PadaroSpace.xs,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: uploadingPhoto
+                              ? null
+                              : () => pickPhoto(ImageSource.camera),
+                          icon: const Icon(
+                            Icons.photo_camera_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Take photo'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: uploadingPhoto
+                              ? null
+                              : () => pickPhoto(ImageSource.gallery),
+                          icon: const Icon(
+                            Icons.photo_library_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Gallery'),
+                        ),
+                      ],
+                    ),
+                    if (uploadedPhotoPath != null &&
+                        uploadedPhotoPath!.isNotEmpty) ...[
+                      const SizedBox(height: PadaroSpace.xs),
+                      Text(
+                        'Proof photo attached.',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                    if (sheetError != null) ...[
+                      const SizedBox(height: PadaroSpace.xs),
+                      Text(
+                        sheetError!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.error,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: PadaroSpace.md),
+                    FilledButton(
+                      onPressed: uploadingPhoto
+                          ? null
+                          : () => Navigator.pop(sheetContext, true),
+                      child: Text(
+                        uploadingPhoto
+                            ? 'Uploading photo…'
+                            : 'Confirm item returned',
                       ),
                     ),
                   ],
-                  const SizedBox(height: PadaroSpace.md),
-                  FilledButton(
-                    onPressed: uploadingPhoto
-                        ? null
-                        : () => Navigator.pop(sheetContext, true),
-                    child: Text(
-                      uploadingPhoto
-                          ? 'Uploading photo…'
-                          : 'Confirm item returned',
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           );
@@ -1251,10 +1259,10 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                 ? null
                                 : () => Navigator.pop(context, _changed),
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xffd7e8df),
+                              foregroundColor: const Color(0xfff5f5f4),
                               minimumSize: const Size(48, 48),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
+                                horizontal: PadaroSpace.xs,
                               ),
                             ),
                             icon: const Icon(
@@ -1268,7 +1276,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: PadaroSpace.md,
-                                vertical: 6,
+                                vertical: PadaroSpace.sm,
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.14),
@@ -1311,13 +1319,13 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                         const SizedBox(height: PadaroSpace.xs),
                         Wrap(
                           spacing: PadaroSpace.sm,
-                          runSpacing: 4,
+                          runSpacing: PadaroSpace.xs,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               counterpart,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: const Color(0xffc7ddd1),
+                                color: const Color(0xffd6d3d1),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1334,7 +1342,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                         ),
                       ],
                       if (data.pickupLocation case final String pickup) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: PadaroSpace.xs),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1343,15 +1351,15 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                               child: Icon(
                                 Icons.location_on_outlined,
                                 size: 14,
-                                color: Color(0xffc7ddd1),
+                                color: Color(0xffd6d3d1),
                               ),
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: PadaroSpace.xs),
                             Expanded(
                               child: Text(
                                 'Pickup: $pickup',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: const Color(0xffc7ddd1),
+                                  color: const Color(0xffd6d3d1),
                                 ),
                               ),
                             ),
@@ -1430,7 +1438,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                           ),
                           children: [
                             ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 46),
+                              constraints: const BoxConstraints(minHeight: 48),
                               child: OutlinedButton.icon(
                                 onPressed: () => Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -1577,7 +1585,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                       color: topBg,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: PadaroSpace.lg,
-                                        vertical: PadaroSpace.sm + 2,
+                                        vertical: PadaroSpace.md,
                                       ),
                                       child: Row(
                                         children: [
@@ -1590,7 +1598,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                             size: 16,
                                             color: topFg,
                                           ),
-                                          const SizedBox(width: 6),
+                                          const SizedBox(width: PadaroSpace.sm),
                                           Expanded(
                                             child: Text(
                                               data.turnBannerTitle,
@@ -1623,9 +1631,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                 ),
                                           ),
                                         ),
-                                        const SizedBox(
-                                          height: PadaroSpace.xs + 2,
-                                        ),
+                                        const SizedBox(height: PadaroSpace.sm),
                                         Text(
                                           data.activeStepBody,
                                           style: theme.textTheme.bodyMedium
@@ -1732,7 +1738,9 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                       size: 16,
                                                       color: colors.primary,
                                                     ),
-                                                    const SizedBox(width: 6),
+                                                    const SizedBox(
+                                                      width: PadaroSpace.sm,
+                                                    ),
                                                     Expanded(
                                                       child: Text(
                                                         data.paymentStatus !=
@@ -1777,20 +1785,19 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                       : data.depositIsRefundable
                                                       ? 'Refundable deposit ${data.formattedDeposit} · Rental'
                                                       : 'Deposit covered with ${data.trustPointsUsed} Trust Points (non-refundable) · Rental',
-                                                  style: theme
-                                                      .textTheme
-                                                      .bodySmall
-                                                      ?.copyWith(
-                                                        color: colors
-                                                            .onSurfaceVariant,
-                                                        fontFeatures: const [
-                                                          FontFeature.tabularFigures(),
-                                                        ],
-                                                      ),
+                                                  style: PadaroTextStyles.numeric(
+                                                    theme.textTheme.bodySmall
+                                                        ?.copyWith(
+                                                          color: colors
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                  ),
                                                 ),
                                                 if (data.discountPercent >
                                                     0) ...[
-                                                  const SizedBox(height: 4),
+                                                  const SizedBox(
+                                                    height: PadaroSpace.xs,
+                                                  ),
                                                   Text(
                                                     '${data.discountPercent}% tier discount applied to deposit & rental fee',
                                                     style: theme
@@ -1861,7 +1868,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                     data.paymentStatus ==
                                                         'failed') ...[
                                                   const SizedBox(
-                                                    height: PadaroSpace.xs + 2,
+                                                    height: PadaroSpace.sm,
                                                   ),
                                                   PadaroStatusChip(
                                                     label: switch (data
@@ -1899,7 +1906,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                             Container(
                                               width: double.infinity,
                                               padding: const EdgeInsets.all(
-                                                PadaroSpace.sm + 2,
+                                                PadaroSpace.md,
                                               ),
                                               decoration: BoxDecoration(
                                                 color:
@@ -1918,13 +1925,15 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                                 .ceil()
                                                     ? 'Your On-App Balance: ${wallet.formattedBalance} · Trust Points: ${wallet.trustPoints} pts (need ${data.effectiveDeposit.ceil()} pts for deposit)'
                                                     : 'Your On-App Balance: ${wallet.formattedBalance} · Trust Points: ${wallet.trustPoints} pts',
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                      color: colors
-                                                          .onSurfaceVariant,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
+                                                style: PadaroTextStyles.numeric(
+                                                  theme.textTheme.bodySmall
+                                                      ?.copyWith(
+                                                        color: colors
+                                                            .onSurfaceVariant,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -2047,7 +2056,9 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                               .foreground[PadaroTone
                                                               .info],
                                                     ),
-                                                    const SizedBox(width: 6),
+                                                    const SizedBox(
+                                                      width: PadaroSpace.sm,
+                                                    ),
                                                     Text(
                                                       'Early return requested',
                                                       style: theme
@@ -2064,7 +2075,9 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                     ),
                                                   ],
                                                 ),
-                                                const SizedBox(height: 4),
+                                                const SizedBox(
+                                                  height: PadaroSpace.xs,
+                                                ),
                                                 Text(
                                                   _formatTimestamp(
                                                     context,
@@ -2081,7 +2094,9 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                                 if (data.earlyReturnNote
                                                     case final String note
                                                     when note.isNotEmpty) ...[
-                                                  const SizedBox(height: 6),
+                                                  const SizedBox(
+                                                    height: PadaroSpace.sm,
+                                                  ),
                                                   Text(
                                                     note,
                                                     style: theme
@@ -2137,7 +2152,7 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                             ReturnProofPhotoCard(
                                               client: widget.client,
                                               objectPath: lPhoto,
-                                              label: 'Lender return proof',
+                                              label: 'Owner return proof',
                                             ),
                                         ],
                                         if (data.transactionStatus ==
@@ -2178,7 +2193,8 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                           ConstrainedBox(
                                             constraints: const BoxConstraints(
                                               minWidth: double.infinity,
-                                              minHeight: 52,
+                                              minHeight:
+                                                  PadaroControlHeight.standard,
                                             ),
                                             child: FilledButton(
                                               onPressed: _busy
@@ -2231,11 +2247,10 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                               onPressed: _busy
                                                   ? null
                                                   : _decline,
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor:
-                                                    status.foreground[PadaroTone
-                                                        .danger],
-                                              ),
+                                              style:
+                                                  PadaroButtonStyles.dangerOutlined(
+                                                    context,
+                                                  ),
                                               child: const Text(
                                                 'Decline request',
                                               ),
@@ -2253,11 +2268,10 @@ class _ResidentHandoverPassScreenState extends State<ResidentHandoverPassScreen>
                                             ),
                                             child: OutlinedButton(
                                               onPressed: _busy ? null : _cancel,
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor:
-                                                    status.foreground[PadaroTone
-                                                        .danger],
-                                              ),
+                                              style:
+                                                  PadaroButtonStyles.dangerOutlined(
+                                                    context,
+                                                  ),
                                               child: const Text(
                                                 'Cancel request',
                                               ),
@@ -2394,9 +2408,9 @@ class _HeaderMetaCard extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: const Color(0xffc2dacd)),
+              ?.copyWith(color: const Color(0xffd6d3d1)),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: PadaroSpace.xs),
         Text(
           value,
           maxLines: 2,
@@ -2438,8 +2452,8 @@ class _CompletedStepsCard extends StatelessWidget {
               ),
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: PadaroSpace.md + 2,
-                vertical: PadaroSpace.sm + 2,
+                horizontal: PadaroSpace.lg,
+                vertical: PadaroSpace.md,
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -2476,13 +2490,13 @@ class _CompletedStepsCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         checkBadge,
-                        const SizedBox(width: PadaroSpace.sm + 2),
+                        const SizedBox(width: PadaroSpace.md),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               titleText,
-                              const SizedBox(height: 2),
+                              const SizedBox(height: PadaroSpace.xs),
                               subtitleText,
                             ],
                           ),
@@ -2493,7 +2507,7 @@ class _CompletedStepsCard extends StatelessWidget {
                   return Row(
                     children: [
                       checkBadge,
-                      const SizedBox(width: PadaroSpace.sm + 2),
+                      const SizedBox(width: PadaroSpace.md),
                       Expanded(child: titleText),
                       const SizedBox(width: PadaroSpace.sm),
                       subtitleText,
@@ -2525,7 +2539,7 @@ class _UpcomingStepTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.all(PadaroSpace.md + 2),
+      padding: const EdgeInsets.all(PadaroSpace.lg),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(PadaroRadius.lg),
@@ -2560,7 +2574,7 @@ class _UpcomingStepTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: PadaroSpace.xs),
                 Text(
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(

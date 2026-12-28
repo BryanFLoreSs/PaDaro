@@ -78,7 +78,7 @@ class PadaroHeroTopBar extends StatelessWidget {
     return Row(
       children: [
         const ResidentBrandMark(size: 30),
-        const SizedBox(width: PadaroSpace.sm + 2),
+        const SizedBox(width: PadaroSpace.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

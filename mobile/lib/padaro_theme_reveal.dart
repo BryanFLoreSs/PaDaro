@@ -72,7 +72,7 @@ class _PadaroThemeRevealHostState extends State<PadaroThemeRevealHost>
   }
 
   Future<void> _animateThemeSwitch(ThemeMode nextMode, {Offset? origin}) async {
-    if (_animating) {
+    if (_animating || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       await setPadaroThemeMode(nextMode);
       return;
     }
@@ -204,25 +204,23 @@ class PadaroThemeToggleButton extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
 
-    return Tooltip(
-      message: label,
-      child: IconButton(
-        onPressed: () => _toggle(context),
-        icon: AnimatedSwitcher(
-          duration: PadaroMotion.of(context, PadaroMotion.medium),
-          transitionBuilder: (child, animation) => RotationTransition(
-            turns: Tween<double>(begin: 0.75, end: 1.0).animate(animation),
-            child: FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: animation, child: child),
-            ),
+    return IconButton(
+      tooltip: label,
+      onPressed: () => _toggle(context),
+      icon: AnimatedSwitcher(
+        duration: PadaroMotion.of(context, PadaroMotion.medium),
+        transitionBuilder: (child, animation) => RotationTransition(
+          turns: Tween<double>(begin: 0.75, end: 1.0).animate(animation),
+          child: FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(scale: animation, child: child),
           ),
-          child: Icon(
-            isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-            key: ValueKey(isDark),
-            color: colors.onSurface,
-            size: 22,
-          ),
+        ),
+        child: Icon(
+          isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          key: ValueKey(isDark),
+          color: colors.onSurface,
+          size: 22,
         ),
       ),
     );
@@ -387,7 +385,7 @@ class _PadaroPullCordSwitchState extends State<PadaroPullCordSwitch>
     final chainColor = isDark
         ? Colors.white.withValues(alpha: 0.55)
         : colors.onSurface.withValues(alpha: 0.45);
-    final knobBg = isDark ? const Color(0xff26262e) : const Color(0xff18181c);
+    final knobBg = isDark ? const Color(0xff2b2825) : const Color(0xff1c1917);
     final knobBorder = armed
         ? colors.primary
         : (isDark
@@ -395,7 +393,7 @@ class _PadaroPullCordSwitchState extends State<PadaroPullCordSwitch>
               : Colors.black.withValues(alpha: 0.14));
     final knobIconColor = isDark
         ? const Color(0xfffde68a)
-        : const Color(0xfff4f4f6);
+        : const Color(0xfff5f5f4);
 
     final label = isDark
         ? 'Pull cord to switch to light mode'

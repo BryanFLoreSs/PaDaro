@@ -9,10 +9,9 @@ void main() {
         'audience': 'user',
         'category': 'booking_request',
         'title': 'New booking request',
-        'body': 'Ana wants to borrow your ladder.',
+        'body': 'Ana wants to rent your Honda Water Pump.',
         'action_type': 'open_chat',
-        'action_payload':
-            '{"request_id": 7, "listing_id": 3, "listing_name": "Ladder"}',
+        'action_payload': '{"request_id": 7, "listing_id": 3, "listing_name": "Honda Water Pump"}',
         'created_at': '2026-12-08T10:00:00Z',
       });
 
@@ -22,7 +21,7 @@ void main() {
       expect(item.actionType, 'open_chat');
       expect(item.requestId, 7);
       expect(item.listingId, 3);
-      expect(item.listingName, 'Ladder');
+      expect(item.listingName, 'Honda Water Pump');
       expect(item.isRead, isFalse);
     });
 

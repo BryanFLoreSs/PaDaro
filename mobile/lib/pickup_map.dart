@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart' as geo;
@@ -29,6 +30,11 @@ const double kPickupArrivalThresholdMeters = 35;
 const String _kSavedPinLatKey = 'padaro_usual_pickup_lat';
 const String _kSavedPinLngKey = 'padaro_usual_pickup_lng';
 const String _kSavedPinLabelKey = 'padaro_usual_pickup_label';
+
+const String _kNearbyLatKey = 'padaro_nearby_lat';
+const String _kNearbyLngKey = 'padaro_nearby_lng';
+const String _kNearbyLabelKey = 'padaro_nearby_label';
+const String _kNearbyRadiusKmKey = 'padaro_nearby_radius_km';
 
 /// Quick Bukidnon town presets for one-tap jumping in the pin picker.
 const List<({String label, PickupCoordinates coords})> kMapPresets = [
@@ -77,10 +83,15 @@ class PickupCoordinates {
 /// Result returned when an owner confirms a pickup pin on the map.
 @immutable
 class PickupPinSelection {
-  const PickupPinSelection({required this.coordinates, this.suggestedAddress});
+  const PickupPinSelection({
+    required this.coordinates,
+    this.suggestedAddress,
+    this.city,
+  });
 
   final PickupCoordinates coordinates;
   final String? suggestedAddress;
+  final String? city;
 }
 
 /// Persists the owner's most recently confirmed pickup pin locally so they can
@@ -117,9 +128,132 @@ Future<PickupPinSelection?> loadUsualPickupPin() async {
   }
 }
 
-/// Free OpenStreetMap Nominatim reverse geocoding to turn coordinates into a
-/// readable street/landmark label. Returns `null` if offline or rate-limited.
-Future<String?> reverseGeocodePickup(PickupCoordinates coords) async {
+/// Computes great-circle distance in meters between two coordinates using the
+/// Haversine formula (pure Dart, safe in headless unit tests).
+double distanceMetersBetween(PickupCoordinates a, PickupCoordinates b) {
+  const earthRadiusMeters = 6371000.0;
+  final dLat = (b.lat - a.lat) * (math.pi / 180.0);
+  final dLng = (b.lng - a.lng) * (math.pi / 180.0);
+  final lat1 = a.lat * (math.pi / 180.0);
+  final lat2 = b.lat * (math.pi / 180.0);
+  final sinHalfLat = math.sin(dLat / 2);
+  final sinHalfLng = math.sin(dLng / 2);
+  final h =
+      sinHalfLat * sinHalfLat +
+      math.cos(lat1) * math.cos(lat2) * sinHalfLng * sinHalfLng;
+  return 2 * earthRadiusMeters * math.asin(math.sqrt(h.clamp(0.0, 1.0)));
+}
+
+/// Formats a distance in meters into a compact nearby label (`450 m`, `1.5 km`, `14 km`).
+String formatNearbyDistance(double meters) {
+  if (meters < 1000) return '${meters.round()} m';
+  if (meters < 10000) return '${(meters / 1000).toStringAsFixed(1)} km';
+  return '${(meters / 1000).round()} km';
+}
+
+/// User-selected search center and optional radius for "Near me" browsing.
+@immutable
+class NearbyLocationSelection {
+  const NearbyLocationSelection({
+    required this.coordinates,
+    required this.label,
+    this.radiusKm,
+  });
+
+  final PickupCoordinates coordinates;
+  final String label;
+  final double? radiusKm;
+
+  NearbyLocationSelection copyWith({
+    PickupCoordinates? coordinates,
+    String? label,
+    double? radiusKm,
+    bool clearRadius = false,
+  }) {
+    return NearbyLocationSelection(
+      coordinates: coordinates ?? this.coordinates,
+      label: label ?? this.label,
+      radiusKm: clearRadius ? null : (radiusKm ?? this.radiusKm),
+    );
+  }
+}
+
+/// Persists the user's selected nearby search location and radius.
+Future<void> saveNearbyLocation(NearbyLocationSelection selection) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_kNearbyLatKey, selection.coordinates.lat);
+    await prefs.setDouble(_kNearbyLngKey, selection.coordinates.lng);
+    await prefs.setString(_kNearbyLabelKey, selection.label);
+    if (selection.radiusKm != null) {
+      await prefs.setDouble(_kNearbyRadiusKmKey, selection.radiusKm!);
+    } else {
+      await prefs.remove(_kNearbyRadiusKmKey);
+    }
+  } catch (_) {
+    // Non-critical convenience cache.
+  }
+}
+
+/// Loads the user's previously selected nearby search location, if any.
+Future<NearbyLocationSelection?> loadNearbyLocation() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final lat = prefs.getDouble(_kNearbyLatKey);
+    final lng = prefs.getDouble(_kNearbyLngKey);
+    if (lat == null || lng == null) return null;
+    final label = prefs.getString(_kNearbyLabelKey);
+    return NearbyLocationSelection(
+      coordinates: PickupCoordinates(lat: lat, lng: lng),
+      label: (label != null && label.trim().isNotEmpty)
+          ? label.trim()
+          : PickupCoordinates(lat: lat, lng: lng).formatted,
+      radiusKm: prefs.getDouble(_kNearbyRadiusKmKey),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Clears the persisted nearby search location.
+Future<void> clearNearbyLocation() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kNearbyLatKey);
+    await prefs.remove(_kNearbyLngKey);
+    await prefs.remove(_kNearbyLabelKey);
+    await prefs.remove(_kNearbyRadiusKmKey);
+  } catch (_) {
+    // Non-critical convenience cache.
+  }
+}
+
+/// Extracts the city/municipality segment from a comma-separated address.
+String? extractCityLabel(String? address) {
+  if (address == null) return null;
+  final parts = address
+      .split(',')
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return null;
+  return parts.last;
+}
+
+/// Result of reverse geocoding coordinates into a street address and city.
+@immutable
+class ReverseGeocodeResult {
+  const ReverseGeocodeResult({this.address, this.city});
+
+  final String? address;
+  final String? city;
+}
+
+/// Free OpenStreetMap Nominatim reverse geocoding returning both the full
+/// street/landmark label and the city/municipality name.
+Future<ReverseGeocodeResult> reverseGeocodePickupDetails(
+  PickupCoordinates coords,
+) async {
   try {
     final uri = Uri.parse(
       'https://nominatim.openstreetmap.org/reverse'
@@ -128,9 +262,11 @@ Future<String?> reverseGeocodePickup(PickupCoordinates coords) async {
     final response = await http
         .get(uri, headers: {'User-Agent': 'PaDaro-Mobile/1.0'})
         .timeout(const Duration(seconds: 6));
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) return const ReverseGeocodeResult();
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final address = body['address'] as Map<String, dynamic>?;
+    String? resolvedAddress;
+    String? resolvedCity;
     if (address != null) {
       final parts = <String>[
         for (final key in const [
@@ -152,17 +288,47 @@ Future<String?> reverseGeocodePickup(PickupCoordinates coords) async {
         if (!deduped.contains(p)) deduped.add(p);
         if (deduped.length == 3) break;
       }
-      if (deduped.isNotEmpty) return deduped.join(', ');
+      if (deduped.isNotEmpty) resolvedAddress = deduped.join(', ');
+
+      for (final key in const [
+        'city',
+        'town',
+        'municipality',
+        'city_district',
+        'village',
+        'county',
+        'state_district',
+        'state',
+      ]) {
+        final value = address[key];
+        if (value is String && value.trim().isNotEmpty) {
+          resolvedCity = value.trim();
+          break;
+        }
+      }
     }
-    final display = (body['display_name'] as String?)?.trim();
-    if (display != null && display.isNotEmpty) {
-      return display.split(',').take(2).map((s) => s.trim()).join(', ');
+    if (resolvedAddress == null) {
+      final display = (body['display_name'] as String?)?.trim();
+      if (display != null && display.isNotEmpty) {
+        resolvedAddress = display
+            .split(',')
+            .take(2)
+            .map((s) => s.trim())
+            .join(', ');
+      }
     }
+    resolvedCity ??= extractCityLabel(resolvedAddress);
+    return ReverseGeocodeResult(address: resolvedAddress, city: resolvedCity);
   } catch (_) {
     // Graceful fallback to coordinates only.
   }
-  return null;
+  return const ReverseGeocodeResult();
 }
+
+/// Free OpenStreetMap Nominatim reverse geocoding to turn coordinates into a
+/// readable street/landmark label. Returns `null` if offline or rate-limited.
+Future<String?> reverseGeocodePickup(PickupCoordinates coords) async =>
+    (await reverseGeocodePickupDetails(coords)).address;
 
 enum _TravelMode {
   foot('Walk', 'foot', Icons.directions_walk_rounded),
@@ -263,7 +429,7 @@ RouteTurnStep? parseNextOsrmStep(Map<String, dynamic> routeJson) {
 
 /// Ensures location services are enabled and permissions are granted.
 /// Returns a user-facing error message if unavailable, or `null` if ready.
-Future<String?> _ensureLocationPermission() async {
+Future<String?> ensureLocationPermission() async {
   final serviceEnabled = await geo.Geolocator.isLocationServiceEnabled();
   if (!serviceEnabled) {
     return 'Turn on GPS / Location Services on your phone to use live location.';
@@ -394,7 +560,7 @@ class _PickupPinFieldState extends State<PickupPinField> {
                             : colors.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: PadaroSpace.xs),
                     Text(
                       pinned
                           ? (_resolvedLabel != null
@@ -439,7 +605,7 @@ class _PickupPinFieldState extends State<PickupPinField> {
                           widget.onChanged(null);
                         }
                       : null,
-                  style: TextButton.styleFrom(foregroundColor: colors.error),
+                  style: PadaroButtonStyles.dangerText(context),
                   child: const Text('Remove pin'),
                 ),
             ],
@@ -454,9 +620,20 @@ class _PickupPinFieldState extends State<PickupPinField> {
 /// Nominatim reverse geocoding, Bukidnon town preset chips, GPS lock, and an
 /// out-of-area sanity warning.
 class PickupPinPickerScreen extends StatefulWidget {
-  const PickupPinPickerScreen({super.key, this.initial});
+  const PickupPinPickerScreen({
+    super.key,
+    this.initial,
+    this.title = 'Pin pickup location',
+    this.instructionText = 'Drag the map or tap to position the pickup pin.',
+    this.confirmLabel = 'Confirm pickup pin',
+    this.saveAsUsualPickup = true,
+  });
 
   final PickupCoordinates? initial;
+  final String title;
+  final String instructionText;
+  final String confirmLabel;
+  final bool saveAsUsualPickup;
 
   @override
   State<PickupPinPickerScreen> createState() => _PickupPinPickerScreenState();
@@ -469,6 +646,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
   bool _locating = false;
   bool _lookingUpAddress = false;
   String? _resolvedAddress;
+  String? _resolvedCity;
   String? _gpsMessage;
   Timer? _geocodeDebounce;
 
@@ -488,13 +666,24 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
     _geocodeDebounce?.cancel();
     setState(() => _lookingUpAddress = true);
     _geocodeDebounce = Timer(const Duration(milliseconds: 550), () async {
-      final label = await reverseGeocodePickup(target);
+      final details = await reverseGeocodePickupDetails(target);
       if (!mounted || target != _selected) return;
       setState(() {
-        _resolvedAddress = label;
+        _resolvedAddress = details.address;
+        _resolvedCity = details.city;
         _lookingUpAddress = false;
       });
     });
+  }
+
+  Future<void> _moveOrAnimateCamera(CameraUpdate update) async {
+    final controller = _controller;
+    if (controller == null) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      await controller.moveCamera(update);
+      return;
+    }
+    await controller.animateCamera(update);
   }
 
   Future<void> _moveTo(PickupCoordinates coords, {double zoom = 17}) async {
@@ -503,7 +692,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
       _gpsMessage = null;
     });
     _scheduleReverseGeocode(coords);
-    await _controller?.animateCamera(
+    await _moveOrAnimateCamera(
       CameraUpdate.position(center: coords.geographic, zoom: zoom),
     );
   }
@@ -515,7 +704,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
       _gpsMessage = null;
     });
     try {
-      final err = await _ensureLocationPermission();
+      final err = await ensureLocationPermission();
       if (err != null) {
         if (mounted) setState(() => _gpsMessage = err);
         return;
@@ -540,12 +729,15 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
   }
 
   Future<void> _confirm() async {
-    await saveUsualPickupPin(_selected, label: _resolvedAddress);
+    if (widget.saveAsUsualPickup) {
+      await saveUsualPickupPin(_selected, label: _resolvedAddress);
+    }
     if (!mounted) return;
     Navigator.of(context).pop(
       PickupPinSelection(
         coordinates: _selected,
         suggestedAddress: _resolvedAddress,
+        city: _resolvedCity,
       ),
     );
   }
@@ -556,7 +748,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
     final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: const ResidentAppBar(title: 'Pin pickup location'),
+      appBar: ResidentAppBar(title: widget.title),
       body: Stack(
         children: [
           MapLibreMap(
@@ -652,7 +844,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
                         const SizedBox(width: PadaroSpace.sm),
                         Expanded(
                           child: Text(
-                            'Drag the map or tap to position the pickup pin.',
+                            widget.instructionText,
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -765,7 +957,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: PadaroSpace.xs),
                                   Text(
                                     'Selected pin: ${_selected.formatted}',
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -781,7 +973,7 @@ class _PickupPinPickerScreenState extends State<PickupPinPickerScreen> {
                         FilledButton.icon(
                           onPressed: _confirm,
                           icon: const Icon(Icons.check_rounded, size: 18),
-                          label: const Text('Confirm pickup pin'),
+                          label: Text(widget.confirmLabel),
                         ),
                       ],
                     ),
@@ -850,7 +1042,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
       _loadingGps = true;
       _gpsError = null;
     });
-    final permissionError = await _ensureLocationPermission();
+    final permissionError = await ensureLocationPermission();
     if (!mounted) return;
     if (permissionError != null) {
       setState(() {
@@ -893,6 +1085,16 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
         );
   }
 
+  Future<void> _moveOrAnimateCamera(CameraUpdate update) async {
+    final controller = _controller;
+    if (controller == null) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      await controller.moveCamera(update);
+      return;
+    }
+    await controller.animateCamera(update);
+  }
+
   void _onGpsUpdate(geo.Position pos) {
     if (!mounted) return;
     final next = PickupCoordinates(lat: pos.latitude, lng: pos.longitude);
@@ -903,8 +1105,10 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
     });
 
     if (_followUser) {
-      _controller?.animateCamera(
-        CameraUpdate.position(center: next.geographic, zoom: 17.5),
+      unawaited(
+        _moveOrAnimateCamera(
+          CameraUpdate.position(center: next.geographic, zoom: 17.5),
+        ),
       );
     } else if (!_hasFittedBounds) {
       _hasFittedBounds = true;
@@ -929,7 +1133,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
     final controller = _controller;
     if (controller == null) return;
     try {
-      await controller.animateCamera(
+      await _moveOrAnimateCamera(
         CameraUpdate.points(
           [user.geographic, widget.pickup.geographic],
           padding: const EdgeInsets.fromLTRB(56, 130, 56, 260),
@@ -1300,10 +1504,12 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                                 final nextFollow = !_followUser;
                                 setState(() => _followUser = nextFollow);
                                 if (nextFollow) {
-                                  _controller?.animateCamera(
-                                    CameraUpdate.position(
-                                      center: user.geographic,
-                                      zoom: 17.5,
+                                  unawaited(
+                                    _moveOrAnimateCamera(
+                                      CameraUpdate.position(
+                                        center: user.geographic,
+                                        zoom: 17.5,
+                                      ),
                                     ),
                                   );
                                 }
@@ -1314,7 +1520,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                                     : Icons.navigation_rounded,
                               ),
                             ),
-                            const SizedBox(height: PadaroSpace.xs),
+                            const SizedBox(height: PadaroSpace.sm),
                           ],
                           FloatingActionButton.small(
                             heroTag: 'pickup_directions_recenter_fab',
@@ -1324,10 +1530,12 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                               if (_userLocation != null) {
                                 _fitUserAndPickup(_userLocation!);
                               } else {
-                                _controller?.animateCamera(
-                                  CameraUpdate.position(
-                                    center: widget.pickup.geographic,
-                                    zoom: 16,
+                                unawaited(
+                                  _moveOrAnimateCamera(
+                                    CameraUpdate.position(
+                                      center: widget.pickup.geographic,
+                                      zoom: 16,
+                                    ),
                                   ),
                                 );
                               }
@@ -1376,7 +1584,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                                     color:
                                         status.foreground[PadaroTone.success],
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: PadaroSpace.sm),
                                   Expanded(
                                     child: Text(
                                       'You’ve arrived near the pickup spot!',
@@ -1431,7 +1639,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                         ),
                         if (widget.pickupLandmark != null &&
                             widget.pickupLandmark!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: PadaroSpace.xs),
                           Text(
                             widget.pickupLandmark!.trim(),
                             maxLines: 2,
@@ -1450,7 +1658,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                                 size: 18,
                                 color: colors.primary,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: PadaroSpace.sm),
                               Expanded(
                                 child: Text(
                                   _route != null
@@ -1488,7 +1696,7 @@ class _PickupDirectionsScreenState extends State<PickupDirectionsScreen> {
                           ],
                         ),
                         if (_routeNotice case final notice?) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: PadaroSpace.xs),
                           Text(
                             notice,
                             style: theme.textTheme.bodySmall?.copyWith(

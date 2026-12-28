@@ -57,8 +57,8 @@ void main() {
                     [
                       {
                         'listing_id': 1,
-                        'item_name': 'Cordless Drill',
-                        'description': 'Heavy duty drill',
+                        'item_name': 'Kubota Hand Tractor',
+                        'description': 'Heavy duty hand tractor',
                         'offer_type': 'rent',
                         'rental_rate': 200,
                         'rate_unit': 'day',
@@ -135,7 +135,7 @@ void main() {
                 'request_type': 'borrow',
                 'requester': {'full_name': 'Lito Gomez'},
                 'equipment_listings': {
-                  'item_name': 'Step Ladder',
+                  'item_name': 'Honda Water Pump',
                   'owner': {'full_name': 'Elena Cruz'},
                 },
               },
@@ -296,7 +296,7 @@ void main() {
 
       // Pending filter shows only pending listing with human-readable labels and cover thumbnail.
       expect(find.byType(PadaroListingThumbnail), findsAtLeastNWidgets(1));
-      expect(find.text('Cordless Drill'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
       expect(find.text('Pending review'), findsOneWidget);
       expect(find.text('Owner: Marco Reyes · ₱200/day · Rent'), findsOneWidget);
       expect(find.text('Folding Table'), findsNothing);
@@ -320,12 +320,12 @@ void main() {
       expect(find.text('No records match "Nonexistent".'), findsOneWidget);
       await tester.tap(find.text('Clear filters'));
       await tester.pumpAndSettle();
-      expect(find.text('Cordless Drill'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
 
       // Transactions tab hides financial KPIs from moderators while showing watchlist & filters.
       await tester.tap(find.text('Transactions'));
       await tester.pumpAndSettle();
-      expect(find.text('Paid rental volume'), findsNothing);
+      expect(find.text('Rental volume'), findsNothing);
       expect(find.text('Pressure Washer'), findsOneWidget);
       expect(
         find.text('Renter: Ana Santos · Owner: Marco Reyes'),
@@ -338,7 +338,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Completed (1)'));
       await tester.pumpAndSettle();
-      expect(find.text('Step Ladder'), findsOneWidget);
+      expect(find.text('Honda Water Pump'), findsOneWidget);
       expect(find.text('Pressure Washer'), findsNothing);
 
       await tester.ensureVisible(find.bySemanticsLabel('Needs attention (1)'));
@@ -346,7 +346,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Needs attention (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Pressure Washer'), findsOneWidget);
-      expect(find.text('Step Ladder'), findsNothing);
+      expect(find.text('Honda Water Pump'), findsNothing);
     },
   );
 
@@ -446,7 +446,7 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cordless Drill'), findsOneWidget);
+    expect(find.text('Kubota Hand Tractor'), findsOneWidget);
     await tester.tap(find.text('Approve'));
     await tester.pumpAndSettle();
 
@@ -510,7 +510,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 result'), findsOneWidget);
       expect(find.text('Folding Table'), findsOneWidget);
-      expect(find.text('Cordless Drill'), findsNothing);
+      expect(find.text('Kubota Hand Tractor'), findsNothing);
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
 
@@ -524,7 +524,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pressure Washer'), findsOneWidget);
       expect(find.text('Circular Saw'), findsNothing);
-      expect(find.text('Step Ladder'), findsNothing);
+      expect(find.text('Honda Water Pump'), findsNothing);
 
       await tester.ensureVisible(find.bySemanticsLabel('Unpaid (1)'));
       await tester.pumpAndSettle();
@@ -532,7 +532,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Circular Saw'), findsOneWidget);
       expect(find.text('Pressure Washer'), findsNothing);
-      expect(find.text('Step Ladder'), findsNothing);
+      expect(find.text('Honda Water Pump'), findsNothing);
 
       await tester.ensureVisible(find.bySemanticsLabel('All (3)'));
       await tester.pumpAndSettle();
@@ -622,12 +622,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Cordless Drill'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('Transactions'));
       await tester.pumpAndSettle();
-      expect(find.text('Maintainer fees collected'), findsOneWidget);
+      expect(find.text('Service fees collected'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(
         find.text('Pressure Washer'),
@@ -656,7 +656,7 @@ void main() {
       expect(escapeCsvField('+123'), "'+123");
       expect(escapeCsvField('-cmd'), "'-cmd");
       expect(escapeCsvField('@cmd'), "'@cmd");
-      expect(escapeCsvField('Drill, "18V"'), '"Drill, ""18V"""');
+      expect(escapeCsvField('Tractor, "Diesel"'), '"Tractor, ""Diesel"""');
       expect(escapeCsvField(null), '');
     },
   );
@@ -693,7 +693,7 @@ void main() {
             'request_type': 'borrow',
             'requester': {'full_name': 'Lito Gomez'},
             'equipment_listings': {
-              'item_name': 'Step Ladder',
+              'item_name': 'Honda Water Pump',
               'owner': {'full_name': 'Elena Cruz'},
             },
           },
@@ -705,7 +705,7 @@ void main() {
       expect(
         lines.first,
         'Ref,Equipment,Type,Renter,Owner,Rental Fee (PHP),'
-        'Maintainer Service Fee (PHP),Payment Status,Transaction Status,'
+        'Service Fee (PHP),Payment Status,Transaction Status,'
         'Return Due (ISO),Paid At (ISO),Overdue',
       );
       expect(
@@ -715,7 +715,7 @@ void main() {
       );
       expect(
         lines[2],
-        '8,Step Ladder,Rental,Lito Gomez,Elena Cruz,0.00,0.00,'
+        '8,Honda Water Pump,Rental,Lito Gomez,Elena Cruz,0.00,0.00,'
         'waived,returned,2026-11-20T15:59:00Z,,No',
       );
     },
@@ -830,7 +830,7 @@ void main() {
       // Transactions: System Admin sees financial KPIs, filters Overdue (1), and copies CSV.
       await tester.tap(find.text('Transactions'));
       await tester.pumpAndSettle();
-      expect(find.text('Paid rental volume'), findsOneWidget);
+      expect(find.text('Rental volume'), findsOneWidget);
       expect(find.text('₱300'), findsOneWidget);
       expect(find.text('Paid via PayMongo'), findsOneWidget);
       await tester.ensureVisible(find.bySemanticsLabel('Overdue (1)'));
@@ -843,7 +843,7 @@ void main() {
       expect(find.text('Copied 1 transaction as CSV.'), findsOneWidget);
       expect(copiedCsv, isNotNull);
       expect(copiedCsv, contains('Pressure Washer'));
-      expect(copiedCsv, isNot(contains('Step Ladder')));
+      expect(copiedCsv, isNot(contains('Honda Water Pump')));
 
       // Accounts: search by role and verification notes, then open View ID dialog.
       await tester.tap(find.text('Accounts'));

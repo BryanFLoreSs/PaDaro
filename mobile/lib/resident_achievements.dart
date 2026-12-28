@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'resident_theme.dart';
@@ -108,7 +110,7 @@ class NeighborProgress {
     if (totalXp >= 150) {
       return (
         level: 2,
-        levelTitle: 'Active Sharer',
+        levelTitle: 'Active Member',
         discountPercent: 5,
         floorXp: 150,
         nextLevelXp: 350,
@@ -149,7 +151,7 @@ class NeighborProgress {
         title: 'List your first equipment',
         xp: 100,
         completed: listingsCount > 0,
-        icon: Icons.handyman_outlined,
+        icon: Icons.agriculture_outlined,
       ),
       NeighborQuest(
         title: 'Complete an on-time return',
@@ -196,9 +198,9 @@ class NeighborProgress {
         accentColor: const Color(0xff0d7490),
       ),
       NeighborBadge(
-        title: 'Generous Lender',
-        description: 'Share your first tool or equipment listing.',
-        icon: Icons.handyman_rounded,
+        title: 'Equipment Host',
+        description: 'Publish your first equipment listing.',
+        icon: Icons.agriculture_rounded,
         unlocked: listingsCount > 0,
         accentColor: forest,
       ),
@@ -211,13 +213,13 @@ class NeighborProgress {
       ),
       NeighborBadge(
         title: 'Trusted Earner',
-        description: 'Complete all 4 starter sharing milestones.',
+        description: 'Complete all 4 starter rental milestones.',
         icon: Icons.stars_rounded,
         unlocked: allQuestsDone,
         accentColor: const Color(0xffc2410c),
       ),
       NeighborBadge(
-        title: 'Tool Master',
+        title: 'Equipment Pro',
         description: 'Keep 3 or more items listed on PaDaro.',
         icon: Icons.emoji_events_rounded,
         unlocked: listingsCount >= 3,
@@ -249,6 +251,8 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
   void _showBadgeDetail(BuildContext context, NeighborBadge badge) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = isDark ? colors.primary : badge.accentColor;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -259,19 +263,17 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(
                 color: badge.unlocked
-                    ? badge.accentColor.withValues(alpha: 0.16)
+                    ? accent.withValues(alpha: isDark ? 0.25 : 0.16)
                     : colors.surfaceContainerHigh,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 badge.icon,
                 size: 20,
-                color: badge.unlocked
-                    ? badge.accentColor
-                    : colors.onSurfaceVariant,
+                color: badge.unlocked ? accent : colors.onSurfaceVariant,
               ),
             ),
-            const SizedBox(width: PadaroSpace.sm + 2),
+            const SizedBox(width: PadaroSpace.md),
             Expanded(child: Text(badge.title)),
           ],
         ),
@@ -316,8 +318,8 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
               Flexible(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                    horizontal: PadaroSpace.md,
+                    vertical: PadaroSpace.xs,
                   ),
                   decoration: BoxDecoration(
                     color: colors.primaryContainer,
@@ -331,7 +333,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
                         size: 15,
                         color: colors.onPrimaryContainer,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: PadaroSpace.xs),
                       Flexible(
                         child: Text(
                           'Level ${progress.level} · ${progress.levelTitle}',
@@ -358,7 +360,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: PadaroSpace.sm + 2),
+          const SizedBox(height: PadaroSpace.md),
           ClipRRect(
             borderRadius: BorderRadius.circular(PadaroRadius.pill),
             child: Semantics(
@@ -372,10 +374,10 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: PadaroSpace.xs + 2),
+          const SizedBox(height: PadaroSpace.sm),
           Wrap(
             spacing: PadaroSpace.sm,
-            runSpacing: 4,
+            runSpacing: PadaroSpace.xs,
             children: [
               Text(
                 '${progress.discountPercent}% deposit & rental discount',
@@ -399,7 +401,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: PadaroSpace.xs + 2),
+          const SizedBox(height: PadaroSpace.sm),
           Text(
             progress.completedQuests == progress.quests.length
                 ? 'All starter rental milestones complete — Trusted Earner unlocked!'
@@ -411,7 +413,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
           const SizedBox(height: PadaroSpace.md),
           for (final quest in progress.quests) ...[
             Padding(
-              padding: const EdgeInsets.only(bottom: PadaroSpace.xs + 2),
+              padding: const EdgeInsets.only(bottom: PadaroSpace.sm),
               child: Row(
                 children: [
                   Container(
@@ -438,7 +440,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
                           : colors.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(width: PadaroSpace.sm + 2),
+                  const SizedBox(width: PadaroSpace.md),
                   Expanded(
                     child: Text(
                       quest.title,
@@ -469,14 +471,18 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
           const Divider(height: PadaroSpace.lg),
           Row(
             children: [
-              Text(
-                'Achievement badges',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'Achievement badges',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: PadaroSpace.sm),
               Text(
                 '${progress.unlockedBadges}/${progress.badges.length} earned',
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -486,9 +492,12 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: PadaroSpace.sm + 2),
+          const SizedBox(height: PadaroSpace.md),
           SizedBox(
-            height: 92,
+            height: math.max(
+              92,
+              58 + MediaQuery.textScalerOf(context).scale(36),
+            ),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: progress.badges.length,
@@ -516,7 +525,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 2),
+                          const SizedBox(height: PadaroSpace.xs),
                           Container(
                             width: 44,
                             height: 44,
@@ -532,7 +541,7 @@ class PadaroNeighborJourneyCard extends StatelessWidget {
                             ),
                             child: Icon(badge.icon, size: 22, color: iconColor),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: PadaroSpace.sm),
                           Text(
                             badge.title,
                             maxLines: 2,

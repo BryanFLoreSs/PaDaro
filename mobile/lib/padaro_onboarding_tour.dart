@@ -3,37 +3,72 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'resident_theme.dart';
 
-String _tourPrefKey(String userId) => 'padaro_onboarding_tour_v1_seen_$userId';
+/// The main resident pages that each have their own interactive spotlight tour.
+enum PadaroTourPage {
+  explore,
+  jobs,
+  listings,
+  activity,
+  profile;
 
-/// Returns whether [userId] has already seen or skipped the first-time app tour.
+  String get storageKey => name;
+}
+
+String _tourPrefKey(String userId, PadaroTourPage page) =>
+    page == PadaroTourPage.explore
+    ? 'padaro_onboarding_tour_v1_seen_$userId'
+    : 'padaro_onboarding_tour_v1_seen_${page.storageKey}_$userId';
+
+/// Returns whether [userId] has already seen or skipped the tour for [page].
 ///
 /// Defaults to `true` when [SharedPreferences] is unavailable (such as in
 /// headless widget tests without mocked preferences) so existing tests do not
 /// unexpectedly open the overlay.
-Future<bool> hasCompletedPadaroOnboardingTour(String userId) async {
+Future<bool> hasCompletedPadaroOnboardingTour(
+  String userId, {
+  PadaroTourPage page = PadaroTourPage.explore,
+}) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_tourPrefKey(userId)) ?? false;
+    return prefs.getBool(_tourPrefKey(userId, page)) ?? false;
   } catch (_) {
     return true;
   }
 }
 
-/// Persists that [userId] has completed or skipped the onboarding tour.
-Future<void> markPadaroOnboardingTourCompleted(String userId) async {
+/// Persists that [userId] has completed or skipped the tour for [page].
+Future<void> markPadaroOnboardingTourCompleted(
+  String userId, {
+  PadaroTourPage page = PadaroTourPage.explore,
+}) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_tourPrefKey(userId), true);
+    await prefs.setBool(_tourPrefKey(userId, page), true);
   } catch (_) {
     // Ignore when platform channels are unavailable.
   }
 }
 
-/// Clears the onboarding tour completion flag for [userId].
-Future<void> resetPadaroOnboardingTour(String userId) async {
+/// Clears the onboarding tour completion flag for [userId] on [page].
+Future<void> resetPadaroOnboardingTour(
+  String userId, {
+  PadaroTourPage page = PadaroTourPage.explore,
+}) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tourPrefKey(userId));
+    await prefs.remove(_tourPrefKey(userId, page));
+  } catch (_) {
+    // Ignore when platform channels are unavailable.
+  }
+}
+
+/// Clears the onboarding tour completion flag for [userId] across all pages.
+Future<void> resetAllPadaroOnboardingTours(String userId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    for (final page in PadaroTourPage.values) {
+      await prefs.remove(_tourPrefKey(userId, page));
+    }
   } catch (_) {
     // Ignore when platform channels are unavailable.
   }
@@ -47,7 +82,7 @@ class PadaroTourStep {
     required this.title,
     required this.description,
     required this.icon,
-    this.spotlightPadding = const EdgeInsets.all(6),
+    this.spotlightPadding = const EdgeInsets.all(PadaroSpace.sm),
     this.spotlightRadius = PadaroRadius.lg,
   });
 
@@ -67,11 +102,13 @@ class PadaroSpotlightTourOverlay extends StatefulWidget {
     required this.steps,
     required this.onComplete,
     required this.onSkip,
+    this.finishLabel = 'Get started',
   });
 
   final List<PadaroTourStep> steps;
   final VoidCallback onComplete;
   final VoidCallback onSkip;
+  final String finishLabel;
 
   @override
   State<PadaroSpotlightTourOverlay> createState() =>
@@ -307,6 +344,7 @@ class _PadaroSpotlightTourOverlayState extends State<PadaroSpotlightTourOverlay>
               onSkip: widget.onSkip,
               onBack: _stepIndex > 0 ? _handleBack : null,
               onNext: _handleNext,
+              finishLabel: widget.finishLabel,
             );
 
             Widget positionedCard;
@@ -434,6 +472,7 @@ class _TourTooltipCard extends StatelessWidget {
     required this.onSkip,
     required this.onBack,
     required this.onNext,
+    required this.finishLabel,
   });
 
   final PadaroTourStep step;
@@ -446,6 +485,7 @@ class _TourTooltipCard extends StatelessWidget {
   final VoidCallback onSkip;
   final VoidCallback? onBack;
   final VoidCallback onNext;
+  final String finishLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -509,7 +549,7 @@ class _TourTooltipCard extends StatelessWidget {
                 Flexible(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: PadaroSpace.sm + 2,
+                      horizontal: PadaroSpace.md,
                       vertical: PadaroSpace.xs,
                     ),
                     decoration: BoxDecoration(
@@ -566,7 +606,7 @@ class _TourTooltipCard extends StatelessWidget {
                       AnimatedContainer(
                         duration: motionDuration,
                         curve: Curves.easeOutCubic,
-                        margin: const EdgeInsets.only(right: 6),
+                        margin: const EdgeInsets.only(right: PadaroSpace.sm),
                         width: i == stepIndex ? 18 : 7,
                         height: 7,
                         decoration: BoxDecoration(
@@ -604,7 +644,7 @@ class _TourTooltipCard extends StatelessWidget {
                           horizontal: PadaroSpace.lg,
                         ),
                       ),
-                      child: Text(isLast ? 'Get started' : 'Next'),
+                      child: Text(isLast ? finishLabel : 'Next'),
                     ),
                   ],
                 );

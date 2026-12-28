@@ -85,8 +85,8 @@ void main() {
                 return _jsonResponse(request, [
                   {
                     'listing_id': 11,
-                    'item_name': 'Cordless Drill',
-                    'description': 'Ready for home repairs.',
+                    'item_name': 'Kubota Hand Tractor',
+                    'description': 'Ready for field work.',
                     'offer_type': 'borrow',
                     'listing_status': 'active',
                     'rental_rate': null,
@@ -294,7 +294,7 @@ void main() {
           home: ListingScheduleCalendarScreen(
             client: client,
             listingId: 11,
-            listingName: 'Cordless Drill',
+            listingName: 'Kubota Hand Tractor',
           ),
         ),
       );
@@ -474,7 +474,7 @@ void main() {
           home: ListingScheduleCalendarScreen(
             client: client,
             listingId: 11,
-            listingName: 'Cordless Drill',
+            listingName: 'Kubota Hand Tractor',
           ),
         ),
       );

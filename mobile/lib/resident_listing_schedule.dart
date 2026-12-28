@@ -568,6 +568,27 @@ class _ListingScheduleCalendarScreenState
 
   Future<void> _declinePending(ListingApplicantScheduleItem item) async {
     if (_saving) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Decline this request?'),
+        content: Text(
+          '${item.requesterName} will be notified that this request was declined.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: PadaroButtonStyles.dangerFilled(dialogContext),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Decline'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _saving = true);
     try {
       await widget.client.rpc(
@@ -906,160 +927,168 @@ class _ListingScheduleCalendarScreenState
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PadaroSpace.lg,
-            0,
-            PadaroSpace.lg,
-            PadaroSpace.lg,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              PadaroSpace.lg,
+              0,
+              PadaroSpace.lg,
+              PadaroSpace.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${formatShortDate(day)}, ${day.year}',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (blocked)
+                      const PadaroStatusChip(
+                        label: 'Blocked',
+                        tone: PadaroTone.neutral,
+                        icon: Icons.block_rounded,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: PadaroSpace.md),
+                if (dayItems.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: PadaroSpace.md,
+                    ),
                     child: Text(
-                      '${formatShortDate(day)}, ${day.year}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      blocked ? 'This date is blocked on your listing.' : 'Open date — drag any renter avatar onto this day to schedule them.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                  if (blocked)
-                    const PadaroStatusChip(
-                      label: 'Blocked',
-                      tone: PadaroTone.neutral,
-                      icon: Icons.block_rounded,
-                    ),
-                ],
-              ),
-              const SizedBox(height: PadaroSpace.md),
-              if (dayItems.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: PadaroSpace.md),
-                  child: Text(
-                    blocked ? 'This date is blocked on your listing.' : 'Open date — drag any renter avatar onto this day to schedule them.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else
-                for (final item in dayItems)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: PadaroSpace.sm),
-                    padding: const EdgeInsets.all(PadaroSpace.md),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(PadaroRadius.md),
-                      border: Border.all(
-                        color: item.isApproved
-                            ? status.foreground[PadaroTone.success]!.withValues(
-                                alpha: 0.4,
-                              )
-                            : status.foreground[PadaroTone.attention]!
-                                  .withValues(alpha: 0.4),
+                  )
+                else
+                  for (final item in dayItems)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: PadaroSpace.sm),
+                      padding: const EdgeInsets.all(PadaroSpace.md),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(PadaroRadius.md),
+                        border: Border.all(
+                          color: item.isApproved
+                              ? status.foreground[PadaroTone.success]!
+                                    .withValues(alpha: 0.4)
+                              : status.foreground[PadaroTone.attention]!
+                                    .withValues(alpha: 0.4),
+                        ),
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            BorrowerAvatar(
-                              name: item.requesterName,
-                              client: widget.client,
-                              avatarPath: item.requesterAvatarPath,
-                              size: 40,
-                              borderColor: item.isApproved
-                                  ? status.foreground[PadaroTone.success]
-                                  : status.foreground[PadaroTone.attention],
-                              borderWidth: 2,
-                            ),
-                            const SizedBox(width: PadaroSpace.sm),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.requesterName,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              BorrowerAvatar(
+                                name: item.requesterName,
+                                client: widget.client,
+                                avatarPath: item.requesterAvatarPath,
+                                size: 40,
+                                borderColor: item.isApproved
+                                    ? status.foreground[PadaroTone.success]
+                                    : status.foreground[PadaroTone.attention],
+                                borderWidth: 2,
+                              ),
+                              const SizedBox(width: PadaroSpace.sm),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.requesterName,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                     ),
+                                    const SizedBox(height: PadaroSpace.xs),
+                                    Text(
+                                      '${formatShortDateRange(item.startDate, item.endDate)} · ${item.durationDays} ${item.durationDays == 1 ? 'day' : 'days'}',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              PadaroStatusChip(
+                                label: item.isApproved ? 'Approved' : 'Pending',
+                                tone: item.isApproved
+                                    ? PadaroTone.success
+                                    : PadaroTone.attention,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: PadaroSpace.sm),
+                          BorrowerTrustBadge(summary: item.trustSummary),
+                          if (item.canReschedule || item.isPending) ...[
+                            const SizedBox(height: PadaroSpace.md),
+                            Wrap(
+                              spacing: PadaroSpace.sm,
+                              runSpacing: PadaroSpace.xs,
+                              children: [
+                                if (item.canReschedule)
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.pop(sheetContext);
+                                      _pickCustomRange(item);
+                                    },
+                                    icon: const Icon(
+                                      Icons.calendar_month_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Change dates'),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${formatShortDateRange(item.startDate, item.endDate)} · ${item.durationDays} ${item.durationDays == 1 ? 'day' : 'days'}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.onSurfaceVariant,
+                                if (item.isPending) ...[
+                                  FilledButton.icon(
+                                    onPressed: () {
+                                      Navigator.pop(sheetContext);
+                                      _approvePending(item);
+                                    },
+                                    icon: const Icon(
+                                      Icons.check_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Approve'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(sheetContext);
+                                      _declinePending(item);
+                                    },
+                                    child: Text(
+                                      'Decline',
+                                      style: TextStyle(
+                                        color: status
+                                            .foreground[PadaroTone.danger],
+                                      ),
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
-                            PadaroStatusChip(
-                              label: item.isApproved ? 'Approved' : 'Pending',
-                              tone: item.isApproved
-                                  ? PadaroTone.success
-                                  : PadaroTone.attention,
+                              ],
                             ),
                           ],
-                        ),
-                        const SizedBox(height: PadaroSpace.sm),
-                        BorrowerTrustBadge(summary: item.trustSummary),
-                        if (item.canReschedule || item.isPending) ...[
-                          const SizedBox(height: PadaroSpace.md),
-                          Wrap(
-                            spacing: PadaroSpace.sm,
-                            runSpacing: PadaroSpace.xs,
-                            children: [
-                              if (item.canReschedule)
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    Navigator.pop(sheetContext);
-                                    _pickCustomRange(item);
-                                  },
-                                  icon: const Icon(
-                                    Icons.calendar_month_outlined,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Change dates'),
-                                ),
-                              if (item.isPending) ...[
-                                FilledButton.icon(
-                                  onPressed: () {
-                                    Navigator.pop(sheetContext);
-                                    _approvePending(item);
-                                  },
-                                  icon: const Icon(
-                                    Icons.check_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Approve'),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(sheetContext);
-                                    _declinePending(item);
-                                  },
-                                  child: Text(
-                                    'Decline',
-                                    style: TextStyle(
-                                      color:
-                                          status.foreground[PadaroTone.danger],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1168,12 +1197,7 @@ class _ListingScheduleCalendarScreenState
                             size: 16,
                           ),
                           label: const Text('Auto-assign'),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: PadaroSpace.sm,
-                            ),
-                          ),
+                          style: PadaroButtonStyles.compactText(context),
                         ),
                       if (_saving)
                         const SizedBox(
@@ -1183,7 +1207,7 @@ class _ListingScheduleCalendarScreenState
                         ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: PadaroSpace.xs),
                   Text(
                     _selectedToPlace != null
                         ? 'Tap any open day on the calendar to move ${_selectedToPlace!.requesterName} (${_selectedToPlace!.durationDays}d), or tap again to cancel.'
@@ -1408,7 +1432,7 @@ class _ListingScheduleCalendarScreenState
                   const SizedBox(height: PadaroSpace.xs),
                   for (var row = 0; row < rows; row++)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.only(bottom: PadaroSpace.sm),
                       child: Row(
                         children: [
                           for (var col = 0; col < 7; col++)
@@ -1536,7 +1560,7 @@ class _ListingScheduleCalendarScreenState
                   },
             borderRadius: BorderRadius.circular(PadaroRadius.md),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
+              duration: PadaroMotion.of(context, PadaroMotion.quick),
               height: 58,
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
               decoration: BoxDecoration(
@@ -1632,7 +1656,7 @@ class _DraggableBorrowerChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(PadaroRadius.md),
       child: Container(
         width: 224,
-        padding: const EdgeInsets.all(PadaroSpace.sm + 2),
+        padding: const EdgeInsets.all(PadaroSpace.md),
         decoration: BoxDecoration(
           color: selected
               ? colors.primaryContainer.withValues(alpha: 0.45)
@@ -1700,7 +1724,7 @@ class _DraggableBorrowerChip extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: PadaroSpace.xs),
                 Text(
                   item.isApproved ? 'Approved' : 'Pending',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -1734,7 +1758,7 @@ class _LegendDot extends StatelessWidget {
           height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: PadaroSpace.sm),
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(

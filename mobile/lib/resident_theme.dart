@@ -54,6 +54,68 @@ abstract final class PadaroTextStyles {
       );
 }
 
+/// Standard uniform height for all clickable controls (buttons, chips, segmented controls).
+abstract final class PadaroControlHeight {
+  static const double standard = 48.0;
+}
+
+/// Shared button style presets enforcing `PadaroRadius.lg`, `48dp` uniform
+/// height, and AA contrast across destructive and compact card actions.
+abstract final class PadaroButtonStyles {
+  static ButtonStyle dangerFilled(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return FilledButton.styleFrom(
+      backgroundColor: colors.error,
+      foregroundColor: colors.onError,
+    );
+  }
+
+  static ButtonStyle dangerOutlined(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return OutlinedButton.styleFrom(
+      foregroundColor: colors.error,
+      side: BorderSide(color: colors.error.withValues(alpha: 0.45), width: 1.2),
+    );
+  }
+
+  static ButtonStyle dangerText(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return TextButton.styleFrom(foregroundColor: colors.error);
+  }
+
+  static ButtonStyle compactFilled(BuildContext context) =>
+      FilledButton.styleFrom(
+        minimumSize: const Size(
+          PadaroControlHeight.standard,
+          PadaroControlHeight.standard,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: PadaroSpace.md,
+          vertical: PadaroSpace.sm,
+        ),
+      );
+
+  static ButtonStyle compactOutlined(BuildContext context) =>
+      OutlinedButton.styleFrom(
+        minimumSize: const Size(
+          PadaroControlHeight.standard,
+          PadaroControlHeight.standard,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: PadaroSpace.md,
+          vertical: PadaroSpace.sm,
+        ),
+      );
+
+  static ButtonStyle compactText(BuildContext context) => TextButton.styleFrom(
+    minimumSize: const Size(
+      PadaroControlHeight.standard,
+      PadaroControlHeight.standard,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: PadaroSpace.sm),
+  );
+}
+
 /// PaDaro brand ink (warm charcoal). Used for high-contrast headers and brand marks.
 const forest = Color(0xff1c1917);
 
@@ -160,14 +222,14 @@ class PadaroStatusColors extends ThemeExtension<PadaroStatusColors> {
 
   static const light = PadaroStatusColors(
     foreground: {
-      PadaroTone.neutral: Color(0xff4b5a52),
+      PadaroTone.neutral: Color(0xff57534e),
       PadaroTone.success: Color(0xff16653a),
       PadaroTone.attention: Color(0xff8a4604),
       PadaroTone.danger: Color(0xff9e281b),
       PadaroTone.info: Color(0xff1b4f7d),
     },
     background: {
-      PadaroTone.neutral: Color(0xffeaefea),
+      PadaroTone.neutral: Color(0xffefede8),
       PadaroTone.success: Color(0xffdcf4e4),
       PadaroTone.attention: Color(0xfffeecd0),
       PadaroTone.danger: Color(0xfffce4df),
@@ -177,14 +239,14 @@ class PadaroStatusColors extends ThemeExtension<PadaroStatusColors> {
 
   static const dark = PadaroStatusColors(
     foreground: {
-      PadaroTone.neutral: Color(0xffd4d4dc),
+      PadaroTone.neutral: Color(0xffd6d3d1),
       PadaroTone.success: Color(0xff8ee0ae),
       PadaroTone.attention: Color(0xfff7c97e),
       PadaroTone.danger: Color(0xfff5b1a4),
       PadaroTone.info: Color(0xffa3caf2),
     },
     background: {
-      PadaroTone.neutral: Color(0xff25252c),
+      PadaroTone.neutral: Color(0xff2b2825),
       PadaroTone.success: Color(0xff143324),
       PadaroTone.attention: Color(0xff36270e),
       PadaroTone.danger: Color(0xff421c17),
@@ -412,7 +474,7 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
         borderRadius: BorderRadius.circular(PadaroRadius.lg),
         borderSide: BorderSide(color: color, width: width),
       );
-  const buttonSize = Size(64, 48);
+  const buttonSize = Size(64, PadaroControlHeight.standard);
 
   return base.copyWith(
     scaffoldBackgroundColor: canvas,
@@ -429,7 +491,7 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
     cardTheme: CardThemeData(
       color: colors.surface,
       elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: PadaroSpace.xs + 2),
+      margin: const EdgeInsets.symmetric(vertical: PadaroSpace.xs),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PadaroRadius.lg),
         side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.85)),
@@ -498,8 +560,11 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: colors.surface,
       selectedColor: colors.primary,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PadaroSpace.md,
+        vertical: 14,
+      ),
+      labelPadding: const EdgeInsets.symmetric(horizontal: PadaroSpace.xs),
       labelStyle: (textTheme.labelMedium ?? baseLabel).copyWith(
         color: ink,
         fontSize: 12.5,
@@ -544,15 +609,47 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
         textStyle: baseLabel.copyWith(letterSpacing: -0.1),
       ),
     ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        minimumSize: buttonSize,
+        padding: const EdgeInsets.symmetric(
+          horizontal: PadaroSpace.lg,
+          vertical: PadaroSpace.md,
+        ),
+        shape: controlShape,
+        textStyle: baseLabel.copyWith(letterSpacing: -0.1),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(
+          PadaroControlHeight.standard,
+          PadaroControlHeight.standard,
+        ),
+        shape: controlShape,
         foregroundColor: colors.primary,
         textStyle: baseLabel.copyWith(fontSize: 13.5),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(
+          PadaroControlHeight.standard,
+          PadaroControlHeight.standard,
+        ),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: WidgetStateProperty.all(
+          const Size(
+            PadaroControlHeight.standard,
+            PadaroControlHeight.standard,
+          ),
+        ),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        shape: WidgetStateProperty.all(controlShape),
+      ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -560,7 +657,7 @@ ThemeData _buildTheme(ColorScheme colors, PadaroStatusColors status) {
       errorMaxLines: 2,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: PadaroSpace.lg,
-        vertical: PadaroSpace.md + 2,
+        vertical: PadaroSpace.md,
       ),
       border: inputBorder(colors.outlineVariant),
       enabledBorder: inputBorder(colors.outlineVariant),

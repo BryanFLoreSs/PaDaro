@@ -232,8 +232,8 @@ class _OfferBody extends StatelessWidget {
         ],
         if (offer.isOpen) ...[
           const SizedBox(height: PadaroSpace.xl),
-          SizedBox(
-            height: 48,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: FilledButton(
               onPressed: busy ? null : onAccept,
               child: busyAction == 'accept_date_offer'
@@ -245,8 +245,8 @@ class _OfferBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: PadaroSpace.sm),
-          SizedBox(
-            height: 48,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: OutlinedButton(
               onPressed: busy ? null : onDecline,
               child: busyAction == 'decline_date_offer'

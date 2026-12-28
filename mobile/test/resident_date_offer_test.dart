@@ -20,7 +20,7 @@ http.Response _json(http.Request request, Object? body, {int status = 200}) =>
 
 Map<String, dynamic> _offerRow({String status = 'open'}) => {
   'offer_id': 7,
-  'listing_name': 'Offer Drill',
+  'listing_name': 'Kubota Hand Tractor',
   'offer_status': status,
   'new_start': '2026-12-08',
   'new_end': '2026-12-10',
@@ -120,7 +120,7 @@ void main() {
     });
     await _pumpSheetHost(tester, client);
 
-    expect(find.text('Offer Drill is available early'), findsOneWidget);
+    expect(find.text('Kubota Hand Tractor is available early'), findsOneWidget);
     expect(find.text('Dec 13–15'), findsOneWidget);
     expect(find.text('Dec 8–10'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Accept'), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
 
     expect(calls, contains('/rest/v1/rpc/accept_date_offer'));
     expect(results, [true]);
-    expect(find.text('Offer Drill is available early'), findsNothing);
+    expect(find.text('Kubota Hand Tractor is available early'), findsNothing);
   });
 
   testWidgets('Accept error shows the message and keeps the buttons', (

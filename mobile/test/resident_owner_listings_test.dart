@@ -38,8 +38,8 @@ void main() {
                   },
                   {
                     'listing_id': 12,
-                    'item_name': 'Rejected Impact Drill',
-                    'description': 'Cordless drill with two batteries.',
+                    'item_name': 'Rejected Hand Tractor',
+                    'description': 'Diesel hand tractor with cage wheels.',
                     'offer_type': 'borrow',
                     'listing_status': 'active',
                     'rental_rate': null,
@@ -47,8 +47,8 @@ void main() {
                   },
                   {
                     'listing_id': 13,
-                    'item_name': 'Live Grass Cutter',
-                    'description': 'Brush cutter ready for yard cleanup.',
+                    'item_name': 'Live Diesel Generator',
+                    'description': '10 kVA generator ready for field use.',
                     'offer_type': 'rent',
                     'listing_status': 'active',
                     'rental_rate': 200,
@@ -120,9 +120,9 @@ void main() {
       await tester.scrollUntilVisible(find.text('Live'), 200);
       expect(find.text('Live'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Rejected Impact Drill'), -200);
+      await tester.scrollUntilVisible(find.text('Rejected Hand Tractor'), -200);
       final rejectedCard = find.ancestor(
-        of: find.text('Rejected Impact Drill'),
+        of: find.text('Rejected Hand Tractor'),
         matching: find.byType(Card),
       );
       await tester.scrollUntilVisible(
@@ -390,8 +390,9 @@ void main() {
                   {
                     'listing_id': 51,
                     'category_id': null,
-                    'item_name': patchedName ?? 'Aluminum Extension Ladder',
-                    'description': '20ft heavy-duty ladder for roof repairs.',
+                    'item_name': patchedName ?? 'Honda 3-Inch Water Pump',
+                    'description':
+                        'High-flow irrigation pump with suction hose.',
                     'offer_type': 'borrow',
                     'listing_status': 'active',
                     'rental_rate': null,
@@ -497,8 +498,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Aluminum Extension Ladder'),
-        'Aluminum Ladder 20ft',
+        find.widgetWithText(TextFormField, 'Honda 3-Inch Water Pump'),
+        'Honda Water Pump 3-Inch',
       );
       await tester.drag(find.byType(ListView).first, const Offset(0, -500));
       await tester.pumpAndSettle();
@@ -507,9 +508,9 @@ void main() {
       await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
 
-      expect(patchedName, 'Aluminum Ladder 20ft');
+      expect(patchedName, 'Honda Water Pump 3-Inch');
       expect(find.text('Listing changes saved.'), findsOneWidget);
-      expect(find.text('Aluminum Ladder 20ft'), findsOneWidget);
+      expect(find.text('Honda Water Pump 3-Inch'), findsOneWidget);
     },
   );
 
@@ -646,8 +647,8 @@ void main() {
                   },
                   {
                     'listing_id': 12,
-                    'item_name': 'Rejected Impact Drill',
-                    'description': 'Cordless drill with two batteries.',
+                    'item_name': 'Rejected Hand Tractor',
+                    'description': 'Diesel hand tractor with cage wheels.',
                     'offer_type': 'borrow',
                     'listing_status': 'active',
                     'rental_rate': null,
@@ -655,8 +656,8 @@ void main() {
                   },
                   {
                     'listing_id': 13,
-                    'item_name': 'Live Grass Cutter',
-                    'description': 'Brush cutter ready for yard cleanup.',
+                    'item_name': 'Live Diesel Generator',
+                    'description': '10 kVA generator ready for field use.',
                     'offer_type': 'rent',
                     'listing_status': 'active',
                     'rental_rate': 200,
@@ -732,9 +733,9 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Live (1)'));
       await tester.pumpAndSettle();
-      expect(find.text('Live Grass Cutter'), findsOneWidget);
+      expect(find.text('Live Diesel Generator'), findsOneWidget);
       expect(find.text('Pending Folding Table'), findsNothing);
-      expect(find.text('Rejected Impact Drill'), findsNothing);
+      expect(find.text('Rejected Hand Tractor'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Hidden (0)'));
       await tester.pumpAndSettle();

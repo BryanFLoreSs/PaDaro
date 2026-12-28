@@ -234,11 +234,11 @@ void main() {
       expect(requests.last.url.path, '/auth/v1/verify');
       expect(find.text('Upload a valid ID'), findsOneWidget);
 
-      // Step 3: Open camera picks low-MB image and shows preview size.
+      // Step 3: Open camera picks compressed image and shows preview size.
       await tester.tap(find.text('Open camera'));
       await tester.pumpAndSettle();
       expect(capturedSource, ImageSource.camera);
-      expect(find.textContaining('Low MB'), findsOneWidget);
+      expect(find.textContaining('Compressed'), findsOneWidget);
 
       final finishButton = find.widgetWithText(FilledButton, 'Finish & upload');
       await tester.ensureVisible(finishButton);

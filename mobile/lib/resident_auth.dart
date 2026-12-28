@@ -258,7 +258,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _selectedIdBytes = bytes;
         _selectedIdName = picked.name;
         _notice =
-            'ID photo ready (${_formatBytes(bytes.length)} · low-MB JPEG). Tap Finish & upload to continue.';
+            'ID photo ready (${_formatBytes(bytes.length)} · compressed JPEG). Tap Finish & upload to continue.';
       });
     } catch (_) {
       if (!mounted) return;
@@ -328,7 +328,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       setState(() {
         _error =
-            'Could not start ${provider == OAuthProvider.google ? 'Google' : 'Facebook'} sign-in. Make sure the provider is enabled in Supabase.';
+            'Could not start ${provider == OAuthProvider.google ? 'Google' : 'Facebook'} sign-in. Please try again or sign in with email.';
       });
     } catch (_) {
       if (!mounted) return;
@@ -394,7 +394,9 @@ class _AuthScreenState extends State<AuthScreen> {
           'That OTP code is invalid or expired. Request a new code and try again.',
         );
       case 'otp_disabled':
-        return withTag('Email OTP sign-in is disabled on the server.');
+        return withTag(
+          'Email OTP sign-in is currently unavailable. Please sign in with your password.',
+        );
       case 'hook_timeout':
       case 'hook_payload_invalid_content_type':
       case 'hook_payload_over_size_limit':
@@ -465,7 +467,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _startOtpCooldown();
         _notice = _resettingPassword
             ? 'We sent a new verification code to $email. Enter it below to reset your password.'
-            : 'We sent a new 6-digit OTP code to $email via Resend. Enter it below to continue.';
+            : 'We sent a new 6-digit OTP code to $email. Enter it below to continue.';
       });
     } on AuthException catch (error) {
       TextInput.finishAutofillContext(shouldSave: false);
@@ -623,7 +625,7 @@ class _AuthScreenState extends State<AuthScreen> {
             _otpSent = true;
             _startOtpCooldown();
             _notice =
-                'We sent a 6-digit OTP code to $email via Resend. Enter it below to sign in.';
+                'We sent a 6-digit OTP code to $email. Enter it below to sign in.';
           });
         } else {
           await auth.verifyOTP(
@@ -678,7 +680,7 @@ class _AuthScreenState extends State<AuthScreen> {
             _attemptedSignUpSubmit = false;
             if (response.session != null) {
               _signUpStep = 2;
-              _notice = 'Account created! Upload any valid ID photo (low MB) or skip for now.';
+              _notice = 'Account created! Upload a clear photo of any valid ID or skip for now.';
             } else {
               _signUpStep = 1;
               _startOtpCooldown();
@@ -707,7 +709,8 @@ class _AuthScreenState extends State<AuthScreen> {
           setState(() {
             _step = null;
             _signUpStep = 2;
-            _notice = 'Email verified! Take a photo of any valid ID (saved in low MB) or skip for now.';
+            _notice =
+                'Email verified! Take a photo of any valid ID or skip for now.';
           });
         } else {
           final bytes = _selectedIdBytes!;
@@ -805,7 +808,6 @@ class _AuthScreenState extends State<AuthScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        final dialogColors = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           title: const Text('Sign out of PaDaro?'),
           content: const Text(
@@ -817,10 +819,7 @@ class _AuthScreenState extends State<AuthScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: dialogColors.error,
-                foregroundColor: dialogColors.onError,
-              ),
+              style: PadaroButtonStyles.dangerFilled(dialogContext),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Sign out'),
             ),
@@ -983,7 +982,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 : _creatingAccount
                                 ? switch (_signUpStep) {
                                     1 => 'Step 2 of 3 · Enter the 6-digit OTP code sent to your email.',
-                                    2 => 'Step 3 of 3 · Capture any valid ID photo (saved in low MB to save storage).',
+                                    2 => 'Step 3 of 3 · Capture a clear photo of any valid ID (automatically compressed).',
                                     _ => 'Step 1 of 3 · Enter your details and confirm your password.',
                                   }
                                 : 'Welcome back. Check active handovers or find equipment to rent.',
@@ -1024,12 +1023,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         _error = null;
                                         _notice = null;
                                       }),
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(48, 44),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: PadaroSpace.xs,
-                                  ),
-                                ),
+                                style: PadaroButtonStyles.compactText(context),
                                 child: Text(
                                   _otpMode ? 'Use password' : 'Email OTP',
                                 ),
@@ -1051,11 +1045,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                           _error = null;
                                           _notice = null;
                                         }),
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(48, 44),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: PadaroSpace.xs,
-                                    ),
+                                  style: PadaroButtonStyles.compactText(
+                                    context,
                                   ),
                                   child: const Text('Forgot password?'),
                                 ),
@@ -1085,12 +1076,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         _notice = 'Enter the verification code from your email.';
                                       });
                                     },
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: PadaroSpace.xs,
-                                ),
-                              ),
+                              style: PadaroButtonStyles.compactText(context),
                               child: const Text('Already have a code?'),
                             ),
                           ),
@@ -1108,12 +1094,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 onPressed: _busy || _otpCooldownSeconds > 0
                                     ? null
                                     : _resendOtp,
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(48, 44),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: PadaroSpace.xs,
-                                  ),
-                                ),
+                                style: PadaroButtonStyles.compactText(context),
                                 child: Text(
                                   _otpCooldownSeconds > 0
                                       ? 'Resend in ${_otpCooldownSeconds}s'
@@ -1137,11 +1118,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                           _error = null;
                                           _notice = null;
                                         }),
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(48, 44),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: PadaroSpace.xs,
-                                    ),
+                                  style: PadaroButtonStyles.compactText(
+                                    context,
                                   ),
                                   child: const Text('Change email'),
                                 ),
@@ -1465,7 +1443,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         size: 15,
                         color: colors.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: PadaroSpace.sm),
                       Flexible(
                         child: Text(
                           'Verified accounts',
@@ -1540,7 +1518,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: PadaroSpace.md),
             ],
             if (!(_resettingPassword && _resetStep == 2))
               TextFormField(
@@ -1572,7 +1550,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         if (_checkingEmail && isCurrentChecked) {
                           icon = const Padding(
                             key: ValueKey('checking'),
-                            padding: EdgeInsets.all(14),
+                            padding: EdgeInsets.all(PadaroSpace.lg),
                             child: SizedBox.square(
                               dimension: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
@@ -1637,7 +1615,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 },
               ),
             if (showOtpInput) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: PadaroSpace.md),
               TextFormField(
                 controller: _otpCode,
                 enabled: !_busy,
@@ -1672,7 +1650,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ] else if (showPasswordInput) ...[
               if (!(_resettingPassword && _resetStep == 2))
-                const SizedBox(height: 12),
+                const SizedBox(height: PadaroSpace.md),
               TextFormField(
                 controller: _password,
                 enabled: !_busy,
@@ -1739,7 +1717,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         : _attemptedResetPasswordSubmit,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: PadaroSpace.md),
                 TextFormField(
                   controller: _confirmPassword,
                   enabled: !_busy,
@@ -1817,9 +1795,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleSmall,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: PadaroSpace.xs),
                     Text(
-                      'Photos are automatically compressed to low MB to save memory and storage.',
+                      'Photos are automatically compressed for fast upload.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -1857,10 +1835,10 @@ class _AuthScreenState extends State<AuthScreen> {
                             color: colors.primary,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: PadaroSpace.sm),
                         Expanded(
                           child: Text(
-                            '${_selectedIdName ?? 'valid_id.jpg'} · ${_formatBytes(bytes.length)} (Low MB)',
+                            '${_selectedIdName ?? 'valid_id.jpg'} · ${_formatBytes(bytes.length)} (Compressed)',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
@@ -1921,7 +1899,9 @@ class _SignUpStepIndicator extends StatelessWidget {
               Expanded(
                 child: Container(
                   height: 2,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: PadaroSpace.sm,
+                  ),
                   color: i <= currentStep
                       ? colors.primary
                       : colors.outlineVariant,
@@ -1952,7 +1932,7 @@ class _SignUpStepIndicator extends StatelessWidget {
                             ),
                           ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: PadaroSpace.xs),
                   Text(
                     _labels[i],
                     textAlign: TextAlign.center,
@@ -2069,7 +2049,7 @@ class _LegalAgreementField extends StatelessWidget {
                           }
                         : null,
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.only(top: PadaroSpace.md),
                       child: Text(
                         'I am 18 or older and I agree '
                         'to the PaDaro Privacy Policy and Terms and Conditions.',
@@ -2321,7 +2301,7 @@ class _PasswordStrengthCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: PadaroSpace.xs + 2),
+          const SizedBox(height: PadaroSpace.sm),
           Semantics(
             label: 'Password strength: $labelText',
             child: TweenAnimationBuilder<double>(
@@ -2367,7 +2347,7 @@ class _PasswordStrengthCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: PadaroSpace.xs + 2),
+          const SizedBox(height: PadaroSpace.sm),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2384,7 +2364,7 @@ class _PasswordStrengthCard extends StatelessWidget {
                     ? status.foreground[PadaroTone.success]
                     : colors.onSurfaceVariant,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: PadaroSpace.sm),
               Expanded(
                 child: Text(
                   evaluation.containsPersonalInfo
@@ -2451,7 +2431,7 @@ class _PasswordRuleRow extends StatelessWidget {
             padding: const EdgeInsets.only(top: 1),
             child: Icon(icon, size: 14, color: color),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: PadaroSpace.sm),
           Flexible(
             child: Text(
               label,

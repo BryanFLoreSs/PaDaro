@@ -30,7 +30,7 @@ void main() {
         'request_status': 'approved',
         'requested_start_date': '2030-05-01',
         'requested_end_date': '2030-05-01',
-        'equipment_listings': {'item_name': 'Step Ladder'},
+        'equipment_listings': {'item_name': 'Honda Water Pump'},
         'equipment_transactions': [
           {
             'transaction_status': 'awaiting_release',
@@ -101,7 +101,7 @@ void main() {
         'request_status': 'approved',
         'requested_start_date': '2030-05-01',
         'requested_end_date': '2030-05-02',
-        'equipment_listings': {'item_name': 'Grass Cutter'},
+        'equipment_listings': {'item_name': '10 kVA Diesel Generator'},
         'equipment_transactions': [
           {
             'transaction_status': 'awaiting_release',
@@ -154,7 +154,7 @@ void main() {
         'request_status': 'approved',
         'requested_start_date': '2030-05-01',
         'requested_end_date': '2030-05-02',
-        'equipment_listings': {'item_name': 'Grass Cutter'},
+        'equipment_listings': {'item_name': '10 kVA Diesel Generator'},
         'equipment_transactions': [
           {
             'transaction_status': 'awaiting_release',

@@ -31,8 +31,8 @@ void main() {
               '/rest/v1/rpc/search_equipment_listings' => [
                 {
                   'listing_id': 10,
-                  'item_name': 'Cordless drill',
-                  'description': '18V drill',
+                  'item_name': 'Kubota Hand Tractor',
+                  'description': 'Diesel hand tractor',
                   'rental_rate': null,
                   'rate_unit': null,
                 },
@@ -45,8 +45,8 @@ void main() {
                 {
                   'listing_id': 15,
                   'category_id': null,
-                  'item_name': 'My own ladder',
-                  'description': 'Aluminum ladder',
+                  'item_name': 'My own water pump',
+                  'description': '3-inch irrigation pump',
                   'offer_type': 'borrow',
                   'listing_status': 'active',
                   'rental_rate': null,
@@ -85,16 +85,16 @@ void main() {
       expect(find.text('PaDaro'), findsOneWidget);
       expect(find.text('Equipment rentals'), findsOneWidget);
       expect(find.text('Search equipment'), findsOneWidget);
-      expect(find.text('Cordless drill'), findsOneWidget);
-      expect(find.text('My own ladder'), findsNothing);
-      // Requests and Inbox eager-load on startup so nav badges populate immediately.
-      expect(requestFetches, 2);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
+      expect(find.text('My own water pump'), findsNothing);
+      // Requests and Inbox load lazily on first visit instead of eager-loading on startup.
+      expect(requestFetches, 0);
 
       // Listings scroll view extends underneath the floating menu bar, and the
       // first equipment card starts above the bottom nav bar without scrolling.
       final navRect = tester.getRect(find.byType(PadaroFloatingNavBar));
       final exploreScrollRect = tester.getRect(find.byType(CustomScrollView));
-      final firstItemRect = tester.getRect(find.text('Cordless drill'));
+      final firstItemRect = tester.getRect(find.text('Kubota Hand Tractor'));
       expect(firstItemRect.top, lessThan(navRect.top));
       expect(exploreScrollRect.bottom, greaterThan(navRect.top));
       expect(
@@ -117,7 +117,7 @@ void main() {
       );
 
       // Type a search query in Explore before switching tabs.
-      await tester.enterText(find.byType(TextField), 'drill');
+      await tester.enterText(find.byType(TextField), 'tractor');
       await tester.pump();
 
       // Switch to Activity tab: bottom bar stays visible with 5 permanent tabs.
@@ -158,13 +158,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.bySemanticsLabel(RegExp(r'^My requests')), findsOneWidget);
-      expect(requestFetches, 3);
+      expect(requestFetches, 1);
 
       // Switch to Owner inbox inside Activity.
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Owner inbox')));
       await tester.pumpAndSettle();
       expect(find.byType(PadaroFloatingNavBar), findsOneWidget);
-      expect(requestFetches, 4);
+      expect(requestFetches, 2);
 
       // Open Listings directly in 1 tap from the bottom bar (no BackButton).
       await tester.tap(
@@ -180,7 +180,7 @@ void main() {
       expect(find.text('Live now'), findsOneWidget);
       expect(find.text('In review'), findsOneWidget);
       expect(find.text('Hidden'), findsOneWidget);
-      expect(find.text('My own ladder'), findsOneWidget);
+      expect(find.text('My own water pump'), findsOneWidget);
 
       // Switch back to Explore: typed search text is preserved.
       await tester.tap(
@@ -190,7 +190,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('drill'), findsOneWidget);
+      expect(find.text('tractor'), findsOneWidget);
 
       // Switching back to Activity auto-refreshes.
       await tester.tap(
@@ -200,7 +200,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(requestFetches, 5);
+      expect(requestFetches, 3);
     },
   );
 
@@ -359,6 +359,110 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Explore displays open Farm Jobs for quick access, opens job detail sheet, and navigates to Jobs tab via See all',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final client = (await tester.runAsync(
+        () async => SupabaseClient(
+          'https://padaro.example.invalid',
+          'sb_publishable_test',
+          httpClient: MockClient((request) async {
+            final Object body = switch (request.url.path) {
+              '/rest/v1/user_accounts' => {
+                'user_id': 42,
+                'verification_status': 'verified',
+              },
+              '/rest/v1/rpc/search_equipment_listings' =>
+                <Map<String, dynamic>>[],
+              '/rest/v1/rpc/browse_farm_jobs' => [
+                {
+                  'job_id': 91,
+                  'poster_id': 77,
+                  'poster_name': 'Mang Kanor',
+                  'title': 'Corn harvesting crew',
+                  'description': 'Need 3 helpers for morning corn harvest.',
+                  'task_type': 'harvesting',
+                  'crop_type': 'Corn',
+                  'location_text': 'Purok 4, Barangay 10',
+                  'work_start_date': '2026-12-28',
+                  'work_end_date': '2026-12-29',
+                  'workers_needed': 4,
+                  'pay_rate': 500,
+                  'pay_unit': 'day',
+                  'job_status': 'open',
+                  'accepted_count': 1,
+                  'applicant_count': 1,
+                  'is_mine': false,
+                },
+              ],
+              _ => <Map<String, dynamic>>[],
+            };
+            return http.Response(
+              jsonEncode(body),
+              200,
+              headers: {'content-type': 'application/json'},
+              request: request,
+            );
+          }),
+        ),
+      ))!;
+      addTearDown(() => tester.runAsync(client.dispose));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: residentTheme(),
+          home: ResidentOwnerListings(
+            client: client,
+            userId: '853831b0-1580-4efe-bd04-c8c43171c930',
+            verificationStatus: 'verified',
+            signingOut: false,
+            onSignOut: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Even when no equipment is available, Farm Jobs are shown below for quick access.
+      expect(find.text('Nothing available'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Farm jobs near you'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Farm jobs near you'), findsOneWidget);
+      expect(find.text('Corn harvesting crew'), findsOneWidget);
+      expect(find.text('₱500/day'), findsOneWidget);
+      expect(find.text('See all'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Tapping the card opens FarmJobDetailSheet.
+      await tester.tap(find.text('Corn harvesting crew'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Need 3 helpers for morning corn harvest.'),
+        findsOneWidget,
+      );
+      expect(find.text('Apply for this job'), findsOneWidget);
+
+      // Dismiss sheet, then tap "See all" to switch to the Farm Jobs tab.
+      Navigator.of(tester.element(find.text('Apply for this job'))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('See all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Farm Jobs'), findsOneWidget);
+      expect(find.text('Find work'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

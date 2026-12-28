@@ -23,13 +23,13 @@ void main() {
     await tap('Add listing');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Equipment name'),
-      'Garden rake',
+      'Kubota Hand Tractor',
     );
     await tap('Category');
-    await tap('Garden equipment');
+    await tap('Farm machinery');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Description'),
-      'Steel garden rake',
+      'Heavy-duty diesel hand tractor',
     );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Daily rental rate'),
@@ -42,12 +42,12 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tap('Save listing');
-    expect(find.text('Garden rake'), findsOneWidget);
+    expect(find.text('Kubota Hand Tractor'), findsOneWidget);
     expect(find.text('My listings'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tap('Garden rake');
+    await tap('Kubota Hand Tractor');
     await tap('Marco Cruz');
     final approve = find.widgetWithText(FilledButton, 'Approve request');
     await tester.scrollUntilVisible(approve, 220);

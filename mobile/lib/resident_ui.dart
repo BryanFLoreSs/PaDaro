@@ -36,14 +36,14 @@ class PadaroStatusChip extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: PadaroSpace.sm + 2,
-          vertical: 4,
+          horizontal: PadaroSpace.md,
+          vertical: PadaroSpace.xs,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon ?? defaultIcon(tone), size: 14, color: foreground),
-            const SizedBox(width: PadaroSpace.xs + 1),
+            const SizedBox(width: PadaroSpace.xs),
             Flexible(
               child: Text(
                 label,
@@ -497,7 +497,7 @@ String padaroTimeGreeting({String? fullName, DateTime? now}) {
       ? 'Good afternoon'
       : 'Good evening';
   final trimmed = fullName?.trim() ?? '';
-  if (trimmed.isEmpty) return '$prefix, there';
+  if (trimmed.isEmpty) return '$prefix!';
   final first = trimmed.split(RegExp(r'\s+')).first;
   return '$prefix, $first';
 }
@@ -558,9 +558,13 @@ class PadaroRoleModeSwitch extends StatelessWidget {
           child: AnimatedContainer(
             duration: duration,
             curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(
+              minHeight:
+                  PadaroControlHeight.standard - (PadaroSpace.xs * 2) - 2,
+            ),
             padding: EdgeInsets.symmetric(
-              horizontal: compact ? 10 : 14,
-              vertical: compact ? 6 : 8,
+              horizontal: compact ? PadaroSpace.md : PadaroSpace.lg,
+              vertical: PadaroSpace.xs,
             ),
             decoration: BoxDecoration(
               color: selected ? colors.primary : Colors.transparent,
@@ -568,10 +572,12 @@ class PadaroRoleModeSwitch extends StatelessWidget {
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (!compact) ...[
                   Icon(icon, size: 15, color: fg),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: PadaroSpace.sm),
                 ],
                 Flexible(
                   child: Text(
@@ -586,7 +592,7 @@ class PadaroRoleModeSwitch extends StatelessWidget {
                   ),
                 ),
                 if (showBadge) ...[
-                  const SizedBox(width: 5),
+                  const SizedBox(width: PadaroSpace.xs),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
@@ -617,7 +623,7 @@ class PadaroRoleModeSwitch extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(PadaroSpace.xs),
       decoration: BoxDecoration(
         color: trackBg,
         borderRadius: BorderRadius.circular(PadaroRadius.pill),
@@ -639,7 +645,7 @@ class PadaroRoleModeSwitch extends StatelessWidget {
             child: buildSegment(
               value: PadaroRoleMode.lending,
               label: 'Listing',
-              icon: Icons.handyman_outlined,
+              icon: Icons.agriculture_outlined,
               badgeCount: lendingBadgeCount,
             ),
           ),
@@ -662,6 +668,7 @@ class PadaroExploreHero extends StatelessWidget {
     required this.searchBar,
     this.topInset = 0,
     this.topBar,
+    this.locationChip,
     this.modeSwitch,
     this.subtitleAction,
     this.dense = false,
@@ -676,6 +683,7 @@ class PadaroExploreHero extends StatelessWidget {
   final Widget searchBar;
   final double topInset;
   final Widget? topBar;
+  final Widget? locationChip;
   final Widget? modeSwitch;
   final Widget? subtitleAction;
   final bool dense;
@@ -802,6 +810,17 @@ class PadaroExploreHero extends StatelessWidget {
       ],
     );
 
+    final headerChildren = <Widget>[
+      ?topBar,
+      if (locationChip case final chip?) ...[
+        if (topBar != null) const SizedBox(height: PadaroSpace.xs),
+        chip,
+        SizedBox(height: useDense ? PadaroSpace.xs : PadaroSpace.sm),
+      ] else if (topBar != null)
+        SizedBox(height: topBarGap),
+      bottomContent,
+    ];
+
     final Widget heroBody = hasArt
         ? Stack(
             children: [
@@ -816,7 +835,7 @@ class PadaroExploreHero extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xff2c5e3b), Color(0xff1e3a28)],
+                          colors: [forest, forestDeep],
                         ),
                       ),
                     ),
@@ -856,13 +875,7 @@ class PadaroExploreHero extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (topBar case final bar?) ...[
-                          bar,
-                          SizedBox(height: topBarGap),
-                        ],
-                        bottomContent,
-                      ],
+                      children: headerChildren,
                     ),
                   ),
                 ),
@@ -883,13 +896,7 @@ class PadaroExploreHero extends StatelessWidget {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (topBar case final bar?) ...[
-                    bar,
-                    SizedBox(height: topBarGap),
-                  ],
-                  bottomContent,
-                ],
+                children: headerChildren,
               ),
             ),
           );
@@ -994,7 +1001,7 @@ class PadaroFloatingSearchBar extends StatelessWidget {
                   isDense: false,
                   constraints: const BoxConstraints(minHeight: 48),
                   contentPadding: const EdgeInsets.symmetric(
-                    vertical: PadaroSpace.sm + 4,
+                    vertical: PadaroSpace.md,
                   ),
                 ),
               ),
@@ -1046,6 +1053,123 @@ class PadaroFloatingSearchBar extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Persistent floating bottom-center Map navigation pill for Explore.
+///
+/// Separates map-view navigation from filter chips and stays reachable in the
+/// thumb zone above [PadaroFloatingNavBar] while scrolling.
+class PadaroFloatingMapButton extends StatelessWidget {
+  const PadaroFloatingMapButton({
+    super.key,
+    required this.onTap,
+    this.label = 'Map',
+    this.count,
+    this.buttonKey,
+  });
+
+  final VoidCallback onTap;
+  final String label;
+  final int? count;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final bg = isDark ? colors.primary : colors.inverseSurface;
+    final fg = isDark ? colors.onPrimary : colors.onInverseSurface;
+    final badgeBg = fg.withValues(alpha: 0.16);
+    final hasCount = count != null && count! > 0;
+
+    return PadaroPressScale(
+      child: Semantics(
+        button: true,
+        label: hasCount ? '$label, $count pinned listings' : label,
+        excludeSemantics: true,
+        child: DecoratedBox(
+          key: buttonKey,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(PadaroRadius.pill),
+            border: Border.all(
+              color: isDark
+                  ? colors.primary
+                  : colors.outlineVariant.withValues(alpha: 0.2),
+            ),
+            boxShadow: [
+              ...PadaroShadows.floating(colors),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onTap();
+              },
+              borderRadius: BorderRadius.circular(PadaroRadius.pill),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PadaroSpace.lg,
+                    vertical: PadaroSpace.sm,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.map_rounded, size: 18, color: fg),
+                      const SizedBox(width: PadaroSpace.sm),
+                      Text(
+                        label,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (hasCount) ...[
+                        const SizedBox(width: PadaroSpace.sm),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(
+                              PadaroRadius.pill,
+                            ),
+                          ),
+                          child: Text(
+                            '$count',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: fg,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1105,14 +1229,7 @@ class PadaroAvailabilityBanner extends StatelessWidget {
 
     final cta = FilledButton.icon(
       onPressed: onTapCta,
-      style: FilledButton.styleFrom(
-        shape: const StadiumBorder(),
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(
-          horizontal: PadaroSpace.md,
-          vertical: PadaroSpace.xs,
-        ),
-      ),
+      style: PadaroButtonStyles.compactFilled(context),
       icon: Icon(ctaIcon, size: 16),
       label: Text(ctaLabel),
     );
@@ -1143,6 +1260,20 @@ class PadaroAvailabilityBanner extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
                   children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(PadaroRadius.md),
+                      ),
+                      child: Icon(
+                        Icons.date_range_rounded,
+                        size: 18,
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: PadaroSpace.md),
                     Expanded(child: copy),
                     const SizedBox(width: PadaroSpace.sm),
                     cta,
@@ -1305,7 +1436,7 @@ class PadaroMetricRow extends StatelessWidget {
     final content = MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          vertical: PadaroSpace.md + 2,
+          vertical: PadaroSpace.md,
           horizontal: PadaroSpace.sm,
         ),
         child: Column(
@@ -1323,7 +1454,7 @@ class PadaroMetricRow extends StatelessWidget {
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: PadaroSpace.xs),
             Text(
               item.label,
               maxLines: 1,
@@ -1394,7 +1525,7 @@ class PadaroSearchBar extends StatelessWidget {
             focusedBorder: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: PadaroSpace.lg,
-              vertical: PadaroSpace.md + 2,
+              vertical: PadaroSpace.md,
             ),
             prefixIcon: Icon(
               Icons.search_rounded,
@@ -1438,8 +1569,8 @@ class PadaroFilterBar extends StatelessWidget {
     final effectiveRunSpacing =
         runSpacing ??
         (MediaQuery.textScalerOf(context).scale(1) > 1.5
-            ? PadaroSpace.xs
-            : 0.0);
+            ? PadaroSpace.sm
+            : PadaroSpace.sm);
     final wrap = Wrap(
       spacing: spacing,
       runSpacing: effectiveRunSpacing,
@@ -1489,7 +1620,16 @@ class PadaroFilterChip extends StatelessWidget {
     final pill = AnimatedContainer(
       duration: PadaroMotion.of(context, PadaroMotion.quick),
       curve: Curves.easeOutCubic,
-      padding: EdgeInsets.fromLTRB(10, 6, onClear != null ? 6 : 10, 6),
+      constraints: const BoxConstraints(
+        minWidth: PadaroControlHeight.standard,
+        minHeight: PadaroControlHeight.standard,
+      ),
+      padding: EdgeInsets.fromLTRB(
+        PadaroSpace.md,
+        PadaroSpace.sm,
+        onClear != null ? PadaroSpace.sm : PadaroSpace.md,
+        PadaroSpace.sm,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(PadaroRadius.pill),
@@ -1497,10 +1637,12 @@ class PadaroFilterChip extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (icon != null) ...[
             Icon(icon, size: 16, color: fg),
-            const SizedBox(width: 6),
+            const SizedBox(width: PadaroSpace.sm),
           ],
           Flexible(
             child: Text(
@@ -1519,11 +1661,11 @@ class PadaroFilterChip extends StatelessWidget {
             ),
           ),
           if (trailingIcon != null) ...[
-            const SizedBox(width: 2),
+            const SizedBox(width: PadaroSpace.xs),
             Icon(trailingIcon, size: 17, color: fg),
           ],
           if (onClear != null) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: PadaroSpace.xs),
             Tooltip(
               message: clearTooltip,
               child: InkResponse(
@@ -1533,7 +1675,7 @@ class PadaroFilterChip extends StatelessWidget {
                 },
                 radius: 18,
                 child: Padding(
-                  padding: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.all(PadaroSpace.xs),
                   child: Icon(Icons.close_rounded, size: 16, color: fg),
                 ),
               ),
@@ -1543,12 +1685,7 @@ class PadaroFilterChip extends StatelessWidget {
       ),
     );
 
-    final boxedPill = ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      child: Center(widthFactor: 1, heightFactor: 1, child: pill),
-    );
-
-    if (onTap == null) return boxedPill;
+    if (onTap == null) return pill;
 
     return Semantics(
       button: true,
@@ -1563,7 +1700,7 @@ class PadaroFilterChip extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap!();
           },
-          child: boxedPill,
+          child: pill,
         ),
       ),
     );
@@ -1643,8 +1780,8 @@ class PadaroSegmentedNav<T> extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             alignment: Alignment.center,
             padding: EdgeInsets.symmetric(
-              horizontal: canFitEqual ? 4 : 12,
-              vertical: 6,
+              horizontal: canFitEqual ? PadaroSpace.xs : PadaroSpace.md,
+              vertical: PadaroSpace.xs,
             ),
             decoration: BoxDecoration(
               color: isSelected ? colors.primary : Colors.transparent,
@@ -1666,7 +1803,7 @@ class PadaroSegmentedNav<T> extends StatelessWidget {
                     WidgetSpan(
                       alignment: PlaceholderAlignment.middle,
                       child: Container(
-                        margin: const EdgeInsets.only(left: 5),
+                        margin: const EdgeInsets.only(left: PadaroSpace.xs),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 5,
                           vertical: 1,
@@ -1681,7 +1818,9 @@ class PadaroSegmentedNav<T> extends StatelessWidget {
                           '${segment.count}',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: fg,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
+                            height: 1.1,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -1725,7 +1864,7 @@ class PadaroSegmentedNav<T> extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(PadaroSpace.xs),
           decoration: BoxDecoration(
             color: trackBg,
             borderRadius: BorderRadius.circular(PadaroRadius.lg),

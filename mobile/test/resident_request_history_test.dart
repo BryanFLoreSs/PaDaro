@@ -258,7 +258,9 @@ void main() {
                         'payment_status': 'unpaid',
                       },
                     ],
-                    'equipment_listings': {'item_name': 'Grass Cutter'},
+                    'equipment_listings': {
+                      'item_name': '10 kVA Diesel Generator',
+                    },
                   },
                   {
                     'request_id': 76,
@@ -275,7 +277,7 @@ void main() {
                         'return_due_at': '2020-01-01T15:59:00Z',
                       },
                     ],
-                    'equipment_listings': {'item_name': 'Cordless Drill'},
+                    'equipment_listings': {'item_name': 'Kubota Hand Tractor'},
                   },
                 ]);
               case '/rest/v1/rpc/booking_counterpart_names':
@@ -315,8 +317,8 @@ void main() {
       // Dashboard quick-filter tap jumps straight to unpaid rentals.
       await tester.tap(find.text('Tap to view due rentals'));
       await tester.pumpAndSettle();
-      expect(find.text('Grass Cutter'), findsOneWidget);
-      expect(find.text('Cordless Drill'), findsNothing);
+      expect(find.text('10 kVA Diesel Generator'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsNothing);
       expect(
         find.text('PayMongo due · Total ₱310 (incl. ₱10 fee)'),
         findsOneWidget,
@@ -327,8 +329,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Overdue (1)'));
       await tester.pumpAndSettle();
-      expect(find.text('Cordless Drill'), findsOneWidget);
-      expect(find.text('Grass Cutter'), findsNothing);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
+      expect(find.text('10 kVA Diesel Generator'), findsNothing);
 
       // Search filters and recovers cleanly via Clear search and filters.
       await tester.ensureVisible(find.bySemanticsLabel('All (2)'));
@@ -343,8 +345,8 @@ void main() {
       await tester.enterText(find.byType(TextField), '#75');
       await tester.pumpAndSettle();
       expect(find.text('1 result'), findsOneWidget);
-      expect(find.text('Grass Cutter'), findsOneWidget);
-      expect(find.text('Cordless Drill'), findsNothing);
+      expect(find.text('10 kVA Diesel Generator'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsNothing);
 
       await tester.enterText(find.byType(TextField), 'Nonexistent');
       await tester.pumpAndSettle();
@@ -352,13 +354,13 @@ void main() {
       expect(find.text('Clear search and filters'), findsOneWidget);
       await tester.tap(find.text('Clear search and filters'));
       await tester.pumpAndSettle();
-      expect(find.text('Cordless Drill'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Grass Cutter'),
+        find.text('10 kVA Diesel Generator'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Grass Cutter'), findsOneWidget);
+      expect(find.text('10 kVA Diesel Generator'), findsOneWidget);
     },
   );
 
@@ -390,7 +392,7 @@ void main() {
                     'requested_start_date': '2026-11-30',
                     'requested_end_date': '2026-11-30',
                     'equipment_transactions': [],
-                    'equipment_listings': {'item_name': 'Extension Ladder'},
+                    'equipment_listings': {'item_name': 'Honda Water Pump'},
                   },
                 ]);
               case '/rest/v1/rpc/booking_counterpart_names':
@@ -441,7 +443,7 @@ void main() {
       expect(find.text('Decline this request?'), findsOneWidget);
       expect(
         find.text(
-          "Decline Ana Reyes's request for Extension Ladder (Mon, Nov 30)?",
+          "Decline Ana Reyes's request for Honda Water Pump (Mon, Nov 30)?",
         ),
         findsOneWidget,
       );
@@ -491,7 +493,9 @@ void main() {
                     'requested_start_date': '2026-11-26',
                     'requested_end_date': '2026-11-26',
                     'equipment_transactions': [],
-                    'equipment_listings': {'item_name': 'Drill'},
+                    'equipment_listings': {
+                      'item_name': 'Komatsu Mini Excavator',
+                    },
                   },
                   {
                     'request_id': 9,

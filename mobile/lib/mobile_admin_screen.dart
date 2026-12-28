@@ -34,7 +34,7 @@ String buildAdminTransactionsCsv(
     'Renter',
     'Owner',
     'Rental Fee (PHP)',
-    'Maintainer Service Fee (PHP)',
+    'Service Fee (PHP)',
     'Payment Status',
     'Transaction Status',
     'Return Due (ISO)',
@@ -414,7 +414,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             PadaroSpace.md,
             0,
@@ -587,7 +587,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
     Widget stepRow(IconData icon, String label, String? timestamp) {
       final done = timestamp != null;
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: PadaroSpace.sm),
         child: Row(
           children: [
             Icon(
@@ -619,7 +619,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             PadaroSpace.md,
             0,
@@ -656,14 +656,14 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
               ),
               const SizedBox(height: PadaroSpace.md),
               Container(
-                padding: const EdgeInsets.all(PadaroSpace.sm + 4),
+                padding: const EdgeInsets.all(PadaroSpace.md),
                 decoration: BoxDecoration(
                   color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(PadaroRadius.sm),
                 ),
                 child: Text(
                   rent != null
-                      ? 'Deposit ${_peso(deposit ?? 100)} · Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)} · $payLabel'
+                      ? 'Deposit ${_peso(deposit ?? 100)} · Rent ${_peso(rent)} · Service fee ${_peso(fee)} · $payLabel'
                       : 'Deposit ${_peso(deposit ?? 100)} · $payLabel',
                   style: PadaroTextStyles.numeric(
                     theme.textTheme.bodySmall?.copyWith(
@@ -977,228 +977,251 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
               )
             : RefreshIndicator(
                 onRefresh: _load,
-                child: ListView(
+                child: ListView.builder(
                   key: ValueKey('admin-list-$_tab'),
+                  addAutomaticKeepAlives: false,
                   padding: const EdgeInsets.all(PadaroSpace.md),
-                  children: [
-                    if (_tab == 1 && _feeSummary != null)
-                      _buildFeeSummaryCard(theme, colors),
-                    if (_rows.isNotEmpty) ...[
-                      TextField(
-                        controller: _search,
-                        textInputAction: TextInputAction.search,
-                        onChanged: (value) =>
-                            setState(() => _searchQuery = value),
-                        decoration: InputDecoration(
-                          labelText: 'Search',
-                          hintText: _searchHint,
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _searchQuery.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: () {
-                                    _search.clear();
-                                    setState(() => _searchQuery = '');
-                                  },
-                                  icon: const Icon(Icons.close),
+                  itemCount: visibleRows.isEmpty ? 2 : visibleRows.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index > 0) {
+                      if (visibleRows.isEmpty) {
+                        return PadaroStateMessage(
+                          icon: _searchQuery.trim().isNotEmpty
+                              ? Icons.search_off
+                              : Icons.check_circle_outline,
+                          message: _emptyStateMessage,
+                          actionLabel: _emptyActionLabel,
+                          onAction: _emptyActionCallback,
+                        );
+                      }
+                      return _buildRow(context, visibleRows[index - 1]);
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_tab == 1 && _feeSummary != null)
+                          _buildFeeSummaryCard(theme, colors),
+                        if (_rows.isNotEmpty) ...[
+                          TextField(
+                            controller: _search,
+                            textInputAction: TextInputAction.search,
+                            onChanged: (value) =>
+                                setState(() => _searchQuery = value),
+                            decoration: InputDecoration(
+                              labelText: 'Search',
+                              hintText: _searchHint,
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _searchQuery.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Clear search',
+                                      onPressed: () {
+                                        _search.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                      icon: const Icon(Icons.close),
+                                    ),
+                            ),
+                          ),
+                          if (_searchQuery.trim().isNotEmpty) ...[
+                            const SizedBox(height: PadaroSpace.xs),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${visibleRows.length} ${visibleRows.length == 1 ? 'result' : 'results'}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
                                 ),
-                        ),
-                      ),
-                      if (_searchQuery.trim().isNotEmpty) ...[
-                        const SizedBox(height: PadaroSpace.xs),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            '${visibleRows.length} ${visibleRows.length == 1 ? 'result' : 'results'}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.onSurfaceVariant,
+                              ),
                             ),
+                          ],
+                          const SizedBox(height: PadaroSpace.sm),
+                        ],
+                        if (_tab == 0 && _rows.isNotEmpty) ...[
+                          Builder(
+                            builder: (context) {
+                              final pendingCount = _rows
+                                  .where(
+                                    (r) => _reviewOutcomeOf(r) == 'pending',
+                                  )
+                                  .length;
+                              return PadaroSegmentedNav<String>(
+                                selected: _listingFilter,
+                                onChanged: (next) =>
+                                    setState(() => _listingFilter = next),
+                                segments: [
+                                  PadaroNavSegment(
+                                    value: 'pending',
+                                    label: 'Needs review',
+                                    count: pendingCount,
+                                    semanticLabel:
+                                        'Needs review ($pendingCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'all',
+                                    label: 'All listings',
+                                    count: _rows.length,
+                                    semanticLabel:
+                                        'All listings (${_rows.length})',
+                                  ),
+                                ],
+                              );
+                            },
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: PadaroSpace.sm),
-                    ],
-                    if (_tab == 0 && _rows.isNotEmpty) ...[
-                      Builder(
-                        builder: (context) {
-                          final pendingCount = _rows
-                              .where((r) => _reviewOutcomeOf(r) == 'pending')
-                              .length;
-                          return PadaroSegmentedNav<String>(
-                            selected: _listingFilter,
-                            onChanged: (next) =>
-                                setState(() => _listingFilter = next),
-                            segments: [
-                              PadaroNavSegment(
-                                value: 'pending',
-                                label: 'Needs review',
-                                count: pendingCount,
-                                semanticLabel: 'Needs review ($pendingCount)',
+                          const SizedBox(height: PadaroSpace.sm),
+                        ],
+                        if (_tab == 1 && _rows.isNotEmpty) ...[
+                          Builder(
+                            builder: (context) {
+                              final attentionCount = _rows
+                                  .where(
+                                    (r) =>
+                                        r['transaction_status'] != 'returned',
+                                  )
+                                  .length;
+                              final overdueCount = _rows
+                                  .where(_isTransactionOverdue)
+                                  .length;
+                              final unpaidCount = _rows
+                                  .where(_isTransactionUnpaid)
+                                  .length;
+                              final completedCount = _rows
+                                  .where(
+                                    (r) =>
+                                        r['transaction_status'] == 'returned',
+                                  )
+                                  .length;
+                              return PadaroSegmentedNav<String>(
+                                selected: _txFilter,
+                                onChanged: (next) =>
+                                    setState(() => _txFilter = next),
+                                segments: [
+                                  PadaroNavSegment(
+                                    value: 'all',
+                                    label: 'All',
+                                    count: _rows.length,
+                                    semanticLabel: 'All (${_rows.length})',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'attention',
+                                    label: 'Attention',
+                                    count: attentionCount,
+                                    semanticLabel:
+                                        'Needs attention ($attentionCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'overdue',
+                                    label: 'Overdue',
+                                    count: overdueCount,
+                                    semanticLabel: 'Overdue ($overdueCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'unpaid',
+                                    label: 'Unpaid',
+                                    count: unpaidCount,
+                                    semanticLabel: 'Unpaid ($unpaidCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'completed',
+                                    label: 'Done',
+                                    count: completedCount,
+                                    semanticLabel:
+                                        'Completed ($completedCount)',
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                          if (visibleRows.isNotEmpty) ...[
+                            const SizedBox(height: PadaroSpace.sm),
+                            PadaroSectionHeader(
+                              'Transactions',
+                              trailing: Semantics(
+                                button: true,
+                                label:
+                                    'Copy ${visibleRows.length} visible transactions as CSV',
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _copyTransactionsCsv(visibleRows),
+                                  icon: const Icon(
+                                    Icons.copy_all_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    'Copy CSV (${visibleRows.length})',
+                                  ),
+                                ),
                               ),
-                              PadaroNavSegment(
-                                value: 'all',
-                                label: 'All listings',
-                                count: _rows.length,
-                                semanticLabel: 'All listings (${_rows.length})',
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: PadaroSpace.sm),
-                    ],
-                    if (_tab == 1 && _rows.isNotEmpty) ...[
-                      Builder(
-                        builder: (context) {
-                          final attentionCount = _rows
-                              .where(
-                                (r) => r['transaction_status'] != 'returned',
-                              )
-                              .length;
-                          final overdueCount = _rows
-                              .where(_isTransactionOverdue)
-                              .length;
-                          final unpaidCount = _rows
-                              .where(_isTransactionUnpaid)
-                              .length;
-                          final completedCount = _rows
-                              .where(
-                                (r) => r['transaction_status'] == 'returned',
-                              )
-                              .length;
-                          return PadaroSegmentedNav<String>(
-                            selected: _txFilter,
-                            onChanged: (next) =>
-                                setState(() => _txFilter = next),
-                            segments: [
-                              PadaroNavSegment(
-                                value: 'all',
-                                label: 'All',
-                                count: _rows.length,
-                                semanticLabel: 'All (${_rows.length})',
-                              ),
-                              PadaroNavSegment(
-                                value: 'attention',
-                                label: 'Attention',
-                                count: attentionCount,
-                                semanticLabel:
-                                    'Needs attention ($attentionCount)',
-                              ),
-                              PadaroNavSegment(
-                                value: 'overdue',
-                                label: 'Overdue',
-                                count: overdueCount,
-                                semanticLabel: 'Overdue ($overdueCount)',
-                              ),
-                              PadaroNavSegment(
-                                value: 'unpaid',
-                                label: 'Unpaid',
-                                count: unpaidCount,
-                                semanticLabel: 'Unpaid ($unpaidCount)',
-                              ),
-                              PadaroNavSegment(
-                                value: 'completed',
-                                label: 'Done',
-                                count: completedCount,
-                                semanticLabel: 'Completed ($completedCount)',
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      if (visibleRows.isNotEmpty) ...[
-                        const SizedBox(height: PadaroSpace.sm),
-                        PadaroSectionHeader(
-                          'Transactions',
-                          trailing: Semantics(
-                            button: true,
-                            label:
-                                'Copy ${visibleRows.length} visible transactions as CSV',
-                            child: OutlinedButton.icon(
-                              onPressed: () =>
-                                  _copyTransactionsCsv(visibleRows),
-                              icon: const Icon(
-                                Icons.copy_all_outlined,
-                                size: 18,
-                              ),
-                              label: Text('Copy CSV (${visibleRows.length})'),
                             ),
+                          ],
+                          const SizedBox(height: PadaroSpace.sm),
+                        ],
+                        if (_tab == 2 && _rows.isNotEmpty) ...[
+                          Builder(
+                            builder: (context) {
+                              final pendingIdCount = _rows
+                                  .where(
+                                    (r) =>
+                                        r['verification_status'] == 'pending',
+                                  )
+                                  .length;
+                              final webAdminCount = _rows
+                                  .where(
+                                    (r) => r['account_role'] == 'web_admin',
+                                  )
+                                  .length;
+                              final activeCount = _rows
+                                  .where((r) => r['account_status'] == 'active')
+                                  .length;
+                              final inactiveCount = _rows
+                                  .where((r) => r['account_status'] != 'active')
+                                  .length;
+                              return PadaroSegmentedNav<String>(
+                                selected: _accountFilter,
+                                onChanged: (next) =>
+                                    setState(() => _accountFilter = next),
+                                segments: [
+                                  PadaroNavSegment(
+                                    value: 'all',
+                                    label: 'All',
+                                    count: _rows.length,
+                                    semanticLabel: 'All (${_rows.length})',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'pending_id',
+                                    label: 'ID Pending',
+                                    count: pendingIdCount,
+                                    semanticLabel:
+                                        'ID Pending ($pendingIdCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'web_admin',
+                                    label: 'Moderators',
+                                    count: webAdminCount,
+                                    semanticLabel:
+                                        'Moderators ($webAdminCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'active',
+                                    label: 'Active',
+                                    count: activeCount,
+                                    semanticLabel: 'Active ($activeCount)',
+                                  ),
+                                  PadaroNavSegment(
+                                    value: 'inactive',
+                                    label: 'Inactive',
+                                    count: inactiveCount,
+                                    semanticLabel: 'Inactive ($inactiveCount)',
+                                  ),
+                                ],
+                              );
+                            },
                           ),
-                        ),
+                          const SizedBox(height: PadaroSpace.sm),
+                        ],
                       ],
-                      const SizedBox(height: PadaroSpace.sm),
-                    ],
-                    if (_tab == 2 && _rows.isNotEmpty) ...[
-                      Builder(
-                        builder: (context) {
-                          final pendingIdCount = _rows
-                              .where(
-                                (r) => r['verification_status'] == 'pending',
-                              )
-                              .length;
-                          final webAdminCount = _rows
-                              .where((r) => r['account_role'] == 'web_admin')
-                              .length;
-                          final activeCount = _rows
-                              .where((r) => r['account_status'] == 'active')
-                              .length;
-                          final inactiveCount = _rows
-                              .where((r) => r['account_status'] != 'active')
-                              .length;
-                          return PadaroSegmentedNav<String>(
-                            selected: _accountFilter,
-                            onChanged: (next) =>
-                                setState(() => _accountFilter = next),
-                            segments: [
-                              PadaroNavSegment(
-                                value: 'all',
-                                label: 'All',
-                                count: _rows.length,
-                                semanticLabel: 'All (${_rows.length})',
-                              ),
-                              PadaroNavSegment(
-                                value: 'pending_id',
-                                label: 'ID Pending',
-                                count: pendingIdCount,
-                                semanticLabel: 'ID Pending ($pendingIdCount)',
-                              ),
-                              PadaroNavSegment(
-                                value: 'web_admin',
-                                label: 'Moderators',
-                                count: webAdminCount,
-                                semanticLabel: 'Moderators ($webAdminCount)',
-                              ),
-                              PadaroNavSegment(
-                                value: 'active',
-                                label: 'Active',
-                                count: activeCount,
-                                semanticLabel: 'Active ($activeCount)',
-                              ),
-                              PadaroNavSegment(
-                                value: 'inactive',
-                                label: 'Inactive',
-                                count: inactiveCount,
-                                semanticLabel: 'Inactive ($inactiveCount)',
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: PadaroSpace.sm),
-                    ],
-                    if (visibleRows.isEmpty)
-                      PadaroStateMessage(
-                        icon: _searchQuery.trim().isNotEmpty
-                            ? Icons.search_off
-                            : Icons.check_circle_outline,
-                        message: _emptyStateMessage,
-                        actionLabel: _emptyActionLabel,
-                        onAction: _emptyActionCallback,
-                      )
-                    else
-                      for (final row in visibleRows) _buildRow(context, row),
-                  ],
+                    );
+                  },
                 ),
               ),
       ),
@@ -1284,12 +1307,12 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
           final stacked = constraints.maxWidth < 340 || textScale >= 1.35;
           final items = [
             metric(
-              'Maintainer fees collected',
+              'Service fees collected',
               _peso(collected),
               valueColor: colors.primary,
             ),
             metric('Pending fees', _peso(pending)),
-            metric('Paid rental volume', _peso(volume)),
+            metric('Rental volume', _peso(volume)),
             metric('Paid via PayMongo', '$paidCount'),
           ];
           if (stacked) {
@@ -1471,7 +1494,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                   : PadaroTone.attention,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: PadaroSpace.xs),
           Text(
             'Owner: $ownerName · ${_offerLabel(row)}',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -1514,11 +1537,11 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                 },
               ),
               if (row['description'] != null) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: PadaroSpace.sm),
                 Text('${row['description']}'),
               ],
               if (reviewNotes != null) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: PadaroSpace.sm),
                 Text(
                   'Note: $reviewNotes',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -1653,7 +1676,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                       size: 16,
                       color: colors.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: PadaroSpace.sm),
                     Expanded(
                       child: Text(
                         owner != null && owner.isNotEmpty
@@ -1665,7 +1688,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                   ],
                 ),
                 if (startDate != null && endDate != null || dueAt != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: PadaroSpace.xs),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1678,7 +1701,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                             ? statusColors.foreground[PadaroTone.danger]
                             : colors.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: PadaroSpace.sm),
                       Expanded(
                         child: Text(
                           [
@@ -1703,8 +1726,8 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                 const SizedBox(height: PadaroSpace.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: PadaroSpace.sm + 2,
-                    vertical: PadaroSpace.xs + 2,
+                    horizontal: PadaroSpace.md,
+                    vertical: PadaroSpace.sm,
                   ),
                   decoration: BoxDecoration(
                     color: colors.surfaceContainerHighest.withValues(
@@ -1716,7 +1739,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${rent != null ? 'Rent ${_peso(rent)} · Maintainer fee ${_peso(fee)}' : 'Rental'} · $payLabel',
+                          '${rent != null ? 'Rent ${_peso(rent)} · Service fee ${_peso(fee)}' : 'Rental'} · $payLabel',
                           style: PadaroTextStyles.numeric(
                             theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurface,
@@ -1822,11 +1845,10 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                       ? null
                       : () => _openAccountActionsSheet(row),
                   icon: const Icon(Icons.more_vert),
-                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
-            const SizedBox(height: PadaroSpace.xs + 2),
+            const SizedBox(height: PadaroSpace.sm),
             Wrap(
               spacing: PadaroSpace.xs,
               runSpacing: PadaroSpace.xs,
@@ -1854,7 +1876,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
               ],
             ),
             if (vNotes != null && vNotes.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: PadaroSpace.sm),
               Text(
                 'Note: $vNotes',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -1877,13 +1899,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                       label: 'View ID for $name',
                       excludeSemantics: true,
                       child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
+                        style: PadaroButtonStyles.compactOutlined(context),
                         onPressed: _acting
                             ? null
                             : () => _openIdDoc(name, docPath),
@@ -1896,13 +1912,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                       label: 'Verify ID for $name',
                       excludeSemantics: true,
                       child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                        ),
+                        style: PadaroButtonStyles.compactFilled(context),
                         onPressed: _acting
                             ? null
                             : () async {
@@ -1932,15 +1942,7 @@ class _MobileAdminScreenState extends State<MobileAdminScreen> {
                       label: 'Reject ID for $name',
                       excludeSemantics: true,
                       child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          foregroundColor:
-                              statusColors.foreground[PadaroTone.danger],
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
+                        style: PadaroButtonStyles.dangerOutlined(context),
                         onPressed: _acting
                             ? null
                             : () async {
@@ -2005,6 +2007,7 @@ class _ReasonPromptDialogState extends State<_ReasonPromptDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(widget.title),
     content: TextField(
       controller: _controller,

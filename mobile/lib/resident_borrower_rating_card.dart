@@ -164,9 +164,11 @@ class BorrowerRatingCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: PadaroSpace.sm),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: double.infinity,
+                    minHeight: 48,
+                  ),
                   child: FilledButton.icon(
                     onPressed: submitting ? null : onSubmit,
                     icon: const Icon(Icons.star_rounded, size: 18),

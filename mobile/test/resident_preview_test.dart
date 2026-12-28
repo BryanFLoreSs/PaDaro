@@ -35,7 +35,7 @@ void main() {
         }
 
         await tap('Enter sample preview');
-        await tap('DeWalt 18V Cordless Drill', scroll: true);
+        await tap('Kubota L4018 4WD Tractor + Rotary Tiller', scroll: true);
         await tap('Request dates');
         await tap('Select dates');
         final today = DateTime.now();

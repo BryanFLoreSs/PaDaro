@@ -375,3 +375,167 @@ class _GridCardSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// Cross-fades smoothly from a [skeleton] placeholder to loaded [child] content.
+///
+/// Honors reduced motion via [PadaroMotion.of] so transitions snap immediately
+/// when animations are disabled.
+class PadaroSkeletonHandover extends StatelessWidget {
+  const PadaroSkeletonHandover({
+    super.key,
+    required this.loading,
+    required this.skeleton,
+    required this.child,
+    this.duration = PadaroMotion.medium,
+    this.alignment = Alignment.topCenter,
+    this.fit = StackFit.loose,
+  });
+
+  /// Expands both the skeleton and loaded content to fill fixed-size slots
+  /// such as equipment thumbnails or full-viewport lists.
+  const PadaroSkeletonHandover.fill({
+    super.key,
+    required this.loading,
+    required this.skeleton,
+    required this.child,
+    this.duration = PadaroMotion.medium,
+    this.alignment = Alignment.center,
+  }) : fit = StackFit.expand;
+
+  final bool loading;
+  final Widget skeleton;
+  final Widget child;
+  final Duration duration;
+  final AlignmentGeometry alignment;
+  final StackFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveDuration = PadaroMotion.of(context, duration);
+    if (effectiveDuration == Duration.zero) {
+      return loading ? skeleton : child;
+    }
+    return AnimatedSwitcher(
+      duration: effectiveDuration,
+      reverseDuration: PadaroMotion.of(context, PadaroMotion.quick),
+      switchInCurve: PadaroMotion.enter,
+      switchOutCurve: PadaroMotion.exit,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: alignment,
+        fit: fit,
+        children: [...previousChildren, ?currentChild],
+      ),
+      transitionBuilder: (child, animation) =>
+          FadeTransition(opacity: animation, child: child),
+      child: loading
+          ? KeyedSubtree(
+              key: const ValueKey('padaro-skeleton'),
+              child: skeleton,
+            )
+          : KeyedSubtree(key: const ValueKey('padaro-content'), child: child),
+    );
+  }
+}
+
+/// Fades in a loaded [sliver] after replacing a [skeleton] in a [CustomScrollView].
+class PadaroSliverSkeletonHandover extends StatefulWidget {
+  const PadaroSliverSkeletonHandover({
+    super.key,
+    required this.loading,
+    required this.skeleton,
+    required this.sliver,
+    this.duration = PadaroMotion.medium,
+  });
+
+  final bool loading;
+  final Widget skeleton;
+  final Widget sliver;
+  final Duration duration;
+
+  @override
+  State<PadaroSliverSkeletonHandover> createState() =>
+      _PadaroSliverSkeletonHandoverState();
+}
+
+class _PadaroSliverSkeletonHandoverState
+    extends State<PadaroSliverSkeletonHandover>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    value: widget.loading ? 0.0 : 1.0,
+    duration: widget.duration,
+  );
+  late final CurvedAnimation _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: PadaroMotion.enter,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if ((MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
+        !widget.loading) {
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PadaroSliverSkeletonHandover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.loading && !widget.loading) {
+      final d = PadaroMotion.of(context, widget.duration);
+      if (d == Duration.zero) {
+        _controller.value = 1.0;
+      } else {
+        _controller.duration = d;
+        _controller.forward(from: 0.0);
+      }
+    } else if (!oldWidget.loading && widget.loading) {
+      _controller.value = 0.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.loading) {
+      return SliverToBoxAdapter(child: widget.skeleton);
+    }
+    return SliverFadeTransition(opacity: _opacity, sliver: widget.sliver);
+  }
+}
+
+/// Fades in a loaded item or state block when replacing a skeleton in a lazy
+/// [ListView.builder].
+class PadaroHandoverReveal extends StatelessWidget {
+  const PadaroHandoverReveal({
+    super.key,
+    required this.child,
+    this.duration = PadaroMotion.medium,
+  });
+
+  final Widget child;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveDuration = PadaroMotion.of(context, duration);
+    if (effectiveDuration == Duration.zero) {
+      return child;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: effectiveDuration,
+      curve: PadaroMotion.enter,
+      child: child,
+      builder: (context, opacity, child) =>
+          Opacity(opacity: opacity, child: child),
+    );
+  }
+}

@@ -77,6 +77,13 @@ class ResidentNotificationItem {
     return (raw != null && raw.isNotEmpty) ? raw : null;
   }
 
+  bool? get isOwnerRole {
+    final raw = (actionPayload['role'] as String?)?.trim().toLowerCase();
+    if (raw == 'owner') return true;
+    if (raw == 'renter' || raw == 'borrower') return false;
+    return null;
+  }
+
   NotificationFilterGroup get filterGroup {
     for (final group in NotificationFilterGroup.values) {
       if (group == NotificationFilterGroup.all) continue;
@@ -151,6 +158,7 @@ class ResidentNotificationItem {
     'open_verification' => 'Check ID status',
     'respond_date_offer' => 'Review offer',
     'request_new_dates' => 'Pick new dates',
+    'pickup_action' => isOwnerRole == true ? 'Release item' : 'Pickup action',
     _ => null,
   };
 
@@ -166,11 +174,15 @@ class ResidentNotificationItem {
     'open_verification' => Icons.badge_outlined,
     'respond_date_offer' => Icons.event_available_outlined,
     'request_new_dates' => Icons.edit_calendar_outlined,
+    'pickup_action' => Icons.handshake_outlined,
     _ => Icons.arrow_forward_rounded,
   };
 
   ({String actionType, String label})? get secondaryAction {
     final primary = effectiveActionType;
+    if (primary == 'pickup_action' && requestId != null) {
+      return (actionType: 'open_chat', label: 'Message');
+    }
     if (primary == 'auto_arrange_dates') {
       return (actionType: 'open_inbox', label: 'View inbox');
     }
@@ -307,17 +319,18 @@ class ResidentNotificationBellButton extends StatelessWidget {
             ),
             if (unreadCount > 0)
               Positioned(
-                right: -5,
+                right: -4,
                 top: -4,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
+                    horizontal: 4,
                     vertical: 1,
                   ),
                   constraints: const BoxConstraints(
-                    minWidth: 18,
+                    minWidth: 16,
                     minHeight: 16,
                   ),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: colors.error,
                     borderRadius: BorderRadius.circular(PadaroRadius.pill),
@@ -330,7 +343,7 @@ class ResidentNotificationBellButton extends StatelessWidget {
                       color: colors.onError,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      height: 1.2,
+                      height: 1.0,
                     ),
                   ),
                 ),
@@ -602,11 +615,14 @@ class _ResidentNotificationsScreenState
                                   children: [
                                     Row(
                                       children: [
-                                        PadaroStatusChip(
-                                          label: item.categoryLabel,
-                                          tone: item.categoryTone,
-                                          icon: item.categoryIcon,
+                                        Flexible(
+                                          child: PadaroStatusChip(
+                                            label: item.categoryLabel,
+                                            tone: item.categoryTone,
+                                            icon: item.categoryIcon,
+                                          ),
                                         ),
+                                        const SizedBox(width: PadaroSpace.sm),
                                         const Spacer(),
                                         if (!item.isRead) ...[
                                           Container(
@@ -617,7 +633,7 @@ class _ResidentNotificationsScreenState
                                               shape: BoxShape.circle,
                                             ),
                                           ),
-                                          const SizedBox(width: 6),
+                                          const SizedBox(width: PadaroSpace.sm),
                                         ],
                                         Text(
                                           _formatRelativeTime(item.createdAt),

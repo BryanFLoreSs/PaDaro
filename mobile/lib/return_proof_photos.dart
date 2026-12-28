@@ -99,6 +99,7 @@ class _ReturnProofPhotoCardState extends State<ReturnProofPhotoCard> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close preview',
                     onPressed: () => Navigator.pop(dialogContext),
                     icon: const Icon(Icons.close_rounded),
                   ),

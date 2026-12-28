@@ -37,8 +37,8 @@ void main() {
                   {
                     'listing_id': 15,
                     'category_id': null,
-                    'item_name': 'Cordless drill',
-                    'description': '18V drill',
+                    'item_name': 'Kubota Hand Tractor',
+                    'description': 'Diesel hand tractor',
                     'offer_type': 'borrow',
                     'listing_status': 'active',
                     'rental_rate': null,
@@ -57,7 +57,7 @@ void main() {
                     'requested_start_date': '2026-11-28',
                     'requested_end_date': '2026-11-29',
                     'equipment_transactions': [],
-                    'equipment_listings': {'item_name': 'Cordless drill'},
+                    'equipment_listings': {'item_name': 'Kubota Hand Tractor'},
                   },
                   {
                     'request_id': 102,
@@ -113,7 +113,7 @@ void main() {
       );
       expect(find.byType(PadaroFloatingNavBar), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Owner inbox')), findsOneWidget);
-      expect(find.text('Cordless drill'), findsOneWidget);
+      expect(find.text('Kubota Hand Tractor'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Folding table'),
         200,
@@ -157,7 +157,7 @@ void main() {
                     'requested_start_date': '2026-11-28',
                     'requested_end_date': '2026-11-29',
                     'equipment_transactions': [],
-                    'equipment_listings': {'item_name': 'Step ladder'},
+                    'equipment_listings': {'item_name': 'Honda Water Pump'},
                   },
                 ]);
               case '/rest/v1/rpc/booking_counterpart_names':
@@ -276,8 +276,8 @@ void main() {
                 {
                   'listing_id': 15,
                   'category_id': null,
-                  'item_name': 'Cordless drill',
-                  'description': '18V drill',
+                  'item_name': 'Kubota Hand Tractor',
+                  'description': 'Diesel hand tractor',
                   'offer_type': 'borrow',
                   'listing_status': listingStatus,
                   'rental_rate': null,

@@ -305,8 +305,8 @@ class _WalletWithdrawSheetState extends State<WalletWithdrawSheet> {
       body = Text(
         'You need at least ${formatPeso(kMinWithdrawalPhp)} in your On-App Balance to withdraw. '
         'Your balance is ${formatPeso(widget.balancePhp)}.',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: colors.onSurfaceVariant,
+        style: PadaroTextStyles.numeric(
+          theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
         ),
       );
     } else {
@@ -332,21 +332,26 @@ class _WalletWithdrawSheetState extends State<WalletWithdrawSheet> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: PadaroSpace.xs),
               Text(
                 'Available: ${formatPeso(widget.balancePhp)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+                style: PadaroTextStyles.numeric(
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(height: PadaroSpace.md),
               body,
               if (_submitError != null) ...[
                 const SizedBox(height: PadaroSpace.sm),
-                Text(
-                  _submitError!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.error,
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _submitError!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                    ),
                   ),
                 ),
               ],
@@ -359,6 +364,9 @@ class _WalletWithdrawSheetState extends State<WalletWithdrawSheet> {
                     dense: true,
                     title: Text(
                       '${formatPeso(w.amountPhp)} to ${w.methodLabel} ••${w.accountNumberLast4}',
+                      style: PadaroTextStyles.numeric(
+                        theme.textTheme.bodyMedium,
+                      ),
                     ),
                     subtitle: Text(
                       w.status == 'paid' && w.payoutReference != null
@@ -389,6 +397,7 @@ class _WalletWithdrawSheetState extends State<WalletWithdrawSheet> {
             '${formatPeso(pending.amountPhp)} to ${pending.methodLabel} '
             '••${pending.accountNumberLast4} (${pending.accountName}) is being processed. '
             'It usually arrives within 1–3 business days.',
+            style: PadaroTextStyles.numeric(theme.textTheme.bodyMedium),
           ),
         ),
         const SizedBox(height: PadaroSpace.sm),
@@ -420,6 +429,7 @@ class _WalletWithdrawSheetState extends State<WalletWithdrawSheet> {
           TextFormField(
             controller: _amount,
             enabled: !_submitting,
+            style: PadaroTextStyles.numeric(theme.textTheme.bodyLarge),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),

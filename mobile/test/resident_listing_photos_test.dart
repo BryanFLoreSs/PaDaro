@@ -104,8 +104,8 @@ void main() {
                 return _jsonResponse(request, [
                   {
                     'listing_id': 10,
-                    'item_name': 'Cordless drill',
-                    'description': '18V hammer drill with charger.',
+                    'item_name': 'Kubota Hand Tractor',
+                    'description': 'Diesel hand tractor with trailer.',
                     'rental_rate': null,
                     'rate_unit': null,
                   },
@@ -181,15 +181,15 @@ void main() {
                 return _jsonResponse(request, [
                   {
                     'listing_id': 21,
-                    'item_name': 'Step ladder',
-                    'description': 'Aluminum 6ft ladder.',
+                    'item_name': 'Honda Water Pump',
+                    'description': '3-inch irrigation water pump.',
                     'rental_rate': null,
                     'rate_unit': null,
                   },
                   {
                     'listing_id': 22,
-                    'item_name': 'Grass cutter',
-                    'description': 'Brush cutter for yard work.',
+                    'item_name': '10 kVA Diesel Generator',
+                    'description': 'Silent diesel generator for field power.',
                     'rental_rate': 150,
                     'rate_unit': 'day',
                   },
@@ -213,10 +213,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Step ladder'), findsOneWidget);
-      expect(find.byIcon(Icons.stairs_outlined), findsOneWidget);
-      expect(find.text('Grass cutter'), findsOneWidget);
-      expect(find.byIcon(Icons.grass), findsOneWidget);
+      expect(find.text('Honda Water Pump'), findsOneWidget);
+      expect(find.byIcon(Icons.water_drop_outlined), findsOneWidget);
+      expect(find.text('10 kVA Diesel Generator'), findsOneWidget);
+      expect(find.byIcon(Icons.bolt_outlined), findsOneWidget);
     },
   );
 }

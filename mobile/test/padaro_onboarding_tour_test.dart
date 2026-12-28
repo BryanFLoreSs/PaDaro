@@ -20,13 +20,13 @@ Future<SupabaseClient> _createMockClient(WidgetTester tester) async {
         final Object body = switch (request.url.path) {
           '/rest/v1/user_accounts' => {'user_id': 42, 'full_name': 'Juan'},
           '/rest/v1/equipment_categories' => [
-            {'category_id': 1, 'category_name': 'Power tools'},
+            {'category_id': 1, 'category_name': 'Farm machinery'},
           ],
           '/rest/v1/rpc/search_equipment_listings' => [
             {
               'listing_id': 10,
-              'item_name': 'Cordless drill',
-              'description': '18V drill',
+              'item_name': 'Kubota Hand Tractor',
+              'description': 'Diesel hand tractor',
               'rental_rate': null,
               'rate_unit': null,
             },
@@ -268,6 +268,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Dismiss Profile's first-visit tour before scrolling to the tile
+      expect(find.text('Your profile & trust status'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your profile & trust status'), findsNothing);
+
       // Scroll to and tap "App guide & quick tour" (clear floating nav bar)
       final profileScrollable = find
           .descendant(
@@ -344,6 +350,210 @@ void main() {
         expect(tester.takeException(), isNull);
       } finally {
         handle.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'every page auto-shows its own tour once, persists completion, and replays via App guide button',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 915);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final client = await _createMockClient(tester);
+      const userId = 'user-all-pages-7777';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: residentTheme(),
+          home: ResidentOwnerListings(
+            client: client,
+            userId: userId,
+            signingOut: false,
+            onSignOut: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Dismiss Explore tour
+      expect(find.text('Search & pick your dates'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      // 1. Jobs tab: auto-shows 3-step tour, step through with Next / Got it
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadaroFloatingNavBar),
+          matching: find.text('Jobs'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Switch between work & hiring'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Search by crop or barangay'), findsOneWidget);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filter by task & pay'), findsOneWidget);
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filter by task & pay'), findsNothing);
+
+      // Replay Jobs tour via App guide (?) button
+      await tester.tap(find.byTooltip('App guide'));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch between work & hiring'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      // 2. Listings tab: auto-shows 2-step tour, finish with Got it, replay via ?
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadaroFloatingNavBar),
+          matching: find.text('Listings'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('List your equipment'), findsOneWidget);
+      expect(find.text('Step 1 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track review & availability'), findsOneWidget);
+      expect(find.text('Step 2 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track review & availability'), findsNothing);
+
+      await tester.tap(find.byTooltip('App guide'));
+      await tester.pumpAndSettle();
+      expect(find.text('List your equipment'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      // 3. Activity tab: auto-shows 2-step tour, toggles My requests / Owner inbox cleanly
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadaroFloatingNavBar),
+          matching: find.text('Activity'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Switch between renter & owner'), findsOneWidget);
+      expect(find.text('Step 1 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track handovers & deadlines'), findsOneWidget);
+      expect(find.text('Step 2 of 2'), findsOneWidget);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Track handovers & deadlines'), findsNothing);
+
+      // Switching between My requests and Owner inbox should not re-show or throw
+      await tester.tap(find.textContaining('Owner inbox'));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch between renter & owner'), findsNothing);
+
+      // Replay Activity tour from Owner inbox via App guide (?) button
+      await tester.tap(find.byTooltip('App guide'));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch between renter & owner'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      // 4. Profile tab: auto-shows 3-step tour, step through, replay via ?
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadaroFloatingNavBar),
+          matching: find.text('Profile'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Your profile & trust status'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quick activity counts'), findsOneWidget);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wallet & PaDaro rewards'), findsOneWidget);
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wallet & PaDaro rewards'), findsNothing);
+
+      // Returning to previously completed tabs should not re-show tours
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadaroFloatingNavBar),
+          matching: find.text('Jobs'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Switch between work & hiring'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'all pages render App guide button and tour cleanly on 360x800 narrow viewport',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final client = await _createMockClient(tester);
+      const userId = 'user-narrow-8888';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: residentTheme(),
+          home: ResidentOwnerListings(
+            client: client,
+            userId: userId,
+            signingOut: false,
+            onSignOut: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      for (final tab in ['Jobs', 'Listings', 'Activity', 'Profile']) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PadaroFloatingNavBar),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Skip'), findsOneWidget, reason: 'on tab $tab');
+        await tester.tap(find.text('Skip'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byTooltip('App guide'),
+          findsOneWidget,
+          reason: 'on tab $tab',
+        );
+        expect(tester.takeException(), isNull, reason: 'on tab $tab');
       }
     },
   );

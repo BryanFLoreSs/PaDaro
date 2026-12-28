@@ -67,12 +67,11 @@ class _PadaroSplashOverlayState extends State<PadaroSplashOverlay>
     if (_done) return widget.child;
 
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xff0e0e11) : Colors.white;
-    final inkColor = isDark ? const Color(0xfff4f4f6) : const Color(0xff121c17);
-    final mutedColor = isDark
-        ? const Color(0xffa1a1aa)
-        : const Color(0xff526058);
+    final bgColor = isDark ? colors.surfaceContainerLow : colors.surface;
+    final inkColor = colors.onSurface;
+    final mutedColor = colors.onSurfaceVariant;
 
     return Stack(
       children: [
@@ -100,7 +99,7 @@ class _PadaroSplashOverlayState extends State<PadaroSplashOverlay>
                     opacity: overlayOpacity,
                     child: Transform.scale(
                       scale: overlayScale,
-                      child: ColoredBox(
+                      child: Material(
                         color: bgColor,
                         child: SafeArea(
                           child: Center(

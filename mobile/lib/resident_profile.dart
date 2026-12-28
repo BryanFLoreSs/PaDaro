@@ -13,6 +13,7 @@ import 'padaro_floating_nav_bar.dart';
 import 'resident_theme.dart';
 import 'resident_ui.dart';
 import 'resident_wallet.dart';
+import 'wallet_topup.dart';
 import 'wallet_withdrawal.dart';
 
 /// P2P trust-centric resident Profile tab inspired by Airbnb & Carousell:
@@ -35,6 +36,10 @@ class ResidentProfileTab extends StatefulWidget {
     this.onDisplayNameChanged,
     this.refreshToken = 0,
     this.appBarActions = const [],
+    this.scrollController,
+    this.identityCardKey,
+    this.metricsRowKey,
+    this.walletCardKey,
   });
 
   final SupabaseClient client;
@@ -51,6 +56,10 @@ class ResidentProfileTab extends StatefulWidget {
   final ValueChanged<String>? onDisplayNameChanged;
   final int refreshToken;
   final List<Widget> appBarActions;
+  final ScrollController? scrollController;
+  final Key? identityCardKey;
+  final Key? metricsRowKey;
+  final Key? walletCardKey;
 
   @override
   State<ResidentProfileTab> createState() => _ResidentProfileTabState();
@@ -193,7 +202,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             PadaroSpace.lg,
             0,
@@ -249,6 +258,30 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
       ),
     );
     if (!mounted || choice == null) return;
+
+    if (choice == 'remove') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Remove profile photo?'),
+          content: const Text(
+            'Your profile will switch back to your initials.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Keep'),
+            ),
+            FilledButton(
+              style: PadaroButtonStyles.dangerFilled(dialogContext),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
 
     setState(() => _uploadingAvatar = true);
     try {
@@ -397,7 +430,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
       builder: (sheetContext) => SafeArea(
         child: ValueListenableBuilder<ThemeMode>(
           valueListenable: padaroThemeMode,
-          builder: (context, current, _) => Padding(
+          builder: (context, current, _) => SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
               PadaroSpace.lg,
               0,
@@ -491,7 +524,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
               ),
               _RuleBullet(
                 icon: Icons.payments_outlined,
-                text: 'All approved bookings require a refundable PayMongo GCash deposit (min ₱100). Paid rentals also include the daily fee plus a 5% (min ₱10) maintainer service fee.',
+                text: 'All approved bookings require a refundable PayMongo GCash deposit (min ₱100), plus the daily rental rate and a 5% (min ₱10) PaDaro service fee.',
                 color: colors.primary,
               ),
               _RuleBullet(
@@ -550,11 +583,12 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                 ),
               ],
             ),
-            actions: [...widget.appBarActions, const SizedBox(width: 48)],
+            actions: [...widget.appBarActions, const SizedBox(width: 60)],
           ),
           body: RefreshIndicator(
             onRefresh: _refreshAll,
             child: ListView(
+              controller: widget.scrollController,
               padding: EdgeInsets.fromLTRB(
                 PadaroSpace.lg,
                 PadaroSpace.md,
@@ -564,6 +598,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
               children: [
                 // Identity & Trust Hero Card
                 Container(
+                  key: widget.identityCardKey,
                   padding: const EdgeInsets.all(PadaroSpace.lg),
                   decoration: BoxDecoration(
                     color: colors.surface,
@@ -616,7 +651,9 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                                       ),
                                       child: _uploadingAvatar
                                           ? Padding(
-                                              padding: const EdgeInsets.all(4),
+                                              padding: const EdgeInsets.all(
+                                                PadaroSpace.xs,
+                                              ),
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
                                                 color: colors.onPrimary,
@@ -652,7 +689,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                                             ),
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: PadaroSpace.xs),
                                     IconButton(
                                       tooltip: 'Edit display name',
                                       constraints: const BoxConstraints(
@@ -681,7 +718,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                                   ],
                                 ),
                                 if (_email != null && _email!.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: PadaroSpace.xs),
                                   Text(
                                     _email!,
                                     maxLines: 1,
@@ -692,7 +729,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                                   ),
                                 ],
                                 if (memberLabel != null) ...[
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: PadaroSpace.xs),
                                   Text(
                                     memberLabel,
                                     maxLines: 1,
@@ -751,6 +788,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
 
                 // Dual-role activity summary bar
                 PadaroMetricRow(
+                  key: widget.metricsRowKey,
                   items: [
                     PadaroMetricItem(
                       label: 'Listings',
@@ -804,12 +842,23 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                         const _SectionLabel(label: 'Wallet & Rewards'),
                         const SizedBox(height: PadaroSpace.xs),
                         PadaroWalletCard(
+                          key: widget.walletCardKey,
                           summary: effectiveWallet,
                           onViewHistory: () => showResidentWalletHistorySheet(
                             context,
                             widget.client,
                             effectiveWallet,
                           ),
+                          onTopUp: _walletSummary == null
+                              ? null
+                              : () async {
+                                  final changed = await showWalletTopUpSheet(
+                                    context,
+                                    widget.client,
+                                    balancePhp: _walletSummary!.balancePhp,
+                                  );
+                                  if (changed && mounted) await _load();
+                                },
                           onWithdraw: _walletSummary == null
                               ? null
                               : () async {
@@ -849,7 +898,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                             ? 'Rejected: ${widget.verificationNotes}'
                             : widget.hasIdDocument
                             ? 'Uploaded · Waiting for admin review'
-                            : 'Upload any valid ID photo (low MB)',
+                            : 'Upload a clear photo of a valid ID',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: widget.onOpenVerification,
@@ -874,7 +923,7 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.handyman_outlined),
+                      leading: const Icon(Icons.agriculture_outlined),
                       title: const Text('My equipment listings'),
                       subtitle: const Text(
                         'Manage rates, photos, and blocked dates',
@@ -906,8 +955,8 @@ class _ResidentProfileTabState extends State<ResidentProfileTab> {
                 ),
                 const SizedBox(height: PadaroSpace.md),
 
-                // Community & Account section
-                _SectionLabel(label: 'Community & Account'),
+                // Account & Support section
+                _SectionLabel(label: 'Account & Support'),
                 const SizedBox(height: PadaroSpace.xs),
                 _GroupedCard(
                   children: [
@@ -1132,7 +1181,7 @@ class _SectionLabel extends StatelessWidget {
     return Semantics(
       header: true,
       child: Padding(
-        padding: const EdgeInsets.only(left: 4),
+        padding: const EdgeInsets.only(left: PadaroSpace.xs),
         child: Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(

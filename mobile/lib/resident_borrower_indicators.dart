@@ -101,8 +101,8 @@ class BorrowerTrustBadge extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 9,
-        vertical: compact ? 2.5 : 4,
+        horizontal: compact ? PadaroSpace.sm : PadaroSpace.md,
+        vertical: PadaroSpace.xs,
       ),
       decoration: BoxDecoration(
         color: bg,
@@ -117,7 +117,7 @@ class BorrowerTrustBadge extends StatelessWidget {
             size: compact ? 13 : 14,
             color: summary.hasRatings ? starColor : fg,
           ),
-          const SizedBox(width: 3),
+          const SizedBox(width: PadaroSpace.xs),
           Flexible(
             child: Text(
               compact ? summary.compactLabel : summary.fullLabel,
@@ -265,16 +265,16 @@ String residentInitials(String name) {
 
 Color residentAvatarColor(String seed, Brightness brightness) {
   const lightPalette = [
-    Color(0xff193e31), // PaDaro forest
-    Color(0xff0f7656), // emerald
+    Color(0xffb84111), // PaDaro harvest orange
+    Color(0xff44403c), // warm charcoal
     Color(0xff0d7490), // deep teal
     Color(0xff3b5e7a), // slate blue
     Color(0xffb45309), // warm amber
     Color(0xff9a4a24), // terracotta
   ];
   const darkPalette = [
-    Color(0xff6ee7b7),
-    Color(0xff34d399),
+    Color(0xfff08a4b), // PaDaro harvest orange dark
+    Color(0xffd6d3d1), // warm stone
     Color(0xff38bdf8),
     Color(0xff93c5fd),
     Color(0xfffbbf24),

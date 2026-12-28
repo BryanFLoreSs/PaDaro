@@ -126,7 +126,7 @@ void main() {
                   'requested_start_date': '2026-11-16',
                   'requested_end_date': '2026-11-17',
                   'equipment_transactions': [],
-                  'equipment_listings': {'item_name': 'Step ladder'},
+                  'equipment_listings': {'item_name': 'Honda Water Pump'},
                 },
               ]);
             default:
@@ -154,7 +154,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Action needed (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Garden rake'), findsOneWidget);
-    expect(find.text('Step ladder'), findsNothing);
+    expect(find.text('Honda Water Pump'), findsNothing);
 
     await tester.tap(find.text('Garden rake'));
     await tester.pumpAndSettle();
@@ -460,7 +460,7 @@ void main() {
                     'return_due_at': futureDueIso,
                   },
                 ],
-                'equipment_listings': {'item_name': 'Cordless Drill Set'},
+                'equipment_listings': {'item_name': 'Kubota Hand Tractor'},
               });
             }
             throw StateError('Unexpected path: ${request.url.path}');
@@ -482,7 +482,7 @@ void main() {
             'return_due_at': futureDueIso,
           },
         ],
-        'equipment_listings': {'item_name': 'Cordless Drill Set'},
+        'equipment_listings': {'item_name': 'Kubota Hand Tractor'},
       }, isOwner: true);
 
       await tester.pumpWidget(
@@ -565,7 +565,7 @@ void main() {
             'payment_status': 'paid',
           },
         ],
-        'equipment_listings': {'item_name': 'Folding Ladder'},
+        'equipment_listings': {'item_name': '10 kVA Diesel Generator'},
       }, isOwner: true);
 
       await tester.pumpWidget(
@@ -750,7 +750,7 @@ void main() {
             'payment_status': 'unpaid',
           },
         ],
-        'equipment_listings': {'item_name': 'Cordless Drill'},
+        'equipment_listings': {'item_name': 'Kubota Hand Tractor'},
       }, isOwner: false);
 
       await tester.pumpWidget(
@@ -812,7 +812,7 @@ void main() {
             'payment_status': 'paid',
           },
         ],
-        'equipment_listings': {'item_name': 'Cordless Drill'},
+        'equipment_listings': {'item_name': 'Kubota Hand Tractor'},
       }, isOwner: false);
 
       await tester.pumpWidget(
@@ -1112,7 +1112,7 @@ void main() {
                   'payment_method': settled ? 'wallet' : 'paymongo',
                   'payment_status': settled ? 'paid' : 'unpaid',
                 },
-                'equipment_listings': {'item_name': 'Step Ladder'},
+                'equipment_listings': {'item_name': 'Honda Water Pump'},
               });
             }
             throw StateError('Unexpected path: ${request.url.path}');
@@ -1136,7 +1136,7 @@ void main() {
             'payment_status': 'unpaid',
           },
         ],
-        'equipment_listings': {'item_name': 'Step Ladder'},
+        'equipment_listings': {'item_name': 'Honda Water Pump'},
       }, isOwner: false);
 
       await tester.pumpWidget(

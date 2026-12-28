@@ -64,14 +64,14 @@ class _ResidentListingsState extends State<ResidentListings> {
   Widget build(BuildContext context) => Scaffold(
     appBar: const ResidentAppBar(title: 'My listings'),
     body: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(PadaroSpace.lg),
       children: [
         FilledButton.icon(
           onPressed: () => _edit(),
           icon: const Icon(Icons.add),
           label: const Text('Add listing'),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PadaroSpace.lg),
         if (widget.listings.isEmpty)
           const Text(
             'Add equipment, machinery, or a vehicle you can rent out.',
@@ -89,7 +89,7 @@ class _ResidentListingsState extends State<ResidentListings> {
                     fit: BoxFit.cover,
                   ),
                 ),
-                null => const Icon(Icons.handyman_outlined),
+                null => const Icon(Icons.agriculture_outlined),
               },
               title: Text(listing.name),
               subtitle: Text(
@@ -133,9 +133,11 @@ class _ListingEditorState extends State<_ListingEditor> {
   final ListingOffer _offer = ListingOffer.rent;
 
   static const _categories = [
-    'Power tools',
-    'Garden equipment',
-    'Ladders',
+    'Farm machinery',
+    'Heavy equipment',
+    'Vehicles & hauling',
+    'Generators & pumps',
+    'Construction equipment',
     'Other equipment',
   ];
 
@@ -222,7 +224,7 @@ class _ListingEditorState extends State<_ListingEditor> {
       child: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(PadaroSpace.lg),
           children: [
             TextFormField(
               controller: _name,
@@ -231,7 +233,7 @@ class _ListingEditorState extends State<_ListingEditor> {
                   ? null
                   : 'Enter an equipment name.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PadaroSpace.md),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
@@ -243,7 +245,7 @@ class _ListingEditorState extends State<_ListingEditor> {
               onChanged: (value) => _category = value,
               validator: (value) => value == null ? 'Choose a category.' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PadaroSpace.md),
             TextFormField(
               controller: _description,
               minLines: 2,
@@ -253,8 +255,8 @@ class _ListingEditorState extends State<_ListingEditor> {
                   ? null
                   : 'Describe the equipment.',
             ),
-            const SizedBox(height: 12),
-            const SizedBox(height: 12),
+            const SizedBox(height: PadaroSpace.md),
+            const SizedBox(height: PadaroSpace.md),
             TextFormField(
               controller: _rate,
               keyboardType: TextInputType.number,
@@ -267,7 +269,7 @@ class _ListingEditorState extends State<_ListingEditor> {
                   ? null
                   : 'Enter a daily rate greater than zero.',
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: PadaroSpace.xl),
             Text(
               'Availability',
               style: Theme.of(context).textTheme.titleMedium,
@@ -296,7 +298,7 @@ class _ListingEditorState extends State<_ListingEditor> {
                 label: const Text('Block dates'),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PadaroSpace.md),
             Text(
               'Listing photo',
               style: Theme.of(context).textTheme.titleMedium,
@@ -309,7 +311,7 @@ class _ListingEditorState extends State<_ListingEditor> {
             Align(
               alignment: Alignment.centerLeft,
               child: Wrap(
-                spacing: 8,
+                spacing: PadaroSpace.sm,
                 children: [
                   TextButton.icon(
                     onPressed: _choosePhoto,

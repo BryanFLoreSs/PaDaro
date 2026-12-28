@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'padaro_formatters.dart';
 import 'resident_achievements.dart';
 import 'resident_theme.dart';
+import 'resident_ui.dart';
 import 'padaro_skeleton.dart';
 
 /// Persisted wallet, Trust Points, and level tier summary for the signed-in resident.
@@ -142,11 +143,15 @@ class PadaroWalletCard extends StatelessWidget {
     super.key,
     required this.summary,
     this.onViewHistory,
+    this.onTopUp,
     this.onWithdraw,
   });
 
   final ResidentWalletSummary summary;
   final VoidCallback? onViewHistory;
+
+  /// Opens the PayMongo GCash top-up flow. Hidden when `null`.
+  final VoidCallback? onTopUp;
 
   /// Opens the cash-out flow. Hidden when `null`.
   final VoidCallback? onWithdraw;
@@ -174,13 +179,14 @@ class PadaroWalletCard extends StatelessWidget {
               color: colors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: PadaroSpace.xs),
           Text(
             summary.formattedBalance,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            style: PadaroTextStyles.numeric(
+              theme.textTheme.titleLarge?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -203,13 +209,14 @@ class PadaroWalletCard extends StatelessWidget {
               color: colors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: PadaroSpace.xs),
           Text(
             '${summary.trustPoints} pts',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: colors.secondary,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            style: PadaroTextStyles.numeric(
+              theme.textTheme.titleLarge?.copyWith(
+                color: colors.secondary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -243,7 +250,7 @@ class PadaroWalletCard extends StatelessWidget {
                     size: 18,
                     color: colors.primary,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: PadaroSpace.sm),
                   Flexible(
                     child: Text(
                       'Balance & Trust Points',
@@ -256,8 +263,8 @@ class PadaroWalletCard extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
+                  horizontal: PadaroSpace.md,
+                  vertical: PadaroSpace.xs,
                 ),
                 decoration: BoxDecoration(
                   color: status.background[PadaroTone.info],
@@ -293,26 +300,66 @@ class PadaroWalletCard extends StatelessWidget {
               color: colors.onSurfaceVariant,
             ),
           ),
-          if (onViewHistory != null || onWithdraw != null) ...[
+          if (onViewHistory != null) ...[
             const SizedBox(height: PadaroSpace.xs),
-            Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: PadaroSpace.sm,
-              children: [
-                if (onViewHistory != null)
-                  TextButton.icon(
-                    onPressed: onViewHistory,
-                    icon: const Icon(Icons.history_rounded, size: 18),
-                    label: const Text('View balance & points history'),
-                  ),
-                if (onWithdraw != null)
-                  FilledButton.tonalIcon(
-                    onPressed: onWithdraw,
-                    icon: const Icon(Icons.payments_outlined, size: 18),
-                    label: const Text('Withdraw'),
-                  ),
-              ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onViewHistory,
+                icon: const Icon(Icons.history_rounded, size: 18),
+                label: const Text('View balance & points history'),
+              ),
+            ),
+          ],
+          if (onTopUp != null || onWithdraw != null) ...[
+            const SizedBox(height: PadaroSpace.xs),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackActions = largeText || constraints.maxWidth < 320;
+                if (stackActions) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (onTopUp != null)
+                        FilledButton.icon(
+                          onPressed: onTopUp,
+                          icon: const Icon(Icons.add_card_outlined, size: 18),
+                          label: const Text('Top up'),
+                        ),
+                      if (onTopUp != null && onWithdraw != null)
+                        const SizedBox(height: PadaroSpace.sm),
+                      if (onWithdraw != null)
+                        FilledButton.tonalIcon(
+                          onPressed: onWithdraw,
+                          icon: const Icon(Icons.payments_outlined, size: 18),
+                          label: const Text('Withdraw'),
+                        ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    if (onTopUp != null)
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: onTopUp,
+                          icon: const Icon(Icons.add_card_outlined, size: 18),
+                          label: const Text('Top up'),
+                        ),
+                      ),
+                    if (onTopUp != null && onWithdraw != null)
+                      const SizedBox(width: PadaroSpace.sm),
+                    if (onWithdraw != null)
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: onWithdraw,
+                          icon: const Icon(Icons.payments_outlined, size: 18),
+                          label: const Text('Withdraw'),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ],
         ],
@@ -331,104 +378,160 @@ Future<void> showResidentWalletHistorySheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (sheetContext) {
-      final theme = Theme.of(sheetContext);
-      final colors = theme.colorScheme;
-      final status = PadaroStatusColors.of(sheetContext);
+    builder: (sheetContext) =>
+        _ResidentWalletHistorySheet(client: client, summary: summary),
+  );
+}
 
-      return SafeArea(
-        child: DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.4,
-          maxChildSize: 0.9,
-          expand: false,
-          builder: (context, scrollController) => Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PadaroSpace.lg,
-              0,
-              PadaroSpace.lg,
-              PadaroSpace.lg,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Balance & Trust Points History',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+class _ResidentWalletHistorySheet extends StatefulWidget {
+  const _ResidentWalletHistorySheet({
+    required this.client,
+    required this.summary,
+  });
+
+  final SupabaseClient client;
+  final ResidentWalletSummary summary;
+
+  @override
+  State<_ResidentWalletHistorySheet> createState() =>
+      _ResidentWalletHistorySheetState();
+}
+
+class _ResidentWalletHistorySheetState
+    extends State<_ResidentWalletHistorySheet> {
+  late Future<List<WalletActivityEntry>> _activityFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _activityFuture = fetchResidentWalletActivity(widget.client);
+  }
+
+  void _retry() {
+    setState(() {
+      _activityFuture = fetchResidentWalletActivity(widget.client);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final status = PadaroStatusColors.of(context);
+    final summary = widget.summary;
+
+    return SafeArea(
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PadaroSpace.lg,
+            0,
+            PadaroSpace.lg,
+            PadaroSpace.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Balance & Trust Points History',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Balance: ${summary.formattedBalance} · Trust Points: ${summary.trustPoints} pts · Level ${summary.level} (${summary.discountPercent}% off)',
-                  style: theme.textTheme.bodySmall?.copyWith(
+              ),
+              const SizedBox(height: PadaroSpace.xs),
+              Text(
+                'Balance: ${summary.formattedBalance} · Trust Points: ${summary.trustPoints} pts · Level ${summary.level} (${summary.discountPercent}% off)',
+                style: PadaroTextStyles.numeric(
+                  theme.textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: PadaroSpace.md),
-                Expanded(
-                  child: FutureBuilder<List<WalletActivityEntry>>(
-                    future: fetchResidentWalletActivity(client),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const PadaroSkeletonList(
-                          style: PadaroSkeletonStyle.row,
-                          label: 'Loading history',
-                          padding: EdgeInsets.zero,
-                        );
-                      }
-                      final entries = snapshot.data ?? const [];
-                      if (entries.isEmpty) {
-                        return Center(
-                          child: Text(
-                            'No balance or Trust Points activity yet. Complete verifications, listings, or returns to earn rewards.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(height: PadaroSpace.md),
+              Expanded(
+                child: FutureBuilder<List<WalletActivityEntry>>(
+                  future: _activityFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const PadaroSkeletonList(
+                        style: PadaroSkeletonStyle.row,
+                        label: 'Loading history',
+                        padding: EdgeInsets.zero,
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const PadaroErrorBanner(
+                              message: 'Could not load activity. Check your connection and try again.',
+                            ),
+                            const SizedBox(height: PadaroSpace.md),
+                            FilledButton.tonalIcon(
+                              onPressed: _retry,
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final entries = snapshot.data ?? const [];
+                    if (entries.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'No balance or Trust Points activity yet. Complete verifications, listings, or returns to earn rewards.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      );
+                    }
+                    return ListView.separated(
+                      controller: scrollController,
+                      itemCount: entries.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        final isPositive = !entry.amountLabel.startsWith('-');
+                        final tone = isPositive
+                            ? PadaroTone.success
+                            : PadaroTone.attention;
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            entry.kind == 'points'
+                                ? Icons.stars_rounded
+                                : Icons.account_balance_wallet_outlined,
+                            color: status.foreground[tone],
+                          ),
+                          title: Text(entry.description),
+                          trailing: Text(
+                            entry.amountLabel,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: status.foreground[tone],
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         );
-                      }
-                      return ListView.separated(
-                        controller: scrollController,
-                        itemCount: entries.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final entry = entries[index];
-                          final isPositive = !entry.amountLabel.startsWith('-');
-                          final tone = isPositive
-                              ? PadaroTone.success
-                              : PadaroTone.attention;
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              entry.kind == 'points'
-                                  ? Icons.stars_rounded
-                                  : Icons.account_balance_wallet_outlined,
-                              color: status.foreground[tone],
-                            ),
-                            title: Text(entry.description),
-                            trailing: Text(
-                              entry.amountLabel,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: status.foreground[tone],
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
+                      },
+                    );
+                  },
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }

@@ -92,7 +92,7 @@ class _FarmJobChatScreenState extends State<FarmJobChatScreen> {
       if (!quiet) {
         setState(() {
           _loading = false;
-          _error = 'Could not load job messages: $error';
+          _error = 'Could not load job messages. Check your connection and try again.';
         });
       }
     }
@@ -123,9 +123,13 @@ class _FarmJobChatScreenState extends State<FarmJobChatScreen> {
       await _load(quiet: true, scrollToEnd: true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not send message: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not send message. Check your connection and try again.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -197,7 +201,7 @@ class _FarmJobChatScreenState extends State<FarmJobChatScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: PadaroSpace.xs),
                       Text(
                         [
                           if (widget.paySummary != null) widget.paySummary!,
@@ -276,7 +280,7 @@ class _FarmJobChatScreenState extends State<FarmJobChatScreen> {
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: PadaroSpace.md,
-                                  vertical: PadaroSpace.sm + 2,
+                                  vertical: PadaroSpace.md,
                                 ),
                                 decoration: BoxDecoration(
                                   color: bubbleColor,
@@ -302,14 +306,14 @@ class _FarmJobChatScreenState extends State<FarmJobChatScreen> {
                                               fontWeight: FontWeight.w700,
                                             ),
                                       ),
-                                      const SizedBox(height: 2),
+                                      const SizedBox(height: PadaroSpace.xs),
                                     ],
                                     Text(
                                       msg.body,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(color: textColor),
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: PadaroSpace.xs),
                                     Text(
                                       _formatTime(msg.createdAt),
                                       style: theme.textTheme.labelSmall
@@ -360,24 +364,31 @@ class _FarmJobChatScreenState extends State<FarmJobChatScreen> {
                     ),
                   ),
                   const SizedBox(width: PadaroSpace.sm),
-                  FilledButton(
-                    onPressed: _sending ? null : _send,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PadaroSpace.md,
+                  Tooltip(
+                    message: 'Send message',
+                    child: Semantics(
+                      button: true,
+                      label: _sending ? 'Sending message' : 'Send message',
+                      child: FilledButton(
+                        onPressed: _sending ? null : _send,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: PadaroSpace.md,
+                          ),
+                        ),
+                        child: _sending
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colors.onPrimary,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded),
                       ),
                     ),
-                    child: _sending
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.onPrimary,
-                            ),
-                          )
-                        : const Icon(Icons.send_rounded),
                   ),
                 ],
               ),

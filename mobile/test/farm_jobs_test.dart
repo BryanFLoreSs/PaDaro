@@ -84,8 +84,10 @@ void main() {
       );
       expect(find.text('4WD tractor operator for land prep'), findsOneWidget);
 
-      // Filter by Equipment operator
-      await tester.tap(find.text('Equipment operator').first);
+      // Filter by Equipment operator via the task dropdown
+      await tester.tap(find.text('All tasks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Equipment operator').last);
       await tester.pumpAndSettle();
 
       expect(find.text('4WD tractor operator for land prep'), findsOneWidget);
@@ -148,7 +150,7 @@ void main() {
       expect(find.text('Farm Jobs unavailable'), findsOneWidget);
       expect(
         find.text(
-          'Farm Jobs is not set up on this server yet. Pull to refresh once the database update is applied.',
+          'Farm Jobs is temporarily unavailable. Pull to refresh and try again shortly.',
         ),
         findsOneWidget,
       );

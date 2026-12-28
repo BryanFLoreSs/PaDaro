@@ -119,7 +119,7 @@ class PadaroFloatingNavBar extends StatelessWidget {
               child: SizedBox(
                 height: effectiveBarHeight,
                 child: Padding(
-                  padding: const EdgeInsets.all(5),
+                  padding: const EdgeInsets.all(PadaroSpace.xs),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final count = destinations.length;
@@ -128,14 +128,14 @@ class PadaroFloatingNavBar extends StatelessWidget {
 
                       return Stack(
                         children: [
-                          Positioned(
+                          AnimatedPositioned(
+                            duration: motionDuration,
+                            curve: Curves.easeOutCubic,
                             left: indicatorLeft,
                             top: 0,
                             bottom: 0,
                             width: slotWidth,
-                            child: AnimatedContainer(
-                              duration: motionDuration,
-                              curve: Curves.easeOutCubic,
+                            child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: indicatorFill,
                                 borderRadius: BorderRadius.circular(
@@ -290,29 +290,98 @@ class _NavPillItem extends StatelessWidget {
 
 /// Preserves offscreen tab state like [IndexedStack] while smoothly fading
 /// and gently lifting the newly active tab into view.
-class PadaroAnimatedTabStack extends StatelessWidget {
+///
+/// By default, unvisited tabs are mounted lazily on first visit (and via
+/// [PadaroAnimatedTabStack.builder], not even constructed until visited).
+class PadaroAnimatedTabStack extends StatefulWidget {
   const PadaroAnimatedTabStack({
     super.key,
     required this.index,
-    required this.children,
-  });
+    required List<Widget> this.children,
+    this.lazy = true,
+    this.eagerIndices = const {},
+  }) : itemCount = null,
+       itemBuilder = null;
+
+  const PadaroAnimatedTabStack.builder({
+    super.key,
+    required this.index,
+    required int this.itemCount,
+    required IndexedWidgetBuilder this.itemBuilder,
+    this.eagerIndices = const {},
+  }) : children = null,
+       lazy = true;
 
   final int index;
-  final List<Widget> children;
+  final List<Widget>? children;
+  final int? itemCount;
+  final IndexedWidgetBuilder? itemBuilder;
+  final bool lazy;
+  final Set<int> eagerIndices;
+
+  @override
+  State<PadaroAnimatedTabStack> createState() => _PadaroAnimatedTabStackState();
+}
+
+class _PadaroAnimatedTabStackState extends State<PadaroAnimatedTabStack> {
+  final Set<int> _mountedIndices = <int>{};
+  int? _freshlyMountedIndex;
+
+  int get _count => widget.itemCount ?? widget.children!.length;
+
+  void _syncMountedIndices({required bool animateIfNew}) {
+    final count = _count;
+    _mountedIndices.removeWhere((i) => i < 0 || i >= count);
+    if (!widget.lazy) {
+      for (var i = 0; i < count; i++) {
+        _mountedIndices.add(i);
+      }
+    }
+    for (final i in widget.eagerIndices) {
+      if (i >= 0 && i < count) {
+        _mountedIndices.add(i);
+      }
+    }
+    if (widget.index >= 0 && widget.index < count) {
+      final isNew = !_mountedIndices.contains(widget.index);
+      _mountedIndices.add(widget.index);
+      _freshlyMountedIndex = (animateIfNew && isNew) ? widget.index : null;
+    } else {
+      _freshlyMountedIndex = null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncMountedIndices(animateIfNew: false);
+  }
+
+  @override
+  void didUpdateWidget(PadaroAnimatedTabStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncMountedIndices(animateIfNew: widget.index != oldWidget.index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final duration = PadaroMotion.of(context, PadaroMotion.medium);
+    final count = _count;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        for (var i = 0; i < children.length; i++)
-          _AnimatedTabPane(
-            active: i == index,
-            duration: duration,
-            child: children[i],
-          ),
+        for (var i = 0; i < count; i++)
+          if (_mountedIndices.contains(i))
+            _AnimatedTabPane(
+              key: ValueKey<int>(i),
+              active: i == widget.index,
+              duration: duration,
+              animateOnMount: i == _freshlyMountedIndex,
+              child: widget.itemBuilder != null
+                  ? widget.itemBuilder!(context, i)
+                  : widget.children![i],
+            ),
       ],
     );
   }
@@ -320,13 +389,16 @@ class PadaroAnimatedTabStack extends StatelessWidget {
 
 class _AnimatedTabPane extends StatefulWidget {
   const _AnimatedTabPane({
+    super.key,
     required this.active,
     required this.duration,
+    this.animateOnMount = false,
     required this.child,
   });
 
   final bool active;
   final Duration duration;
+  final bool animateOnMount;
   final Widget child;
 
   @override
@@ -342,10 +414,14 @@ class _AnimatedTabPaneState extends State<_AnimatedTabPane>
   @override
   void initState() {
     super.initState();
+    final shouldAnimateMount =
+        widget.active &&
+        widget.animateOnMount &&
+        widget.duration != Duration.zero;
     _controller = AnimationController(
       vsync: this,
       duration: widget.duration,
-      value: widget.active ? 1.0 : 0.0,
+      value: shouldAnimateMount ? 0.0 : (widget.active ? 1.0 : 0.0),
     );
     final curved = CurvedAnimation(
       parent: _controller,
@@ -356,6 +432,9 @@ class _AnimatedTabPaneState extends State<_AnimatedTabPane>
       begin: const Offset(0, 0.018),
       end: Offset.zero,
     ).animate(curved);
+    if (shouldAnimateMount) {
+      _controller.forward(from: 0.0);
+    }
   }
 
   @override

@@ -14,7 +14,7 @@ class ResidentSignIn extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(PadaroSpace.xl),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
@@ -24,7 +24,7 @@ class ResidentSignIn extends StatelessWidget {
                   Row(
                     children: [
                       const ResidentBrandMark(),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: PadaroSpace.md),
                       Expanded(
                         child: Text(
                           'PaDaro',
@@ -35,7 +35,7 @@ class ResidentSignIn extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: PadaroSpace.xl),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(residentCardRadius),
                     child: AspectRatio(
@@ -44,13 +44,13 @@ class ResidentSignIn extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(flex: 2, child: _photo(catalog[0])),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: PadaroSpace.xs),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Expanded(child: _photo(catalog[1])),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: PadaroSpace.xs),
                                 Expanded(child: _photo(catalog[3])),
                               ],
                             ),
@@ -59,7 +59,7 @@ class ResidentSignIn extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: PadaroSpace.xl),
                   Text(
                     'Bukidnon · Philippines',
                     style: TextStyle(
@@ -67,16 +67,16 @@ class ResidentSignIn extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: PadaroSpace.sm),
                   Text('Rent equipment', style: text.displaySmall),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: PadaroSpace.md),
                   Text(
-                    'Try finding tools and requesting dates with a sample account.',
+                    'Try browsing equipment and requesting rental dates with a sample account.',
                     style: text.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: PadaroSpace.xl),
                   FilledButton.icon(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(

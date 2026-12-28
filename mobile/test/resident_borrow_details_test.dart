@@ -16,7 +16,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 720);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    const description = 'A cordless drill with a battery and charger.';
+    const description = 'A diesel hand tractor with cage wheels and trailer.';
     final submissions = <Map<String, dynamic>>[];
     late Map<String, dynamic> search;
     final client = (await tester.runAsync(
@@ -42,7 +42,7 @@ void main() {
               response = [
                 {
                   'listing_id': 6,
-                  'item_name': 'Cordless drill',
+                  'item_name': 'Kubota Hand Tractor',
                   'description': description,
                 },
               ];
@@ -181,8 +181,8 @@ void main() {
                   else
                     {
                       'listing_id': 11,
-                      'item_name': 'Aluminum Step Ladder 8ft Heavy Duty',
-                      'description': 'Tall aluminum ladder.',
+                      'item_name': '10 kVA Silent Diesel Generator 50Hz',
+                      'description': 'Heavy-duty diesel generator.',
                       'rental_rate': null,
                       'rate_unit': null,
                     },
@@ -292,7 +292,7 @@ void main() {
             if (request.url.path == '/rest/v1/equipment_categories') {
               return http.Response(
                 jsonEncode([
-                  {'category_id': 1, 'category_name': 'Power tools'},
+                  {'category_id': 1, 'category_name': 'Farm machinery'},
                 ]),
                 200,
                 headers: {'content-type': 'application/json'},

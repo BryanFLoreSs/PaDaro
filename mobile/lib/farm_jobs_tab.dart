@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'farm_job_chat.dart';
 import 'farm_jobs_models.dart';
+import 'nearby_equipment_map.dart';
 import 'padaro_floating_nav_bar.dart';
 import 'padaro_skeleton.dart';
 import 'pickup_map.dart';
@@ -24,7 +25,7 @@ String _friendlyJobsError(Object error, {required String fallback}) {
         msg.contains('schema cache') ||
         msg.contains('could not find the function') ||
         msg.contains('does not exist')) {
-      return 'Farm Jobs is not set up on this server yet. Pull to refresh once the database update is applied.';
+      return 'Farm Jobs is temporarily unavailable. Pull to refresh and try again shortly.';
     }
     if (code == '42501') {
       return 'Your account must be active to use Farm Jobs.';
@@ -46,6 +47,11 @@ class FarmJobsTab extends StatefulWidget {
     this.refreshToken = 0,
     this.postJobTrigger = 0,
     this.previewMode = false,
+    this.scrollController,
+    this.sectionSwitchKey,
+    this.searchBarKey,
+    this.filterBarKey,
+    this.showFindWorkToken = 0,
   });
 
   final SupabaseClient? client;
@@ -56,6 +62,11 @@ class FarmJobsTab extends StatefulWidget {
   final int refreshToken;
   final int postJobTrigger;
   final bool previewMode;
+  final ScrollController? scrollController;
+  final Key? sectionSwitchKey;
+  final Key? searchBarKey;
+  final Key? filterBarKey;
+  final int showFindWorkToken;
 
   @override
   State<FarmJobsTab> createState() => _FarmJobsTabState();
@@ -107,6 +118,16 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openPostJobSheet();
       });
+    }
+    if (oldWidget.showFindWorkToken != widget.showFindWorkToken &&
+        _section != _JobsSection.findWork) {
+      setState(() {
+        _section = _JobsSection.findWork;
+        _error = null;
+      });
+      if (!widget.previewMode) {
+        _loadBrowseJobs();
+      }
     }
   }
 
@@ -338,6 +359,48 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
     );
   }
 
+  Future<void> _openJobsMap(List<FarmJob> jobs) async {
+    final pinnedJobs = [
+      for (final job in jobs)
+        if (job.coordinates != null)
+          NearbyEquipmentItem(
+            id: job.jobId,
+            kind: NearbyMapPinKind.job,
+            title: job.title,
+            priceLabel: job.paySummary,
+            priceUnitSuffix: '',
+            category: job.taskType.label,
+            badgeLabel: job.cropType != null
+                ? '${job.taskType.label} · ${job.cropType}'
+                : job.taskType.label,
+            pickupLocation: job.locationText,
+            coordinates: job.coordinates!,
+            icon: job.taskType.icon,
+          ),
+    ];
+    final initialLoc = await loadNearbyLocation();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NearbyEquipmentMapScreen(
+          items: const [],
+          jobItems: pinnedJobs,
+          initialLocation: initialLoc,
+          onSelectJob: (selected) {
+            Navigator.of(context).pop();
+            final match = jobs.cast<FarmJob?>().firstWhere(
+              (job) => job?.jobId == selected.id,
+              orElse: () => null,
+            );
+            if (match != null) {
+              _openJobDetails(match);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openJobDetails(FarmJob job) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -345,7 +408,7 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
       useSafeArea: true,
       showDragHandle: true,
       builder: (sheetContext) {
-        return _FarmJobDetailSheet(
+        return FarmJobDetailSheet(
           job: job,
           isVerified: widget.isVerified,
           onVerifyId: () {
@@ -457,13 +520,36 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
     } catch (error) {
       if (!mounted) return false;
       setState(() => _busyAction = false);
-      _showMessage('Could not apply: $error');
+      _showMessage(
+        'Could not submit your application. Check your connection and try again.',
+      );
       return false;
     }
   }
 
   Future<void> _withdrawApplication(FarmJobApplication app) async {
     if (_busyAction) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Withdraw application?'),
+        content: const Text(
+          'The farmer will no longer see your application for this job.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: PadaroButtonStyles.dangerFilled(dialogContext),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Withdraw'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _busyAction = true);
     try {
       if (widget.previewMode) {
@@ -495,12 +581,37 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _busyAction = false);
-      _showMessage('Could not withdraw: $error');
+      _showMessage(
+        'Could not withdraw your application. Check your connection and try again.',
+      );
     }
   }
 
   Future<void> _updateJobStatus(FarmJob job, String nextStatus) async {
     if (_busyAction) return;
+    if (nextStatus == 'cancelled') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Cancel this job post?'),
+          content: Text(
+            'Applicants will no longer be able to apply to "${job.title}".',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Keep open'),
+            ),
+            FilledButton(
+              style: PadaroButtonStyles.dangerFilled(dialogContext),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Cancel job'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     setState(() => _busyAction = true);
     try {
       if (widget.previewMode) {
@@ -529,7 +640,9 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _busyAction = false);
-      _showMessage('Could not update job: $error');
+      _showMessage(
+        'Could not update this job. Check your connection and try again.',
+      );
     }
   }
 
@@ -586,6 +699,7 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
               PadaroSpace.sm,
             ),
             child: PadaroSegmentedNav<_JobsSection>(
+              key: widget.sectionSwitchKey,
               selected: _section,
               onChanged: _switchSection,
               segments: const [
@@ -611,17 +725,32 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
                 horizontal: PadaroSpace.lg,
                 vertical: PadaroSpace.xs,
               ),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(PadaroSpace.md),
-                decoration: BoxDecoration(
-                  color: colors.errorContainer.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(PadaroRadius.md),
-                ),
-                child: Text(
-                  _error!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.error,
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(PadaroSpace.md),
+                  decoration: BoxDecoration(
+                    color: colors.errorContainer,
+                    borderRadius: BorderRadius.circular(PadaroRadius.md),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        size: 20,
+                        color: colors.onErrorContainer,
+                      ),
+                      const SizedBox(width: PadaroSpace.sm),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -643,119 +772,177 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
 
   Widget _buildFindWork(BuildContext context, double bottomPad) {
     final jobs = _visibleBrowseJobs;
+    final hasNonListBody =
+        _loadingJobs || (_error != null && jobs.isEmpty) || jobs.isEmpty;
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: widget.searchBarKey,
+          controller: _searchCtrl,
+          onChanged: _onSearchChanged,
+          decoration: InputDecoration(
+            hintText: 'Search crop, task, or barangay…',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _searchCtrl.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      _onSearchChanged('');
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+        const SizedBox(height: PadaroSpace.sm),
+        PadaroFilterBar(
+          key: widget.filterBarKey,
+          runSpacing: PadaroSpace.xs,
+          children: [
+            PopupMenuButton<int>(
+              tooltip: 'Filter by task type',
+              onSelected: (value) {
+                final next = value < 0 ? null : FarmJobTaskType.values[value];
+                if (_taskFilter == next) return;
+                setState(() => _taskFilter = next);
+                if (!widget.previewMode) _loadBrowseJobs();
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem<int>(value: -1, child: Text('All tasks')),
+                for (var i = 0; i < FarmJobTaskType.values.length; i++)
+                  PopupMenuItem<int>(
+                    value: i,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(FarmJobTaskType.values[i].icon, size: 18),
+                        const SizedBox(width: PadaroSpace.sm),
+                        Flexible(
+                          child: Text(
+                            FarmJobTaskType.values[i].label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              child: Semantics(
+                button: true,
+                label: 'Task filter: ${_taskFilter?.label ?? 'All tasks'}',
+                child: ExcludeSemantics(
+                  child: PadaroFilterChip(
+                    label: _taskFilter?.label ?? 'All tasks',
+                    icon: _taskFilter?.icon ?? Icons.work_outline_rounded,
+                    trailingIcon: Icons.keyboard_arrow_down_rounded,
+                    selected: _taskFilter != null,
+                  ),
+                ),
+              ),
+            ),
+            PopupMenuButton<int>(
+              tooltip: 'Filter by pay unit',
+              onSelected: (value) {
+                final next = value < 0 ? null : FarmJobPayUnit.values[value];
+                if (_payUnitFilter == next) return;
+                setState(() => _payUnitFilter = next);
+                if (!widget.previewMode) _loadBrowseJobs();
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem<int>(value: -1, child: Text('Any pay')),
+                for (var i = 0; i < FarmJobPayUnit.values.length; i++)
+                  PopupMenuItem<int>(
+                    value: i,
+                    child: Text(FarmJobPayUnit.values[i].label),
+                  ),
+              ],
+              child: Semantics(
+                button: true,
+                label: 'Pay filter: ${_payUnitFilter?.label ?? 'Any pay'}',
+                child: ExcludeSemantics(
+                  child: PadaroFilterChip(
+                    label: _payUnitFilter?.label ?? 'Any pay',
+                    icon: Icons.payments_outlined,
+                    trailingIcon: Icons.keyboard_arrow_down_rounded,
+                    selected: _payUnitFilter != null,
+                  ),
+                ),
+              ),
+            ),
+            if (jobs.any((j) => j.coordinates != null))
+              PadaroFilterChip(
+                icon: Icons.map_outlined,
+                label: 'Map',
+                selected: false,
+                onTap: () => _openJobsMap(jobs),
+              ),
+            if (_taskFilter != null || _payUnitFilter != null)
+              PadaroFilterChip(
+                icon: Icons.close_rounded,
+                label: 'Reset',
+                selected: false,
+                onTap: () {
+                  setState(() {
+                    _taskFilter = null;
+                    _payUnitFilter = null;
+                  });
+                  if (!widget.previewMode) _loadBrowseJobs();
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: PadaroSpace.md),
+      ],
+    );
+
     return RefreshIndicator(
       onRefresh: _loadBrowseJobs,
-      child: ListView(
+      child: ListView.builder(
+        controller: widget.scrollController,
+        addAutomaticKeepAlives: false,
         padding: EdgeInsets.fromLTRB(
           PadaroSpace.lg,
           PadaroSpace.xs,
           PadaroSpace.lg,
           bottomPad,
         ),
-        children: [
-          TextField(
-            controller: _searchCtrl,
-            onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText: 'Search crop, task, or barangay…',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _searchCtrl.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        _onSearchChanged('');
-                      },
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-            ),
-          ),
-          const SizedBox(height: PadaroSpace.sm),
-          PadaroFilterBar(
-            runSpacing: PadaroSpace.xs,
-            children: [
-              PadaroFilterChip(
-                label: 'All tasks',
-                selected: _taskFilter == null,
-                onTap: () {
-                  setState(() => _taskFilter = null);
-                  if (!widget.previewMode) _loadBrowseJobs();
-                },
-              ),
-              for (final task in FarmJobTaskType.values)
-                PadaroFilterChip(
-                  icon: task.icon,
-                  label: task.label,
-                  selected: _taskFilter == task,
-                  onTap: () {
-                    setState(
-                      () => _taskFilter = _taskFilter == task ? null : task,
-                    );
-                    if (!widget.previewMode) _loadBrowseJobs();
-                  },
-                ),
-              PopupMenuButton<int>(
-                tooltip: 'Filter by pay unit',
-                onSelected: (value) {
-                  final next = value < 0 ? null : FarmJobPayUnit.values[value];
-                  if (_payUnitFilter == next) return;
-                  setState(() => _payUnitFilter = next);
-                  if (!widget.previewMode) _loadBrowseJobs();
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem<int>(value: -1, child: Text('Any pay')),
-                  for (var i = 0; i < FarmJobPayUnit.values.length; i++)
-                    PopupMenuItem<int>(
-                      value: i,
-                      child: Text(FarmJobPayUnit.values[i].label),
-                    ),
-                ],
-                child: Semantics(
-                  button: true,
-                  label: 'Pay filter: ${_payUnitFilter?.label ?? 'Any pay'}',
-                  child: ExcludeSemantics(
-                    child: PadaroFilterChip(
-                      label: _payUnitFilter?.label ?? 'Any pay',
-                      icon: Icons.payments_outlined,
-                      trailingIcon: Icons.keyboard_arrow_down_rounded,
-                      selected: _payUnitFilter != null,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: PadaroSpace.md),
-          if (_loadingJobs)
-            const PadaroSkeletonList(
+        itemCount: hasNonListBody ? 2 : jobs.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) return header;
+          if (_loadingJobs) {
+            return const PadaroSkeletonList(
               count: 3,
               scrollable: false,
               padding: EdgeInsets.zero,
-            )
-          else if (_error != null && jobs.isEmpty)
-            PadaroStateMessage(
+            );
+          }
+          if (_error != null && jobs.isEmpty) {
+            return PadaroStateMessage(
               icon: Icons.cloud_off_rounded,
               tone: PadaroTone.danger,
               title: 'Farm Jobs unavailable',
               message: _error!,
               actionLabel: 'Retry',
               onAction: _loadBrowseJobs,
-            )
-          else if (jobs.isEmpty)
-            PadaroStateMessage(
+            );
+          }
+          if (jobs.isEmpty) {
+            return PadaroStateMessage(
               icon: Icons.agriculture_outlined,
               title: 'No matching farm jobs',
               message: 'Try clearing your filters or post a farm job if you need help on your farm.',
               actionLabel: 'Post a farm job',
               onAction: _openPostJobSheet,
-            )
-          else
-            for (final job in jobs) ...[
-              _FarmJobCard(job: job, onTap: () => _openJobDetails(job)),
-              const SizedBox(height: PadaroSpace.md),
-            ],
-        ],
+            );
+          }
+          final job = jobs[index - 1];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: PadaroSpace.md),
+            child: _FarmJobCard(job: job, onTap: () => _openJobDetails(job)),
+          );
+        },
       ),
     );
   }
@@ -763,152 +950,161 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
   Widget _buildApplications(BuildContext context, double bottomPad) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final hasNonListBody =
+        _loadingApps ||
+        (_error != null && _myApplications.isEmpty) ||
+        _myApplications.isEmpty;
     return RefreshIndicator(
       onRefresh: _loadMyApplications,
-      child: ListView(
+      child: ListView.builder(
+        addAutomaticKeepAlives: false,
         padding: EdgeInsets.fromLTRB(
           PadaroSpace.lg,
           PadaroSpace.sm,
           PadaroSpace.lg,
           bottomPad,
         ),
-        children: [
-          if (_loadingApps)
-            const PadaroSkeletonList(
+        itemCount: hasNonListBody ? 1 : _myApplications.length,
+        itemBuilder: (context, index) {
+          if (_loadingApps) {
+            return const PadaroSkeletonList(
               count: 3,
               scrollable: false,
               padding: EdgeInsets.zero,
-            )
-          else if (_error != null && _myApplications.isEmpty)
-            PadaroStateMessage(
+            );
+          }
+          if (_error != null && _myApplications.isEmpty) {
+            return PadaroStateMessage(
               icon: Icons.cloud_off_rounded,
               tone: PadaroTone.danger,
               title: 'Applications unavailable',
               message: _error!,
               actionLabel: 'Retry',
               onAction: _loadMyApplications,
-            )
-          else if (_myApplications.isEmpty)
-            PadaroStateMessage(
+            );
+          }
+          if (_myApplications.isEmpty) {
+            return PadaroStateMessage(
               icon: Icons.work_outline_rounded,
               title: 'No job applications yet',
               message: 'Browse open cultivating, harvesting, or operator jobs and send an application.',
               actionLabel: 'Browse jobs',
               onAction: () => _switchSection(_JobsSection.findWork),
-            )
-          else
-            for (final app in _myApplications) ...[
-              Container(
-                padding: const EdgeInsets.all(PadaroSpace.md + 2),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(PadaroRadius.lg),
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: 0.85),
-                  ),
+            );
+          }
+          final app = _myApplications[index];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: PadaroSpace.md),
+            child: Container(
+              padding: const EdgeInsets.all(PadaroSpace.lg),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(PadaroRadius.lg),
+                border: Border.all(
+                  color: colors.outlineVariant.withValues(alpha: 0.85),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          app.jobTitle ?? 'Farm job',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: PadaroSpace.sm),
+                      _applicationStatusChip(app.applicationStatus),
+                    ],
+                  ),
+                  const SizedBox(height: PadaroSpace.xs),
+                  Text(
+                    [
+                      app.counterpartName,
+                      if (app.paySummary != null) app.paySummary!,
+                      if (app.dateRangeSummary != null) app.dateRangeSummary!,
+                    ].join(' · '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (app.locationText != null &&
+                      app.locationText!.isNotEmpty) ...[
+                    const SizedBox(height: PadaroSpace.xs),
                     Row(
                       children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: PadaroSpace.xs),
                         Expanded(
                           child: Text(
-                            app.jobTitle ?? 'Farm job',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                            app.locationText!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ),
-                        const SizedBox(width: PadaroSpace.sm),
-                        _applicationStatusChip(app.applicationStatus),
-                      ],
-                    ),
-                    const SizedBox(height: PadaroSpace.xs),
-                    Text(
-                      [
-                        app.counterpartName,
-                        if (app.paySummary != null) app.paySummary!,
-                        if (app.dateRangeSummary != null) app.dateRangeSummary!,
-                      ].join(' · '),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    if (app.locationText != null &&
-                        app.locationText!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: 14,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              app.locationText!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (app.note != null) ...[
-                      const SizedBox(height: PadaroSpace.sm),
-                      Text(
-                        'Your note: "${app.note!}"',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                    const SizedBox(height: PadaroSpace.md),
-                    Row(
-                      children: [
-                        if (widget.client != null)
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => FarmJobChatScreen(
-                                      client: widget.client!,
-                                      applicationId: app.applicationId,
-                                      jobTitle: app.jobTitle ?? 'Farm job',
-                                      counterpartName: app.counterpartName,
-                                      applicationStatus: app.applicationStatus,
-                                      paySummary: app.paySummary,
-                                      locationText: app.locationText,
-                                    ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.chat_bubble_outline),
-                              label: const Text('Chat'),
-                            ),
-                          ),
-                        if (app.applicationStatus == 'pending') ...[
-                          if (widget.client != null)
-                            const SizedBox(width: PadaroSpace.sm),
-                          Expanded(
-                            child: TextButton(
-                              onPressed: _busyAction
-                                  ? null
-                                  : () => _withdrawApplication(app),
-                              child: const Text('Withdraw'),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ],
-                ),
+                  if (app.note != null) ...[
+                    const SizedBox(height: PadaroSpace.sm),
+                    Text(
+                      'Your note: "${app.note!}"',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: PadaroSpace.md),
+                  Row(
+                    children: [
+                      if (widget.client != null)
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => FarmJobChatScreen(
+                                    client: widget.client!,
+                                    applicationId: app.applicationId,
+                                    jobTitle: app.jobTitle ?? 'Farm job',
+                                    counterpartName: app.counterpartName,
+                                    applicationStatus: app.applicationStatus,
+                                    paySummary: app.paySummary,
+                                    locationText: app.locationText,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: const Text('Chat'),
+                          ),
+                        ),
+                      if (app.applicationStatus == 'pending') ...[
+                        if (widget.client != null)
+                          const SizedBox(width: PadaroSpace.sm),
+                        Expanded(
+                          child: TextButton(
+                            onPressed: _busyAction
+                                ? null
+                                : () => _withdrawApplication(app),
+                            child: const Text('Withdraw'),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: PadaroSpace.md),
-            ],
-        ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -916,153 +1112,163 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
   Widget _buildMyPosts(BuildContext context, double bottomPad) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final hasNonListBody =
+        _loadingPosts ||
+        (_error != null && _myPosts.isEmpty) ||
+        _myPosts.isEmpty;
     return RefreshIndicator(
       onRefresh: _loadMyPosts,
-      child: ListView(
+      child: ListView.builder(
+        addAutomaticKeepAlives: false,
         padding: EdgeInsets.fromLTRB(
           PadaroSpace.lg,
           PadaroSpace.sm,
           PadaroSpace.lg,
           bottomPad,
         ),
-        children: [
-          if (_loadingPosts)
-            const PadaroSkeletonList(
+        itemCount: hasNonListBody ? 1 : _myPosts.length + 1,
+        itemBuilder: (context, index) {
+          if (_loadingPosts) {
+            return const PadaroSkeletonList(
               count: 3,
               scrollable: false,
               padding: EdgeInsets.zero,
-            )
-          else if (_error != null && _myPosts.isEmpty)
-            PadaroStateMessage(
+            );
+          }
+          if (_error != null && _myPosts.isEmpty) {
+            return PadaroStateMessage(
               icon: Icons.cloud_off_rounded,
               tone: PadaroTone.danger,
               title: 'Job posts unavailable',
               message: _error!,
               actionLabel: 'Retry',
               onAction: _loadMyPosts,
-            )
-          else if (_myPosts.isEmpty)
-            PadaroStateMessage(
+            );
+          }
+          if (_myPosts.isEmpty) {
+            return PadaroStateMessage(
               icon: Icons.post_add_rounded,
               title: 'No posted farm jobs yet',
-              message: 'Need harvesters, planters, or an equipment operator? Post a job so nearby farmers can apply.',
+              message: 'Need harvesters, planters, or an equipment operator? Post a job so nearby workers can apply.',
               actionLabel: 'Post a farm job',
               onAction: _openPostJobSheet,
-            )
-          else ...[
-            PadaroSectionHeader(
-              'Your job posts',
-              trailing: FilledButton.icon(
-                onPressed: _openPostJobSheet,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PadaroSpace.md,
-                    vertical: PadaroSpace.sm,
+            );
+          }
+          if (index == 0) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PadaroSectionHeader(
+                  'Your job posts',
+                  trailing: FilledButton.icon(
+                    onPressed: _openPostJobSheet,
+                    style: PadaroButtonStyles.compactFilled(context),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Post a farm job'),
                   ),
                 ),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Post a farm job'),
+                const SizedBox(height: PadaroSpace.sm),
+              ],
+            );
+          }
+          final job = _myPosts[index - 1];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: PadaroSpace.md),
+            child: Container(
+              padding: const EdgeInsets.all(PadaroSpace.lg),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(PadaroRadius.lg),
+                border: Border.all(
+                  color: colors.outlineVariant.withValues(alpha: 0.85),
+                ),
               ),
-            ),
-            const SizedBox(height: PadaroSpace.sm),
-            for (final job in _myPosts) ...[
-              Container(
-                padding: const EdgeInsets.all(PadaroSpace.md + 2),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(PadaroRadius.lg),
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: 0.85),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            job.title,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          job.title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: PadaroSpace.sm),
-                        _jobStatusChip(job),
-                      ],
-                    ),
-                    const SizedBox(height: PadaroSpace.xs),
-                    Text(
-                      '${job.taskType.label} · ${job.paySummary} · ${job.dateRangeSummary}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
                       ),
-                    ),
-                    const SizedBox(height: PadaroSpace.xs),
-                    Text(
-                      'Hired: ${job.acceptedCount}/${job.workersNeeded} · ${job.applicantCount} total applicants',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (job.moderationStatus != 'approved' &&
-                        job.moderationNotes != null &&
-                        job.moderationNotes!.isNotEmpty) ...[
-                      const SizedBox(height: PadaroSpace.xs),
-                      Text(
-                        'Moderator note: ${job.moderationNotes!}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.error,
-                        ),
-                      ),
+                      const SizedBox(width: PadaroSpace.sm),
+                      _jobStatusChip(job),
                     ],
-                    const SizedBox(height: PadaroSpace.md),
-                    Wrap(
-                      spacing: PadaroSpace.sm,
-                      runSpacing: PadaroSpace.xs,
-                      children: [
-                        FilledButton.tonalIcon(
-                          onPressed: () => _openApplicantsSheet(job),
-                          icon: const Icon(Icons.people_outline_rounded),
-                          label: Text(
-                            job.pendingCount > 0
-                                ? 'Applicants (${job.pendingCount} new)'
-                                : 'Applicants (${job.applicantCount})',
-                          ),
-                        ),
-                        if (job.jobStatus == 'open')
-                          OutlinedButton(
-                            onPressed: _busyAction
-                                ? null
-                                : () => _updateJobStatus(job, 'closed'),
-                            child: const Text('Close'),
-                          )
-                        else if (job.jobStatus == 'closed' ||
-                            job.jobStatus == 'filled')
-                          OutlinedButton(
-                            onPressed: _busyAction
-                                ? null
-                                : () => _updateJobStatus(job, 'open'),
-                            child: const Text('Reopen'),
-                          ),
-                        if (job.jobStatus != 'cancelled')
-                          TextButton(
-                            onPressed: _busyAction
-                                ? null
-                                : () => _updateJobStatus(job, 'cancelled'),
-                            child: const Text('Cancel'),
-                          ),
-                      ],
+                  ),
+                  const SizedBox(height: PadaroSpace.xs),
+                  Text(
+                    '${job.taskType.label} · ${job.paySummary} · ${job.dateRangeSummary}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: PadaroSpace.xs),
+                  Text(
+                    'Hired: ${job.acceptedCount}/${job.workersNeeded} · ${job.applicantCount} total applicants',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (job.moderationStatus != 'approved' &&
+                      job.moderationNotes != null &&
+                      job.moderationNotes!.isNotEmpty) ...[
+                    const SizedBox(height: PadaroSpace.xs),
+                    Text(
+                      'Moderator note: ${job.moderationNotes!}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                      ),
                     ),
                   ],
-                ),
+                  const SizedBox(height: PadaroSpace.md),
+                  Wrap(
+                    spacing: PadaroSpace.sm,
+                    runSpacing: PadaroSpace.xs,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: () => _openApplicantsSheet(job),
+                        icon: const Icon(Icons.people_outline_rounded),
+                        label: Text(
+                          job.pendingCount > 0
+                              ? 'Applicants (${job.pendingCount} new)'
+                              : 'Applicants (${job.applicantCount})',
+                        ),
+                      ),
+                      if (job.jobStatus == 'open')
+                        OutlinedButton(
+                          onPressed: _busyAction
+                              ? null
+                              : () => _updateJobStatus(job, 'closed'),
+                          child: const Text('Close'),
+                        )
+                      else if (job.jobStatus == 'closed' ||
+                          job.jobStatus == 'filled')
+                        OutlinedButton(
+                          onPressed: _busyAction
+                              ? null
+                              : () => _updateJobStatus(job, 'open'),
+                          child: const Text('Reopen'),
+                        ),
+                      if (job.jobStatus != 'cancelled')
+                        TextButton(
+                          onPressed: _busyAction
+                              ? null
+                              : () => _updateJobStatus(job, 'cancelled'),
+                          child: const Text('Cancel'),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: PadaroSpace.md),
-            ],
-          ],
-        ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -1123,7 +1329,7 @@ class _FarmJobCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(PadaroRadius.lg),
       child: Container(
-        padding: const EdgeInsets.all(PadaroSpace.md + 2),
+        padding: const EdgeInsets.all(PadaroSpace.lg),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(PadaroRadius.lg),
@@ -1135,21 +1341,28 @@ class _FarmJobCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PadaroStatusChip(
-                  label: job.taskType.label,
-                  icon: job.taskType.icon,
-                  tone: PadaroTone.info,
-                ),
-                if (job.cropType != null) ...[
-                  const SizedBox(width: PadaroSpace.xs),
-                  PadaroStatusChip(
-                    label: job.cropType!,
-                    icon: Icons.eco_outlined,
-                    tone: PadaroTone.neutral,
+                Expanded(
+                  child: Wrap(
+                    spacing: PadaroSpace.xs,
+                    runSpacing: PadaroSpace.xs,
+                    children: [
+                      PadaroStatusChip(
+                        label: job.taskType.label,
+                        icon: job.taskType.icon,
+                        tone: PadaroTone.info,
+                      ),
+                      if (job.cropType != null)
+                        PadaroStatusChip(
+                          label: job.cropType!,
+                          icon: Icons.eco_outlined,
+                          tone: PadaroTone.neutral,
+                        ),
+                    ],
                   ),
-                ],
-                const Spacer(),
+                ),
+                const SizedBox(width: PadaroSpace.sm),
                 Text(
                   job.paySummary,
                   style: PadaroTextStyles.numeric(
@@ -1185,7 +1398,7 @@ class _FarmJobCard extends StatelessWidget {
                   size: 15,
                   color: colors.onSurfaceVariant,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: PadaroSpace.xs),
                 Expanded(
                   child: Text(
                     job.locationText,
@@ -1198,7 +1411,7 @@ class _FarmJobCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: PadaroSpace.xs),
             Row(
               children: [
                 Icon(
@@ -1206,14 +1419,18 @@ class _FarmJobCard extends StatelessWidget {
                   size: 14,
                   color: colors.onSurfaceVariant,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  job.dateRangeSummary,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                const SizedBox(width: PadaroSpace.xs),
+                Expanded(
+                  child: Text(
+                    job.dateRangeSummary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: PadaroSpace.sm),
                 Text(
                   '$spots ${spots == 1 ? 'spot' : 'spots'} left',
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -1250,8 +1467,162 @@ class _FarmJobCard extends StatelessWidget {
   }
 }
 
-class _FarmJobDetailSheet extends StatefulWidget {
-  const _FarmJobDetailSheet({
+/// Compact horizontal card for displaying a [FarmJob] on the Explore screen.
+class FarmJobExploreCard extends StatelessWidget {
+  const FarmJobExploreCard({
+    super.key,
+    required this.job,
+    required this.onTap,
+    this.width = 272,
+  });
+
+  final FarmJob job;
+  final VoidCallback onTap;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final spots = job.spotsRemaining;
+
+    return SizedBox(
+      width: width,
+      child: PadaroPressScale(
+        child: Semantics(
+          button: true,
+          label: '${job.title}, ${job.paySummary}, ${job.locationText}',
+          child: Material(
+            color: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(PadaroRadius.lg),
+              side: BorderSide(
+                color: colors.outlineVariant.withValues(alpha: 0.85),
+              ),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(PadaroRadius.lg),
+              child: Container(
+                padding: const EdgeInsets.all(PadaroSpace.md),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(PadaroRadius.lg),
+                  boxShadow: PadaroShadows.card(colors),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: PadaroStatusChip(
+                            label: job.taskType.label,
+                            icon: job.taskType.icon,
+                            tone: PadaroTone.info,
+                          ),
+                        ),
+                        const SizedBox(width: PadaroSpace.xs),
+                        Text(
+                          job.paySummary,
+                          style: PadaroTextStyles.numeric(
+                            theme.textTheme.titleSmall?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: PadaroSpace.sm),
+                    Text(
+                      job.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: PadaroSpace.xs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: PadaroSpace.xs),
+                        Expanded(
+                          child: Text(
+                            job.locationText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: PadaroSpace.xs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 13,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: PadaroSpace.xs),
+                        Expanded(
+                          child: Text(
+                            job.dateRangeSummary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '$spots ${spots == 1 ? 'spot' : 'spots'} left',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (job.isMine)
+                          const PadaroStatusChip(
+                            label: 'Your post',
+                            tone: PadaroTone.neutral,
+                          )
+                        else if (job.myApplicationStatus != null &&
+                            job.myApplicationStatus != 'withdrawn')
+                          _applicationStatusChip(job.myApplicationStatus!),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet showing farm job details and allowing verified residents to apply.
+class FarmJobDetailSheet extends StatefulWidget {
+  const FarmJobDetailSheet({
+    super.key,
     required this.job,
     required this.isVerified,
     required this.onVerifyId,
@@ -1268,10 +1639,10 @@ class _FarmJobDetailSheet extends StatefulWidget {
   final VoidCallback? onOpenChat;
 
   @override
-  State<_FarmJobDetailSheet> createState() => _FarmJobDetailSheetState();
+  State<FarmJobDetailSheet> createState() => FarmJobDetailSheetState();
 }
 
-class _FarmJobDetailSheetState extends State<_FarmJobDetailSheet> {
+class FarmJobDetailSheetState extends State<FarmJobDetailSheet> {
   final _noteCtrl = TextEditingController();
   bool _submitting = false;
 
@@ -1605,7 +1976,8 @@ class _PostFarmJobSheetState extends State<PostFarmJobSheet> {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = 'Could not post farm job: $error';
+        _error =
+            'Could not post farm job. Check your connection and try again.';
       });
     }
   }
@@ -1637,7 +2009,7 @@ class _PostFarmJobSheetState extends State<PostFarmJobSheet> {
               ),
               const SizedBox(height: PadaroSpace.xs),
               Text(
-                'Find farmers or equipment operators for cultivating, planting, weeding, harvesting, or hauling.',
+                'Find farm workers or equipment operators for cultivating, planting, weeding, harvesting, or hauling.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -1898,7 +2270,11 @@ class _ApplicantsSheetState extends State<_ApplicantsSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update applicant: $error')),
+        const SnackBar(
+          content: Text(
+            'Could not update applicant. Check your connection and try again.',
+          ),
+        ),
       );
     }
   }
@@ -1943,7 +2319,7 @@ class _ApplicantsSheetState extends State<_ApplicantsSheet> {
             const PadaroStateMessage(
               icon: Icons.people_outline_rounded,
               title: 'No applicants yet',
-              message: 'Verified farmers who apply will appear here.',
+              message: 'Verified workers who apply will appear here.',
             )
           else
             Flexible(

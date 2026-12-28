@@ -42,7 +42,11 @@ Deno.serve(async (req: Request) => {
 
   let body: { request_id?: number };
   try {
-    body = await req.json();
+    const parsed = await req.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return json(400, { error: 'Invalid JSON request body' });
+    }
+    body = parsed;
   } catch {
     return json(400, { error: 'Invalid JSON request body' });
   }
@@ -66,7 +70,7 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (!account) {
-    return json(403, { error: 'Active resident account required' });
+    return json(403, { error: 'Active PaDaro account required' });
   }
 
   const { data: claimRows, error: claimError } = await admin.rpc('claim_paymongo_checkout', {
@@ -75,7 +79,7 @@ Deno.serve(async (req: Request) => {
   });
 
   if (claimError) {
-    return json(500, { error: 'Failed to lock booking transaction for checkout' });
+    return json(500, { error: 'Could not prepare this booking for checkout. Please try again.' });
   }
 
   const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
@@ -86,7 +90,7 @@ Deno.serve(async (req: Request) => {
     return json(403, { error: 'Only the renter can pay for this booking' });
   }
   if (claim.claim_status === 'not_approved') {
-    return json(400, { error: 'Only approved bookings require PayMongo GCash deposit payment' });
+    return json(400, { error: 'Only approved bookings can proceed to GCash payment' });
   }
   if (claim.claim_status === 'tx_not_found') {
     return json(404, { error: 'Transaction record not found' });
@@ -121,12 +125,14 @@ Deno.serve(async (req: Request) => {
   const totalCentavos = rentalCentavos + depositCentavos + serviceCentavos;
   if (totalCentavos <= 0) {
     await admin.rpc('release_paymongo_checkout_claim', { p_transaction_id: txId });
-    return json(400, { error: 'Payable deposit amount must be greater than zero' });
+    return json(400, { error: 'Total payable amount must be greater than zero' });
   }
 
   const itemName = (claim.item_name as string | null) || 'Equipment Booking';
-  const successUrl = Deno.env.get('PAYMONGO_SUCCESS_URL') || 'io.supabase.padaro://payment-success/';
-  const cancelUrl = Deno.env.get('PAYMONGO_CANCEL_URL') || 'io.supabase.padaro://payment-cancel/';
+  const successUrl =
+    Deno.env.get('PAYMONGO_SUCCESS_URL') || `${supabaseUrl}/functions/v1/paymongo-return?status=success`;
+  const cancelUrl =
+    Deno.env.get('PAYMONGO_CANCEL_URL') || `${supabaseUrl}/functions/v1/paymongo-return?status=cancel`;
 
   const lineItems = [
     ...(depositCentavos > 0
@@ -154,7 +160,7 @@ Deno.serve(async (req: Request) => {
           {
             currency: 'PHP',
             amount: serviceCentavos,
-            name: 'PaDaro Platform Service Fee (Admin Maintainer)',
+            name: 'PaDaro Service Fee',
             quantity: 1,
           },
         ]

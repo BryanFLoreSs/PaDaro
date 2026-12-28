@@ -21,4 +21,5 @@ jobs:
       - run: deno check supabase/functions/_shared/email_template.ts
       - run: deno check supabase/functions/_shared/paymongo_signature.ts
       - run: deno check supabase/functions/_shared/storage_cleanup.ts
+      - run: deno check supabase/functions/paymongo-return/index.ts
       - run: deno test supabase/functions/_shared/email_template.test.ts supabase/functions/_shared/paymongo_signature.test.ts supabase/functions/_shared/storage_cleanup.test.ts

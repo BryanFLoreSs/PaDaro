@@ -7,12 +7,22 @@
   <title>Privacy Policy · PaDaro</title>
   <meta name="description" content="What PaDaro collects, why, who sees it, and your rights.">
   <meta name="theme-color" content="#B84111">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32x32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180x180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
       --brand: #B84111; --bg: #F6F5F2; --surface: #FFFFFF;
       --ink: #1C1917; --muted: #57534E; --border: #E5E2DC;
       --font-display: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -24,34 +34,43 @@
         --ink: #F5F5F4; --muted: #A8A29E; --border: #2E2B28; }
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink);
+    .skip-link { position: absolute; left: -9999px; top: 0; background: var(--surface);
+      color: var(--ink); padding: 10px 16px; border-radius: 8px; font-weight: 600;
+      border: 2px solid var(--brand); z-index: 100; }
+    .skip-link:focus { left: var(--space-4); top: var(--space-4); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--brand);
+      outline-offset: 2px; border-radius: 4px; }
+    body { margin: 0; padding: 0 var(--space-4); background: var(--bg); color: var(--ink);
       font: 16px/1.6 var(--font-body); }
     a { color: var(--brand); }
-    header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+    header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 var(--space-5); }
     header { display: flex; justify-content: space-between; align-items: center;
-      gap: 16px; padding-top: 20px; padding-bottom: 20px; }
-    header a { font-family: var(--font-display); font-weight: 700; text-decoration: none; }
+      gap: var(--space-4); padding-top: var(--space-5); padding-bottom: var(--space-5); }
+    header a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1);
+      font-family: var(--font-display); font-weight: 700; text-decoration: none; }
     main { background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 28px 24px 36px; }
+      border-radius: 16px; padding: var(--space-5) var(--space-5) var(--space-6); }
     h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
-    h1 { margin: 0 0 4px; font-size: clamp(28px, 5vw, 36px); line-height: 1.15; }
-    h2 { margin: 32px 0 8px; font-size: 20px; }
+    h1 { margin: 0 0 var(--space-1); font-size: clamp(28px, 5vw, 36px); line-height: 1.15; }
+    h2 { margin: var(--space-6) 0 var(--space-2); font-size: 20px; }
     .meta { margin: 0; color: var(--muted); font-size: 14px; }
-    ul { padding-left: 22px; }
-    li { margin-bottom: 6px; }
-    footer { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-top: 20px;
-      padding-bottom: 32px; color: var(--muted); font-size: 14px; }
+    ul { padding-left: var(--space-5); }
+    li { margin-bottom: var(--space-2); }
+    footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-5);
+      padding-bottom: var(--space-6); color: var(--muted); font-size: 14px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1); }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header>
     <a href="index.html">← PaDaro</a>
   </header>
-  <main>
+  <main id="main">
     <h1>Privacy Policy</h1>
     <p class="meta">Effective December 9, 2026 · Version 2026-12-09</p>
       <h2>About this policy</h2>
-      <p>PaDaro is a rental marketplace for equipment, machinery, vehicles, and tools in the Philippines, starting in Bukidnon. It is built and maintained by [PaDaro operator name].</p>
+      <p>PaDaro is a rental marketplace for farm machinery, heavy equipment, and vehicles in the Philippines, starting in Bukidnon. It is built and maintained by [PaDaro operator name].</p>
       <p>This policy explains what personal information PaDaro collects, why we need it, who can see it, and how you can control it. It follows the Data Privacy Act of 2012 (Republic Act No. 10173) and the rules of the National Privacy Commission (NPC).</p>
       <p>By creating an account you confirm that you have read this policy.</p>
       <h2>Information you give us</h2>
@@ -110,7 +129,7 @@
       <ul>
         <li>Your account and profile: while your account is active. If you ask us to delete your account and you have no listings or bookings, we delete it and your sign-in. If you do, we close the account so you can no longer sign in.</li>
         <li>Your ID photo: while your account is active. You can replace it at any time.</li>
-        <li>Booking, payment, and wallet records: kept after your account is closed for as long as needed to settle disputes and meet record-keeping duties, then deleted or anonymized.</li>
+        <li>Booking, payment, and on-app balance records: kept after your account is closed for as long as needed to settle disputes and meet record-keeping duties, then deleted or anonymized.</li>
         <li>App diagnostics: kept only as long as they help fix problems.</li>
       </ul>
       <p>When your account is deleted, records that other users depend on, such as a past booking, may keep the booking itself but no longer link to you.</p>

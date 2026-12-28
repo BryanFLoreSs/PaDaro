@@ -1,10 +1,10 @@
 # PaDaro
 
-**Mag-PaDaro ta.** PaDaro is a rental marketplace for equipment, machinery,
-vehicles, and tools. A farmer can book a combine harvester for the season, a
-trader can hire a cargo truck for harvest hauling, and a homeowner can rent a
-power drill for the weekend. Owners list idle machinery and vehicles and put
-them to work.
+**Mag-PaDaro ta.** PaDaro is a rental marketplace for farm machinery, heavy
+equipment, vehicles, and generators. A farmer can book a combine harvester for
+the season, a trader can hire a cargo truck for harvest hauling, and a contractor
+can rent a concrete mixer for a project. Owners list idle machinery and vehicles
+and put them to work.
 
 PaDaro launches in Bukidnon and is built to grow across the Philippines. Users
 list and rent through the Flutter mobile app. Admins and moderators verify IDs,
@@ -116,7 +116,7 @@ for more commands.
 
 ## Database and tools
 
-Supabase provides PaDaro’s managed backend, PostgreSQL 17 database, Auth (password, Email OTP via Resend, and Google/Facebook OAuth), private Storage buckets (`equipment-photos` and `resident-ids`), and Edge Functions (`send-otp-resend`, `create-paymongo-checkout`, `paymongo-webhook`, `send-notification-email`, `deliver-queued-emails`, and `send-push`). Both the Flutter app (`mobile/`) and React + Vite admin dashboard (`admin-web/`, deployed on Vercel) call Supabase over HTTPS with least-privilege Row Level Security (RLS). pgAdmin and `psql` are used for database administration, and dbdiagram.io was used for ERD modeling.
+Supabase provides PaDaro’s managed backend, PostgreSQL 17 database, Auth (password, Email OTP via Resend, and Google/Facebook OAuth), private Storage buckets (`equipment-photos` and `resident-ids`), and Edge Functions (`send-otp-resend`, `create-paymongo-checkout`, `create-wallet-topup-checkout`, `paymongo-return`, `paymongo-webhook`, `send-notification-email`, `deliver-queued-emails`, `send-push`, `describe-listing-photo`, and `cleanup-deleted-account-storage`). Both the Flutter app (`mobile/`) and React + Vite admin dashboard (`admin-web/`, deployed on Vercel) call Supabase over HTTPS with least-privilege Row Level Security (RLS). pgAdmin and `psql` are used for database administration, and dbdiagram.io was used for ERD modeling.
 
 ## Local SQL draft
 

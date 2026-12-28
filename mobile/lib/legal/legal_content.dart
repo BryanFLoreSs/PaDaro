@@ -67,8 +67,8 @@ const privacyPolicy = LegalDocument(
   summary: 'What PaDaro collects, why, who sees it, and your rights.',
   sections: [
     LegalSection('About this policy', [
-      'PaDaro is a rental marketplace for equipment, machinery, vehicles, and '
-          'tools in the Philippines, starting in Bukidnon. It is built and '
+      'PaDaro is a rental marketplace for farm machinery, heavy equipment, and '
+          'vehicles in the Philippines, starting in Bukidnon. It is built and '
           'maintained by $legalOperatorName.',
       'This policy explains what personal information PaDaro collects, why we '
           'need it, who can see it, and how you can control it. It follows the '
@@ -163,7 +163,7 @@ const privacyPolicy = LegalDocument(
           'you do, we close the account so you can no longer sign in.',
       '- Your ID photo: while your account is active. You can replace it at '
           'any time.',
-      '- Booking, payment, and wallet records: kept after your account is '
+      '- Booking, payment, and on-app balance records: kept after your account is '
           'closed for as long as needed to settle disputes and meet '
           'record-keeping duties, then deleted or anonymized.',
       '- App diagnostics: kept only as long as they help fix problems.',
@@ -239,13 +239,13 @@ const termsAndConditions = LegalDocument(
     ]),
     LegalSection('What PaDaro does', [
       'PaDaro helps people find, request, and track the rental '
-          'of each other\'s equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, '
+          'of each other\'s equipment, machinery, and vehicles. PaDaro does not own, inspect, '
           'or insure the items listed. Each booking is an agreement between '
           'the owner and the renter. PaDaro provides the app '
-          'and help mediate disputes, but are not a party to that agreement.',
+          'and helps mediate disputes, but is not a party to that agreement.',
     ]),
     LegalSection('Listing your equipment', [
-      '- Only list items you own or are allowed to lend.',
+      '- Only list items you own or are authorized to rent out.',
       '- Describe each item honestly, including its condition and any '
           'defects, and use real photos.',
       '- Make sure the item is safe to use and in working order when you '
@@ -260,12 +260,12 @@ const termsAndConditions = LegalDocument(
       '- Hazardous chemicals, fuel, or flammable materials.',
       '- Living animals.',
       '- Anything that is unsafe to use or that the law does not allow to be '
-          'lent or rented.',
+          'rented out.',
     ]),
     LegalSection('Requesting and renting', [
       '- A request is not a booking until the owner approves it.',
       '- Use the item only for its normal purpose and with reasonable care.',
-      '- Do not lend, rent, or give the item to anyone else.',
+      '- Do not sub-rent, transfer, or give the item to anyone else.',
       '- Return the item clean, complete, and in the same condition you '
           'received it, apart from normal wear.',
       '- The return deadline is 11:59 PM (Asia/Manila time) on the last '
@@ -282,7 +282,7 @@ const termsAndConditions = LegalDocument(
           'the owner records the return.',
       '- If you pay a deposit using Trust Points, that deposit is '
           'non-refundable.',
-      '- Paid rentals include the owner\'s rental fee plus a PaDaro service '
+      '- Rentals include the owner\'s rental fee plus a PaDaro service '
           'fee of 5% of the rental fee (at least ₱10). The service fee helps '
           'maintain the app.',
       '- Level discounts on deposits and rental fees are applied '
@@ -292,9 +292,10 @@ const termsAndConditions = LegalDocument(
           'PaDaro dispute review.',
     ]),
     LegalSection('On-app balance, EXP, and Trust Points', [
-      '- Your on-app balance shows deposit refunds and rental earnings in '
-          'pesos.',
-      '- EXP, levels, and Trust Points reward reliable lending and on-time '
+      '- Your on-app balance shows deposit refunds, rental earnings, and '
+          'PayMongo GCash top-ups in pesos, and supports GCash and Maya '
+          'withdrawals.',
+      '- EXP, levels, and Trust Points reward reliable rentals and on-time '
           'returns. They have no cash value, cannot be sold or transferred, '
           'and may be adjusted to fix errors or abuse.',
     ]),
@@ -304,7 +305,7 @@ const termsAndConditions = LegalDocument(
       '- If an item is damaged, lost, or returned late, the owner and '
           'renter should first try to settle it between themselves.',
       '- If they cannot agree, either side can ask PaDaro to review it, and PaDaro '
-          'which may decide how the deposit is handled and whether the '
+          'may decide how the deposit is handled and whether the '
           'renter should pay for repair or replacement.',
       '- Return proof photos and booking chat can be used as records during '
           'mediation.',
@@ -375,7 +376,7 @@ const accountDeletion = LegalDocument(
       '- If you have no listings or bookings: your account and sign-in are '
           'deleted.',
       '- If you have listings or bookings: your account is closed and you can '
-          'no longer sign in. Booking, payment, and wallet records are kept as '
+          'no longer sign in. Booking, payment, and on-app balance records are kept as '
           'long as needed to settle disputes and meet record-keeping duties, '
           'as described in the Privacy Policy.',
       'Finish open bookings and return rented items before you ask.',

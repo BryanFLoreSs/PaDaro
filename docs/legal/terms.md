@@ -17,11 +17,11 @@ These Terms and Conditions are an agreement between you and PaDaro, the equipmen
 
 ## What PaDaro does
 
-PaDaro helps people find, request, and track the rental of each other's equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the renter. PaDaro provides the app and help mediate disputes, but are not a party to that agreement.
+PaDaro helps people find, request, and track the rental of each other's equipment, machinery, and vehicles. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the renter. PaDaro provides the app and helps mediate disputes, but is not a party to that agreement.
 
 ## Listing your equipment
 
-- Only list items you own or are allowed to lend.
+- Only list items you own or are authorized to rent out.
 - Describe each item honestly, including its condition and any defects, and use real photos.
 - Make sure the item is safe to use and in working order when you hand it over.
 - Keep your available dates, rates, and pickup place up to date.
@@ -33,13 +33,13 @@ PaDaro helps people find, request, and track the rental of each other's equipmen
 - Illegal, stolen, or counterfeit items.
 - Hazardous chemicals, fuel, or flammable materials.
 - Living animals.
-- Anything that is unsafe to use or that the law does not allow to be lent or rented.
+- Anything that is unsafe to use or that the law does not allow to be rented out.
 
 ## Requesting and renting
 
 - A request is not a booking until the owner approves it.
 - Use the item only for its normal purpose and with reasonable care.
-- Do not lend, rent, or give the item to anyone else.
+- Do not sub-rent, transfer, or give the item to anyone else.
 - Return the item clean, complete, and in the same condition you received it, apart from normal wear.
 - The return deadline is 11:59 PM (Asia/Manila time) on the last booked day. You can ask to return early; the owner confirms it.
 - Overdue items are shown to the owner and to moderators. Late returns can lower your rating and standing and may lead to restrictions on your account.
@@ -50,20 +50,20 @@ PaDaro helps people find, request, and track the rental of each other's equipmen
 - Release of the item unlocks only after the deposit is confirmed.
 - A refundable deposit is credited back to your on-app balance when the owner records the return.
 - If you pay a deposit using Trust Points, that deposit is non-refundable.
-- Paid rentals include the owner's rental fee plus a PaDaro service fee of 5% of the rental fee (at least ₱10). The service fee helps maintain the app.
+- Rentals include the owner's rental fee plus a PaDaro service fee of 5% of the rental fee (at least ₱10). The service fee helps maintain the app.
 - Level discounts on deposits and rental fees are applied automatically as shown in the app.
 - Payments are processed by PayMongo and are also subject to their terms. Refunds outside the app, if any, follow the result of PaDaro dispute review.
 
 ## On-app balance, EXP, and Trust Points
 
-- Your on-app balance shows deposit refunds and rental earnings in pesos.
-- EXP, levels, and Trust Points reward reliable lending and on-time returns. They have no cash value, cannot be sold or transferred, and may be adjusted to fix errors or abuse.
+- Your on-app balance shows deposit refunds, rental earnings, and PayMongo GCash top-ups in pesos, and supports GCash and Maya withdrawals.
+- EXP, levels, and Trust Points reward reliable rentals and on-time returns. They have no cash value, cannot be sold or transferred, and may be adjusted to fix errors or abuse.
 
 ## Damage, loss, and disputes
 
 - The renter is responsible for the item from release until the owner records its return.
 - If an item is damaged, lost, or returned late, the owner and renter should first try to settle it between themselves.
-- If they cannot agree, either side can ask PaDaro to review it, and PaDaro which may decide how the deposit is handled and whether the renter should pay for repair or replacement.
+- If they cannot agree, either side can ask PaDaro to review it, and PaDaro may decide how the deposit is handled and whether the renter should pay for repair or replacement.
 - Return proof photos and booking chat can be used as records during mediation.
 
 This does not replace barangay conciliation (Katarungang Pambarangay) where it applies, or your other rights under Philippine law.

@@ -7,12 +7,22 @@
   <title>Terms and Conditions · PaDaro</title>
   <meta name="description" content="The rules for listing, renting, and deposits.">
   <meta name="theme-color" content="#B84111">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32x32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180x180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
       --brand: #B84111; --bg: #F6F5F2; --surface: #FFFFFF;
       --ink: #1C1917; --muted: #57534E; --border: #E5E2DC;
       --font-display: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -24,30 +34,39 @@
         --ink: #F5F5F4; --muted: #A8A29E; --border: #2E2B28; }
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink);
+    .skip-link { position: absolute; left: -9999px; top: 0; background: var(--surface);
+      color: var(--ink); padding: 10px 16px; border-radius: 8px; font-weight: 600;
+      border: 2px solid var(--brand); z-index: 100; }
+    .skip-link:focus { left: var(--space-4); top: var(--space-4); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--brand);
+      outline-offset: 2px; border-radius: 4px; }
+    body { margin: 0; padding: 0 var(--space-4); background: var(--bg); color: var(--ink);
       font: 16px/1.6 var(--font-body); }
     a { color: var(--brand); }
-    header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+    header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 var(--space-5); }
     header { display: flex; justify-content: space-between; align-items: center;
-      gap: 16px; padding-top: 20px; padding-bottom: 20px; }
-    header a { font-family: var(--font-display); font-weight: 700; text-decoration: none; }
+      gap: var(--space-4); padding-top: var(--space-5); padding-bottom: var(--space-5); }
+    header a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1);
+      font-family: var(--font-display); font-weight: 700; text-decoration: none; }
     main { background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 28px 24px 36px; }
+      border-radius: 16px; padding: var(--space-5) var(--space-5) var(--space-6); }
     h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
-    h1 { margin: 0 0 4px; font-size: clamp(28px, 5vw, 36px); line-height: 1.15; }
-    h2 { margin: 32px 0 8px; font-size: 20px; }
+    h1 { margin: 0 0 var(--space-1); font-size: clamp(28px, 5vw, 36px); line-height: 1.15; }
+    h2 { margin: var(--space-6) 0 var(--space-2); font-size: 20px; }
     .meta { margin: 0; color: var(--muted); font-size: 14px; }
-    ul { padding-left: 22px; }
-    li { margin-bottom: 6px; }
-    footer { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-top: 20px;
-      padding-bottom: 32px; color: var(--muted); font-size: 14px; }
+    ul { padding-left: var(--space-5); }
+    li { margin-bottom: var(--space-2); }
+    footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-top: var(--space-5);
+      padding-bottom: var(--space-6); color: var(--muted); font-size: 14px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1); }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header>
     <a href="index.html">← PaDaro</a>
   </header>
-  <main>
+  <main id="main">
     <h1>Terms and Conditions</h1>
     <p class="meta">Effective December 9, 2026 · Version 2026-12-09</p>
       <h2>Agreement</h2>
@@ -60,10 +79,10 @@
         <li>You are responsible for keeping your password and sign-in codes private and for everything done through your account.</li>
       </ul>
       <h2>What PaDaro does</h2>
-      <p>PaDaro helps people find, request, and track the rental of each other's equipment, machinery, vehicles, and tools. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the renter. PaDaro provides the app and help mediate disputes, but are not a party to that agreement.</p>
+      <p>PaDaro helps people find, request, and track the rental of each other's equipment, machinery, and vehicles. PaDaro does not own, inspect, or insure the items listed. Each booking is an agreement between the owner and the renter. PaDaro provides the app and helps mediate disputes, but is not a party to that agreement.</p>
       <h2>Listing your equipment</h2>
       <ul>
-        <li>Only list items you own or are allowed to lend.</li>
+        <li>Only list items you own or are authorized to rent out.</li>
         <li>Describe each item honestly, including its condition and any defects, and use real photos.</li>
         <li>Make sure the item is safe to use and in working order when you hand it over.</li>
         <li>Keep your available dates, rates, and pickup place up to date.</li>
@@ -75,13 +94,13 @@
         <li>Illegal, stolen, or counterfeit items.</li>
         <li>Hazardous chemicals, fuel, or flammable materials.</li>
         <li>Living animals.</li>
-        <li>Anything that is unsafe to use or that the law does not allow to be lent or rented.</li>
+        <li>Anything that is unsafe to use or that the law does not allow to be rented out.</li>
       </ul>
       <h2>Requesting and renting</h2>
       <ul>
         <li>A request is not a booking until the owner approves it.</li>
         <li>Use the item only for its normal purpose and with reasonable care.</li>
-        <li>Do not lend, rent, or give the item to anyone else.</li>
+        <li>Do not sub-rent, transfer, or give the item to anyone else.</li>
         <li>Return the item clean, complete, and in the same condition you received it, apart from normal wear.</li>
         <li>The return deadline is 11:59 PM (Asia/Manila time) on the last booked day. You can ask to return early; the owner confirms it.</li>
         <li>Overdue items are shown to the owner and to moderators. Late returns can lower your rating and standing and may lead to restrictions on your account.</li>
@@ -92,20 +111,20 @@
         <li>Release of the item unlocks only after the deposit is confirmed.</li>
         <li>A refundable deposit is credited back to your on-app balance when the owner records the return.</li>
         <li>If you pay a deposit using Trust Points, that deposit is non-refundable.</li>
-        <li>Paid rentals include the owner's rental fee plus a PaDaro service fee of 5% of the rental fee (at least ₱10). The service fee helps maintain the app.</li>
+        <li>Rentals include the owner's rental fee plus a PaDaro service fee of 5% of the rental fee (at least ₱10). The service fee helps maintain the app.</li>
         <li>Level discounts on deposits and rental fees are applied automatically as shown in the app.</li>
         <li>Payments are processed by PayMongo and are also subject to their terms. Refunds outside the app, if any, follow the result of PaDaro dispute review.</li>
       </ul>
       <h2>On-app balance, EXP, and Trust Points</h2>
       <ul>
-        <li>Your on-app balance shows deposit refunds and rental earnings in pesos.</li>
-        <li>EXP, levels, and Trust Points reward reliable lending and on-time returns. They have no cash value, cannot be sold or transferred, and may be adjusted to fix errors or abuse.</li>
+        <li>Your on-app balance shows deposit refunds, rental earnings, and PayMongo GCash top-ups in pesos, and supports GCash and Maya withdrawals.</li>
+        <li>EXP, levels, and Trust Points reward reliable rentals and on-time returns. They have no cash value, cannot be sold or transferred, and may be adjusted to fix errors or abuse.</li>
       </ul>
       <h2>Damage, loss, and disputes</h2>
       <ul>
         <li>The renter is responsible for the item from release until the owner records its return.</li>
         <li>If an item is damaged, lost, or returned late, the owner and renter should first try to settle it between themselves.</li>
-        <li>If they cannot agree, either side can ask PaDaro to review it, and PaDaro which may decide how the deposit is handled and whether the renter should pay for repair or replacement.</li>
+        <li>If they cannot agree, either side can ask PaDaro to review it, and PaDaro may decide how the deposit is handled and whether the renter should pay for repair or replacement.</li>
         <li>Return proof photos and booking chat can be used as records during mediation.</li>
       </ul>
       <p>This does not replace barangay conciliation (Katarungang Pambarangay) where it applies, or your other rights under Philippine law.</p>

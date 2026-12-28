@@ -7,7 +7,7 @@ PaDaro's Privacy Policy and Terms and Conditions come from one source file:
 | --- | --- | --- |
 | In-app | Profile → Privacy Policy / Terms and Conditions, and links on the sign-up screen | Read directly from the source file (works offline) |
 | Public web pages | [`landing/privacy.html`](../../landing/privacy.html), [`landing/terms.html`](../../landing/terms.html), [`landing/delete-account.html`](../../landing/delete-account.html) | Generated |
-| Review copies | [`privacy.md`](privacy.md), [`terms.md`](terms.md) | Generated |
+| Review copies | [`privacy.md`](privacy.md), [`terms.md`](terms.md), [`delete-account.md`](delete-account.md) | Generated |
 
 ## Editing
 
@@ -60,11 +60,11 @@ These drafts are not legal advice. Have a qualified legal adviser review them be
       `20261226000000_account_deletion_storage_cleanup.sql`. Approving in
       `admin-web` triggers the `cleanup-deleted-account-storage` Edge Function
       to remove the files from Supabase Storage.
-      that deletes `resident-ids/<auth id>/` and the avatar on approval)
-      before release.
-- [ ] **On-app balance cash-out.** The app credits refunds and earnings to the
-      on-app balance but has no withdrawal flow. Decide how residents get that
-      money out and add it to the Terms.
+- [x] **On-app balance top-ups and cash-out.** Residents can top up their
+      on-app balance via PayMongo GCash (`create-wallet-topup-checkout`) and
+      request GCash or Maya withdrawals (`wallet_withdrawals` /
+      `WithdrawalRequestsPanel`). Confirm final payout SLA and fee disclosures
+      with the group before release.
 - [ ] **Prohibited items list.** Decide and publish it.
 - [ ] **Account restrictions for late returns.** The Terms say late returns
       "may lead to restrictions". Decide what PaDaro will actually do.

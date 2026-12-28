@@ -6,7 +6,7 @@
 
 ## About this policy
 
-PaDaro is a rental marketplace for equipment, machinery, vehicles, and tools in the Philippines, starting in Bukidnon. It is built and maintained by [PaDaro operator name].
+PaDaro is a rental marketplace for farm machinery, heavy equipment, and vehicles in the Philippines, starting in Bukidnon. It is built and maintained by [PaDaro operator name].
 
 This policy explains what personal information PaDaro collects, why we need it, who can see it, and how you can control it. It follows the Data Privacy Act of 2012 (Republic Act No. 10173) and the rules of the National Privacy Commission (NPC).
 
@@ -73,7 +73,7 @@ We may also disclose information when required by law, a court order, or a lawfu
 
 - Your account and profile: while your account is active. If you ask us to delete your account and you have no listings or bookings, we delete it and your sign-in. If you do, we close the account so you can no longer sign in.
 - Your ID photo: while your account is active. You can replace it at any time.
-- Booking, payment, and wallet records: kept after your account is closed for as long as needed to settle disputes and meet record-keeping duties, then deleted or anonymized.
+- Booking, payment, and on-app balance records: kept after your account is closed for as long as needed to settle disputes and meet record-keeping duties, then deleted or anonymized.
 - App diagnostics: kept only as long as they help fix problems.
 
 When your account is deleted, records that other users depend on, such as a past booking, may keep the booking itself but no longer link to you.

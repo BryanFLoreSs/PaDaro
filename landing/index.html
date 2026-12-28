@@ -4,18 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PaDaro · Rent equipment, machinery, and vehicles</title>
-  <meta name="description" content="PaDaro is a rental marketplace for equipment, machinery, vehicles, and tools. Renters get the equipment they need; owners put idle machines to work. Verified accounts, no double bookings, refundable deposits.">
+  <meta name="description" content="PaDaro is a rental marketplace for farm machinery, heavy equipment, and vehicles. Renters get the equipment they need; owners put idle machines to work. Verified accounts, no double bookings, refundable deposits.">
   <meta name="theme-color" content="#B84111">
   <meta property="og:title" content="PaDaro · Rent equipment, machinery, and vehicles">
-  <meta property="og:description" content="Book a combine harvester, a cargo truck, or a power drill from owners near you. Mag-PaDaro ta.">
+  <meta property="og:description" content="Book a combine harvester, a cargo truck, or a generator from owners near you. Mag-PaDaro ta.">
   <meta property="og:image" content="assets/og-banner-1200x630-forest.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon-180x180.png">
+  <link rel="icon" href="assets/favicon-32x32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="assets/favicon-16x16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180x180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
       --brand: #B84111;
       --brand-hover: #9A340C;
       --brand-tint: #FCE8DF;
@@ -29,6 +40,7 @@
       --muted: #57534E;
       --border: #E5E2DC;
       --border-strong: #D4CFC7;
+      --outline: #8C867E;
       --dashed: #B5AFA7;
       --success-fg: #16653A; --success-bg: #DCF4E4;
       --attention-fg: #8A4604; --attention-bg: #FEECD0;
@@ -54,6 +66,7 @@
         --muted: #A8A29E;
         --border: #2E2B28;
         --border-strong: #3F3B37;
+        --outline: #78716C;
         --dashed: #57534E;
         --success-fg: #8EE0AE; --success-bg: #143324;
         --attention-fg: #F7C97E; --attention-bg: #36270E;
@@ -82,7 +95,10 @@
 
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .nav ul a, .btn { transition: none; }
+    }
     body {
       margin: 0;
       background: var(--bg);
@@ -91,15 +107,15 @@
       font-size: 17px;
       line-height: 1.55;
     }
-    h1, h2, h3, .brand, .fee .big, .member .initials {
+    h1, h2, h3, .brand, .fee .big {
       font-family: var(--font-display);
     }
     img { max-width: 100%; display: block; }
     a { color: inherit; }
-    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 16px; }
-    @media (min-width: 720px) { .wrap { padding: 0 32px; } }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--space-4); }
+    @media (min-width: 720px) { .wrap { padding: 0 var(--space-6); } }
     .num { font-variant-numeric: tabular-nums; }
-    .skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: 8px 12px; border-radius: var(--r-sm); z-index: 10; }
+    .skip { position: absolute; left: -999px; top: 8px; background: var(--surface); padding: var(--space-2) var(--space-3); border-radius: var(--r-sm); z-index: 10; }
     .skip:focus { left: 8px; }
     :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
 
@@ -109,35 +125,34 @@
       color: var(--ink);
       border-bottom: 1px solid var(--border);
     }
-    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: 0.06em; font-size: 18px; }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: var(--space-2) var(--space-4); flex-wrap: wrap; padding: var(--space-2) 0; }
+    .brand { display: flex; align-items: center; gap: var(--space-2); text-decoration: none; font-weight: 800; letter-spacing: 0.06em; font-size: 18px; }
     .brand img { width: 34px; height: 34px; border-radius: 9px; }
-    .nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-    .nav ul a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 600; border-radius: var(--r-sm); }
+    .nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+    .nav ul a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--space-3); text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 600; border-radius: var(--r-sm); transition: background-color 180ms ease, color 180ms ease; }
     .nav ul a:hover { color: var(--ink); background: var(--surface-subtle); }
-    @media (max-width: 640px) { .nav ul li:not(:last-child) { display: none; } }
 
     /* Hero */
-    .hero { background: var(--bg); color: var(--ink); padding: 40px 0 72px; overflow: hidden; }
-    .hero-grid { display: grid; gap: 48px; align-items: center; }
-    @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.1fr 0.9fr; padding-top: 24px; } }
-    .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); margin: 0 0 16px; }
-    .hero h1 { font-size: clamp(36px, 7vw, 60px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 20px; font-weight: 800; max-width: 14ch; }
-    .hero p.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 32px; }
-    .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; }
+    .hero { background: var(--bg); color: var(--ink); padding: var(--space-6) 0 72px; overflow: hidden; }
+    .hero-grid { display: grid; gap: var(--space-7); align-items: center; }
+    @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.1fr 0.9fr; padding-top: var(--space-5); } }
+    .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); margin: 0 0 var(--space-4); }
+    .hero h1 { font-size: clamp(36px, 7vw, 60px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 var(--space-5); font-weight: 800; max-width: 14ch; }
+    .hero p.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 var(--space-6); }
+    .ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 52px; padding: 0 var(--space-5); border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; }
     .btn-primary { background: var(--brand); color: var(--on-brand); }
     .btn-primary:hover { background: var(--brand-hover); }
-    .btn-secondary { background: var(--surface); color: var(--ink); border: 1.5px solid var(--border-strong); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border: 1.5px solid var(--outline); }
     .btn-secondary:hover { background: var(--surface-subtle); }
-    .hero-note { margin: 20px 0 0; font-size: 14px; color: var(--muted); }
+    .hero-note { margin: var(--space-5) 0 0; font-size: 14px; color: var(--muted); }
 
     /* Real app screenshot (iOS Simulator, Explore tab) in a phone frame */
     .phone {
       width: min(300px, 82vw);
       margin: 0 auto;
       border-radius: 48px;
-      padding: 10px;
+      padding: var(--space-3);
       background: var(--charcoal);
       border: 1px solid var(--border);
       box-shadow: 0 12px 28px rgba(28, 25, 23, 0.14);
@@ -148,81 +163,66 @@
 
     /* Sections */
     section { padding: 80px 0; }
-    .section-head { max-width: 640px; margin-bottom: 40px; }
+    .section-head { max-width: 640px; margin-bottom: var(--space-6); }
     .section-head .eyebrow { color: var(--brand); }
-    h2 { font-size: clamp(28px, 4.5vw, 40px); line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 14px; font-weight: 800; }
+    h2 { font-size: clamp(28px, 4.5vw, 40px); line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 var(--space-4); font-weight: 800; }
     .section-head p { color: var(--muted); margin: 0; font-size: 18px; }
 
     /* How it works */
-    .steps { display: grid; gap: 16px; counter-reset: step; list-style: none; margin: 0; padding: 0; }
+    .steps { display: grid; gap: var(--space-4); counter-reset: step; list-style: none; margin: 0; padding: 0; }
     @media (min-width: 760px) { .steps { grid-template-columns: repeat(3, 1fr); } }
-    .steps li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 24px; position: relative; }
+    .steps li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--space-5); position: relative; }
     .steps li::before {
       counter-increment: step; content: counter(step);
       display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center;
-      border-radius: 12px; background: var(--brand-tint); color: var(--brand); font-weight: 800; margin-bottom: 16px;
+      border-radius: 12px; background: var(--brand-tint); color: var(--brand); font-weight: 800; margin-bottom: var(--space-4);
     }
-    .steps h3 { margin: 0 0 8px; font-size: 20px; }
+    .steps h3 { margin: 0 0 var(--space-2); font-size: 20px; }
     .steps p { margin: 0; color: var(--muted); }
 
     /* Trust band */
     .trust { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .rules { display: grid; gap: 16px; }
+    .rules { display: grid; gap: var(--space-4); }
     @media (min-width: 760px) { .rules { grid-template-columns: repeat(2, 1fr); } }
-    .rule { display: grid; grid-template-columns: 48px 1fr; gap: 16px; padding: 22px; border-radius: var(--r-lg); background: var(--surface-subtle); border: 1px solid var(--border); }
+    .rule { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-4); padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface-subtle); border: 1px solid var(--border); }
     .rule .ico { width: 48px; height: 48px; border-radius: 14px; background: var(--brand); color: var(--on-brand); display: flex; align-items: center; justify-content: center; }
     .rule .ico svg { width: 24px; height: 24px; }
-    .rule h3 { margin: 2px 0 6px; font-size: 18px; }
+    .rule h3 { margin: var(--space-1) 0 var(--space-2); font-size: 18px; }
     .rule p { margin: 0; color: var(--muted); font-size: 16px; }
 
     /* Fees */
-    .fees { display: grid; gap: 16px; }
+    .fees { display: grid; gap: var(--space-4); }
     @media (min-width: 760px) { .fees { grid-template-columns: repeat(3, 1fr); } }
-    .fee { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 24px; }
-    .fee .big { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin: 0 0 10px; }
-    .fee h3 { margin: 0 0 6px; font-size: 17px; }
+    .fee { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--space-5); }
+    .fee .big { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin: 0 0 var(--space-3); }
+    .fee h3 { margin: 0 0 var(--space-2); font-size: 17px; }
     .fee p { margin: 0; color: var(--muted); font-size: 16px; }
 
     /* Why PaDaro */
     .about { background: var(--surface); border-top: 1px solid var(--border); }
-    .about-intro { display: grid; gap: 24px; margin-bottom: 48px; }
+    .about-intro { display: grid; gap: var(--space-5); margin-bottom: var(--space-7); }
     @media (min-width: 900px) { .about-intro { grid-template-columns: 1fr 1fr; align-items: end; } }
     .about-intro p { color: var(--muted); margin: 0; font-size: 18px; }
-    /* Team: professional headshot cards */
-    .team { display: grid; gap: 20px; list-style: none; margin: 0; padding: 0; }
-    @media (min-width: 640px) { .team { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 1024px) { .team { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    .member { height: 100%; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-sheet); overflow: hidden; display: flex; flex-direction: column; }
-    .member figure { margin: 0; aspect-ratio: 1 / 1; background: var(--brand-tint); overflow: hidden; }
-    .member img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
-    .member .initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 800; letter-spacing: 0.02em; color: var(--brand); }
-    .member .body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-    .member .role { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
-    .member h3 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
-    .member p.desc { margin: 0; color: var(--muted); font-size: 15.5px; }
-    /* Course: subjects and instructors */
-    .course { margin-top: 48px; }
-    .course h3 { margin: 0 0 16px; font-size: 20px; }
-    .subjects { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
+    .subjects { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
     @media (min-width: 760px) { .subjects { grid-template-columns: repeat(3, 1fr); } }
-    .subject { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
-    .subject .role { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
+    .subject { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--space-5); }
+    .subject .role { margin: 0 0 var(--space-2); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
     .subject p { margin: 0; font-size: 17px; font-weight: 600; }
 
     /* Get the app */
-    .get { background: var(--charcoal); color: var(--on-charcoal); }
-    .get-card { display: grid; gap: 28px; align-items: center; }
+    .get { background: var(--charcoal); color: var(--on-charcoal); border-top: 1px solid var(--border); }
+    .get-card { display: grid; gap: var(--space-5); align-items: center; }
     @media (min-width: 860px) { .get-card { grid-template-columns: 1.3fr 0.7fr; } }
     .get h2 { color: #FFFFFF; }
-    .get p { color: var(--on-charcoal-muted); margin: 0 0 24px; font-size: 18px; max-width: 52ch; }
+    .get p { color: var(--on-charcoal-muted); margin: 0 0 var(--space-5); font-size: 18px; max-width: 52ch; }
     .get .btn-primary { background: #B84111; color: #FFFFFF; }
     .get .btn-primary:hover { background: #9A340C; }
     .get-mark { justify-self: center; width: 160px; height: 160px; border-radius: 40px; background: #B84111; display: flex; align-items: center; justify-content: center; }
     .get-mark img { width: 120px; height: 120px; }
 
-    footer { background: var(--charcoal-deep); color: rgba(245, 245, 244, 0.74); border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 28px 0 36px; font-size: 14px; }
-    .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-    footer a { color: #FFFFFF; }
+    footer { background: var(--charcoal-deep); color: rgba(245, 245, 244, 0.74); border-top: 1px solid rgba(255, 255, 255, 0.1); padding: var(--space-5) 0 var(--space-6); font-size: 14px; }
+    .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); }
+    footer a { color: #FFFFFF; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1); }
   </style>
 </head>
 <body>
@@ -249,7 +249,7 @@
         <div>
           <p class="eyebrow">Equipment · Machinery · Vehicles · Bukidnon and beyond</p>
           <h1>Mag-PaDaro ta. Get the tough jobs done.</h1>
-          <p class="lede">Book a combine harvester for the season, a cargo truck for harvest hauling, or a power drill for the weekend. Every account is verified, and no item can be booked twice for the same day.</p>
+          <p class="lede">Book a combine harvester for the season, a cargo truck for harvest hauling, or a generator for the job site. Every account is verified, and no item can be booked twice for the same day.</p>
           <div class="ctas">
             <a class="btn btn-primary" href="#get">Get PaDaro for Android</a>
             <a class="btn btn-secondary" href="#how">See how it works</a>
@@ -259,7 +259,7 @@
 
         <div>
           <div class="phone">
-            <img src="assets/app-explore.webp" width="640" height="1391" fetchpriority="high" alt="The PaDaro app's Explore screen filtered to daily rentals, showing verified listings: a 3x3m pop-up canopy tent at ₱350 a day and a 16 ft aluminum extension ladder at ₱150 a day.">
+            <img src="assets/app-explore.webp" width="640" height="1391" fetchpriority="high" alt="The PaDaro app's Explore screen showing verified equipment listings, daily rental rates, and availability.">
           </div>
         </div>
       </div>
@@ -275,7 +275,7 @@
         <ol class="steps">
           <li>
             <h3>List what you own</h3>
-            <p>Equipment, machinery, vehicles, or tools sitting idle? Add photos, set a daily rate, and block the days you need it yourself. A PaDaro moderator reviews each listing before it goes live.</p>
+            <p>Farm machinery, heavy equipment, or vehicles sitting idle? Add photos, set a daily rate, and block the days you need it yourself. A PaDaro moderator reviews each listing before it goes live.</p>
           </li>
           <li>
             <h3>Request the dates</h3>
@@ -283,7 +283,7 @@
           </li>
           <li>
             <h3>Hand over and return</h3>
-            <p>The Handover Pass tracks deposit, pickup, and return. Items are due by 11:59 PM on the last booked day, Manila time.</p>
+            <p>The Handover Pass tracks deposit, pickup, and return. Items are due by <span class="num">11:59 PM</span> on the last booked day, Manila time.</p>
           </li>
         </ol>
       </div>
@@ -325,7 +325,7 @@
         </div>
         <div class="fees">
           <div class="fee"><p class="big num">₱0</p><h3>Listing fee</h3><p>Listing equipment, machinery, or vehicles on PaDaro is free.</p></div>
-          <div class="fee"><p class="big num">5%</p><h3>Service fee on rentals</h3><p>A minimum of ₱10 per paid rental keeps the platform running.</p></div>
+          <div class="fee"><p class="big num">5%</p><h3>Service fee on rentals</h3><p>A minimum of <span class="num">₱10</span> per rental keeps the platform running.</p></div>
           <div class="fee"><p class="big num">1:1</p><h3>Disputes, reviewed</h3><p>Return photos and booking chat give PaDaro a record to review refunds and damage disputes.</p></div>
         </div>
       </div>
@@ -344,15 +344,15 @@
         <ul class="subjects">
           <li class="subject">
             <p class="role">Farm machinery</p>
-            <p>Combine harvesters, tractors, threshers, and water pumps for planting and harvest.</p>
+            <p>Combine harvesters, tractors, rotavators, and threshers for planting and harvest.</p>
           </li>
           <li class="subject">
-            <p class="role">Vehicles</p>
+            <p class="role">Vehicles &amp; hauling</p>
             <p>Cargo trucks and utility vehicles for harvest hauling, moving, and deliveries.</p>
           </li>
           <li class="subject">
-            <p class="role">Tools and equipment</p>
-            <p>Power drills, grass cutters, ladders, and generators for the job in front of you.</p>
+            <p class="role">Heavy, construction &amp; power</p>
+            <p>Excavators, concrete mixers, generators, and water pumps for the job in front of you.</p>
           </li>
         </ul>
       </div>
@@ -364,7 +364,7 @@
           <h2>Get PaDaro for Android</h2>
           <p>PaDaro is in early testing in Bukidnon. Ask the PaDaro team for the Android app, sign up with your email, and upload a valid ID to start renting.</p>
           <div class="ctas">
-            <a class="btn btn-primary" href="https://github.com/BryanFLoreSs/PaDaro">View the project on GitHub</a>
+            <a class="btn btn-primary" href="https://github.com/BryanFLoreSs/PaDaro">View Android builds &amp; source on GitHub</a>
           </div>
         </div>
         <div class="get-mark" aria-hidden="true"><img src="assets/padaro-glyph-white.svg" alt="" width="120" height="120"></div>

@@ -19,7 +19,7 @@ If you can no longer sign in, email [PaDaro contact email] from the email addres
 ## What is deleted
 
 - If you have no listings or bookings: your account and sign-in are deleted.
-- If you have listings or bookings: your account is closed and you can no longer sign in. Booking, payment, and wallet records are kept as long as needed to settle disputes and meet record-keeping duties, as described in the Privacy Policy.
+- If you have listings or bookings: your account is closed and you can no longer sign in. Booking, payment, and on-app balance records are kept as long as needed to settle disputes and meet record-keeping duties, as described in the Privacy Policy.
 
 Finish open bookings and return rented items before you ask.
 

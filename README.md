@@ -18,16 +18,23 @@ in its own repository.
 
 - Verified accounts: users can browse right away, and renting or listing
   unlocks after a moderator approves a government ID.
-- Listings with photos, categories, a daily rental rate, blocked dates,
-  and a map pickup pin.
+- Five-tab resident experience (`Explore`, `Jobs`, `Listings`, `Activity`,
+  `Profile`) with light/dark themes and an offline sample preview mode.
+- Listings with photos (plus AI-assisted photo descriptions), categories,
+  a daily rental rate, blocked dates, and a synchronized Nearby Equipment &
+  Jobs map (`MapLibre`).
+- Farm Jobs marketplace for posting, discovering, and chatting about
+  agricultural and hauling jobs.
 - Requests that owners approve or decline. The database refuses overlapping
-  approvals.
+  approvals using pessimistic locking.
 - A Handover Pass that tracks the PayMongo GCash refundable deposit, the 5%
-  (min ₱10) service fee, pickup, due date, and return. It also has return
-  photos, booking chat, and renter ratings.
-- EXP, Trust Points, an on-app balance with GCash or Maya withdrawals,
-  notifications, and push.
-- Admin and Moderator web portals with analytics and CSV export.
+  (min ₱10) service fee, pickup-due reminders and pickup action sheets, due
+  dates, and return. It also has return proof photos, booking chat, and
+  renter ratings.
+- EXP, Trust Points, an on-app balance with PayMongo GCash top-ups and
+  GCash or Maya withdrawals, notifications, email queue, and FCM push.
+- Self-service account deletion with durable Supabase Storage cleanup.
+- Admin and Moderator web portals with analytics and formula-safe CSV export.
 
 ## Before the first release
 
@@ -132,6 +139,20 @@ Use a database account that can create the tables and enable `btree_gist`.
 Requested dates and owner-blocked dates include both endpoints. Application code
 should approve a request and create its equipment transaction in the same
 database transaction.
+
+## Documentation
+
+| Guide | Covers |
+| --- | --- |
+| [Changelog](CHANGELOG.md) | Release notes for `v1.0.0`. |
+| [Architecture](docs/architecture.md) | System diagram, monorepo layout, roles/RBAC, and backend invariants. |
+| [Mobile App Guide](docs/mobile-app.md) | 5-tab navigation, map state, auth/ID verification, and APK build config. |
+| [Admin & Moderator Web Guide](docs/admin-web.md) | `/admin/*` and `/moderator/*` routes, portals, and Vercel deployment. |
+| [Backend & Database Reference](docs/backend-and-database.md) | 64 migrations, private Storage buckets, 10 Edge Functions, `pg_cron`, and Vault secrets. |
+| [Deployment & Operations](docs/deployment-and-operations.md) | Provisioning checklist, legal page generation, and backup/restore drills. |
+| [Testing & QA](docs/testing-and-qa.md) | CI workflows and local test commands across mobile, web, Deno, and PostgreSQL. |
+| [Push Notifications](docs/push-notifications.md) | Firebase Cloud Messaging (FCM) setup and `send-push` configuration. |
+| [Legal Documents](docs/legal/README.md) | Privacy Policy, Terms & Conditions, and Delete Account pipeline. |
 
 ## Development structure
 

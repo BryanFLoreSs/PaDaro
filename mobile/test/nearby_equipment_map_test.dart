@@ -16,6 +16,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUp(() {
+    padaroNearbyLocation.value = null;
+  });
+
+  tearDown(() {
+    padaroNearbyLocation.value = null;
+  });
+
   test('distanceMetersBetween and formatNearbyDistance work accurately', () {
     const malaybalay = PickupCoordinates(lat: 8.1575, lng: 125.1278);
     const valencia = PickupCoordinates(lat: 7.9064, lng: 125.0942);
@@ -708,6 +716,146 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(selected?.id, 2);
+    },
+  );
+
+  test('saveNearbyLocation and clearNearbyLocation sync padaroNearbyLocation and value equality', () async {
+    SharedPreferences.setMockInitialValues({});
+    const valencia = NearbyLocationSelection(
+      coordinates: PickupCoordinates(lat: 7.9064, lng: 125.0942),
+      label: 'Valencia',
+      radiusKm: 10,
+    );
+    const valenciaCopy = NearbyLocationSelection(
+      coordinates: PickupCoordinates(lat: 7.9064, lng: 125.0942),
+      label: 'Valencia',
+      radiusKm: 10,
+    );
+
+    expect(valencia, equals(valenciaCopy));
+    expect(valencia.hashCode, equals(valenciaCopy.hashCode));
+    expect(padaroNearbyLocation.value, isNull);
+
+    await saveNearbyLocation(valencia);
+    expect(padaroNearbyLocation.value, equals(valencia));
+
+    await clearNearbyLocation();
+    expect(padaroNearbyLocation.value, isNull);
+  });
+
+  testWidgets(
+    'NearbyEquipmentMapScreen uses padaroNearbyLocation when initialLocation is omitted',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await saveNearbyLocation(
+        const NearbyLocationSelection(
+          coordinates: PickupCoordinates(lat: 7.9064, lng: 125.0942),
+          label: 'Valencia',
+          radiusKm: 5,
+        ),
+      );
+
+      PickupCoordinates? receivedCenter;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: residentTheme(),
+          home: NearbyEquipmentMapScreen(
+            items: const [
+              NearbyEquipmentItem(
+                id: 1,
+                title: 'Rice Thresher',
+                priceLabel: '₱900',
+                coordinates: PickupCoordinates(lat: 7.91, lng: 125.095),
+              ),
+            ],
+            mapBuilder:
+                (
+                  context, {
+                  required center,
+                  required visibleItems,
+                  required selectedId,
+                  required onPinTap,
+                  required onCameraIdle,
+                  required onControllerCreated,
+                }) {
+                  receivedCenter = center;
+                  return const SizedBox.expand();
+                },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Near Valencia'), findsOneWidget);
+      expect(
+        receivedCenter,
+        const PickupCoordinates(lat: 7.9064, lng: 125.0942),
+      );
+    },
+  );
+
+  testWidgets(
+    'BrowseBorrowListings reacts live when padaroNearbyLocation changes',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final client = (await tester.runAsync(
+        () async => SupabaseClient(
+          'https://padaro.example.invalid',
+          'sb_publishable_test',
+          httpClient: MockClient((request) async {
+            final Object body = switch (request.url.path) {
+              '/rest/v1/rpc/search_equipment_listings' => [
+                {
+                  'listing_id': 10,
+                  'item_name': 'Kubota Tractor',
+                  'description': '40 HP 4WD diesel tractor',
+                  'rental_rate': 3500,
+                  'rate_unit': 'day',
+                  'category_id': 1,
+                  'category_name': 'Farm machinery',
+                  'pickup_location': 'Brgy. Sumpong',
+                  'deposit_amount': 500,
+                  'pickup_lat': 8.1568,
+                  'pickup_lng': 125.1255,
+                },
+              ],
+              _ => [],
+            };
+            return http.Response(
+              jsonEncode(body),
+              200,
+              headers: {'content-type': 'application/json'},
+              request: request,
+            );
+          }),
+        ),
+      ))!;
+      addTearDown(() => tester.runAsync(client.dispose));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: residentTheme(),
+          home: BrowseBorrowListings(client: client),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Near me'), findsOneWidget);
+
+      await saveNearbyLocation(
+        const NearbyLocationSelection(
+          coordinates: PickupCoordinates(lat: 7.9064, lng: 125.0942),
+          label: 'Valencia',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Near Valencia'), findsOneWidget);
+
+      await clearNearbyLocation();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Near me'), findsOneWidget);
     },
   );
 }

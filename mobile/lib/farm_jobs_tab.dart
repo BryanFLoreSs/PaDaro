@@ -378,7 +378,7 @@ class _FarmJobsTabState extends State<FarmJobsTab> {
             icon: job.taskType.icon,
           ),
     ];
-    final initialLoc = await loadNearbyLocation();
+    final initialLoc = padaroNearbyLocation.value ?? await loadNearbyLocation();
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(

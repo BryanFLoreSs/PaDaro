@@ -887,10 +887,19 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
     super.initState();
     final today = DateUtils.dateOnly(DateTime.now());
     _dates = DateTimeRange(start: today, end: today);
+    _nearbyLocation = padaroNearbyLocation.value;
+    padaroNearbyLocation.addListener(_onSharedNearbyLocationChanged);
     _results = _search();
     _loadCategories();
     _loadFarmJobs();
     _loadSavedNearbyLocation();
+  }
+
+  void _onSharedNearbyLocationChanged() {
+    if (!mounted) return;
+    final next = padaroNearbyLocation.value;
+    if (_nearbyLocation == next) return;
+    setState(() => _nearbyLocation = next);
   }
 
   Future<void> _loadSavedNearbyLocation() async {
@@ -987,7 +996,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
         builder: (_) => NearbyEquipmentMapScreen(
           items: nearbyItems,
           jobItems: nearbyJobs,
-          initialLocation: _nearbyLocation,
+          initialLocation: _nearbyLocation ?? padaroNearbyLocation.value,
           initialFocusedItemId: focusListingId,
           onLocationChanged: (selection) {
             if (!mounted) return;
@@ -1048,6 +1057,7 @@ class _BrowseBorrowListingsState extends State<BrowseBorrowListings> {
 
   @override
   void dispose() {
+    padaroNearbyLocation.removeListener(_onSharedNearbyLocationChanged);
     _searchDebounce?.cancel();
     _query.dispose();
     super.dispose();
@@ -2870,7 +2880,10 @@ class _ProductPageState extends State<_ProductPage> {
                                                         ),
                                                       ],
                                                       initialLocation:
-                                                          widget.nearbyLocation,
+                                                          widget
+                                                              .nearbyLocation ??
+                                                          padaroNearbyLocation
+                                                              .value,
                                                       initialFocusedItemId: id,
                                                     ),
                                               ),

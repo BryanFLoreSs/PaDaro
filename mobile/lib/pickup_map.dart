@@ -176,10 +176,27 @@ class NearbyLocationSelection {
       radiusKm: clearRadius ? null : (radiusKm ?? this.radiusKm),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NearbyLocationSelection &&
+          other.coordinates == coordinates &&
+          other.label == label &&
+          other.radiusKm == radiusKm;
+
+  @override
+  int get hashCode => Object.hash(coordinates, label, radiusKm);
 }
+
+/// Shared in-memory mirror of the persisted nearby search area so Explore,
+/// NearbyEquipmentMapScreen, and the Jobs map stay synchronized immediately.
+final ValueNotifier<NearbyLocationSelection?> padaroNearbyLocation =
+    ValueNotifier<NearbyLocationSelection?>(null);
 
 /// Persists the user's selected nearby search location and radius.
 Future<void> saveNearbyLocation(NearbyLocationSelection selection) async {
+  padaroNearbyLocation.value = selection;
   try {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_kNearbyLatKey, selection.coordinates.lat);
@@ -197,26 +214,34 @@ Future<void> saveNearbyLocation(NearbyLocationSelection selection) async {
 
 /// Loads the user's previously selected nearby search location, if any.
 Future<NearbyLocationSelection?> loadNearbyLocation() async {
+  final before = padaroNearbyLocation.value;
+  NearbyLocationSelection? loaded;
   try {
     final prefs = await SharedPreferences.getInstance();
     final lat = prefs.getDouble(_kNearbyLatKey);
     final lng = prefs.getDouble(_kNearbyLngKey);
-    if (lat == null || lng == null) return null;
-    final label = prefs.getString(_kNearbyLabelKey);
-    return NearbyLocationSelection(
-      coordinates: PickupCoordinates(lat: lat, lng: lng),
-      label: (label != null && label.trim().isNotEmpty)
-          ? label.trim()
-          : PickupCoordinates(lat: lat, lng: lng).formatted,
-      radiusKm: prefs.getDouble(_kNearbyRadiusKmKey),
-    );
+    if (lat != null && lng != null) {
+      final label = prefs.getString(_kNearbyLabelKey);
+      loaded = NearbyLocationSelection(
+        coordinates: PickupCoordinates(lat: lat, lng: lng),
+        label: (label != null && label.trim().isNotEmpty)
+            ? label.trim()
+            : PickupCoordinates(lat: lat, lng: lng).formatted,
+        radiusKm: prefs.getDouble(_kNearbyRadiusKmKey),
+      );
+    }
   } catch (_) {
-    return null;
+    loaded = null;
   }
+  if (padaroNearbyLocation.value == before) {
+    padaroNearbyLocation.value = loaded;
+  }
+  return loaded;
 }
 
 /// Clears the persisted nearby search location.
 Future<void> clearNearbyLocation() async {
+  padaroNearbyLocation.value = null;
   try {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kNearbyLatKey);

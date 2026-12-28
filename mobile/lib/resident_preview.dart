@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'farm_jobs_models.dart';
@@ -64,7 +66,22 @@ class _ResidentPreviewState extends State<ResidentPreview> {
       DateTime(_today.year, _today.month, _today.day + offset);
 
   @override
+  void initState() {
+    super.initState();
+    _nearbyLocation = padaroNearbyLocation.value;
+    padaroNearbyLocation.addListener(_onSharedNearbyLocationChanged);
+  }
+
+  void _onSharedNearbyLocationChanged() {
+    if (!mounted) return;
+    final next = padaroNearbyLocation.value;
+    if (_nearbyLocation == next) return;
+    setState(() => _nearbyLocation = next);
+  }
+
+  @override
   void dispose() {
+    padaroNearbyLocation.removeListener(_onSharedNearbyLocationChanged);
     _search.dispose();
     _scroll.dispose();
     super.dispose();
@@ -509,17 +526,20 @@ class _ResidentPreviewState extends State<ResidentPreview> {
                 ? picked.city!.trim()
                 : extractCityLabel(picked.suggestedAddress) ??
                       picked.coordinates.formatted;
-            setState(() {
-              _nearbyLocation = NearbyLocationSelection(
-                coordinates: picked.coordinates,
-                label: label,
-                radiusKm: _nearbyLocation?.radiusKm,
-              );
-            });
+            final next = NearbyLocationSelection(
+              coordinates: picked.coordinates,
+              label: label,
+              radiusKm: _nearbyLocation?.radiusKm,
+            );
+            setState(() => _nearbyLocation = next);
+            unawaited(saveNearbyLocation(next));
           },
           onClear: _nearbyLocation == null
               ? null
-              : () => setState(() => _nearbyLocation = null),
+              : () {
+                  setState(() => _nearbyLocation = null);
+                  unawaited(clearNearbyLocation());
+                },
           clearTooltip: 'Clear location',
         ),
         searchBar: PadaroFloatingSearchBar(
@@ -811,7 +831,7 @@ class _ResidentPreviewState extends State<ResidentPreview> {
         builder: (_) => NearbyEquipmentMapScreen(
           items: items,
           jobItems: previewJobs,
-          initialLocation: _nearbyLocation,
+          initialLocation: _nearbyLocation ?? padaroNearbyLocation.value,
           initialFocusedItemId: focusIndex != null && focusIndex >= 0
               ? focusIndex + 1
               : null,

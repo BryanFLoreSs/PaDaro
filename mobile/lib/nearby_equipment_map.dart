@@ -539,6 +539,7 @@ class _NearbyEquipmentMapScreenState extends State<NearbyEquipmentMapScreen> {
     _showJobs = widget.showJobsInitially;
     _location =
         widget.initialLocation ??
+        padaroNearbyLocation.value ??
         const NearbyLocationSelection(
           coordinates: kDefaultMapCenter,
           label: 'Malaybalay City',
@@ -553,6 +554,30 @@ class _NearbyEquipmentMapScreenState extends State<NearbyEquipmentMapScreen> {
       viewportFraction: 0.88,
       initialPage: initialIndex,
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant NearbyEquipmentMapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialLocation;
+    if (next != null &&
+        next != oldWidget.initialLocation &&
+        next != _location) {
+      setState(() {
+        _location = next;
+        _showSearchAreaButton = false;
+        _recomputeVisible();
+      });
+      _jumpCarouselToSelected();
+      unawaited(
+        _moveOrAnimateCamera(
+          CameraUpdate.position(
+            center: next.coordinates.geographic,
+            zoom: 13.5,
+          ),
+        ),
+      );
+    }
   }
 
   @override

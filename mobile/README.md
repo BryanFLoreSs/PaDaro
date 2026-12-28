@@ -1,6 +1,11 @@
 # PaDaro Mobile App
 
-Start with the [Android setup and run commands](../README.md#run-the-android-app).
+Start with the [Android setup and run commands](../README.md#run-the-android-app)
+and the [Mobile App Guide](../docs/mobile-app.md) for the five-tab resident
+workspace (`Explore`, `Jobs`, `Listings`, `Activity`, `Profile`), Nearby
+Equipment & Jobs map, Farm Jobs, Handover Pass, and Wallet top-up/withdrawal
+flows.
+
 The app starts at [`lib/main.dart`](lib/main.dart). Tap **Enter sample preview**
 to use the sample catalog and listing editor.
 

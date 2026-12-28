@@ -7,15 +7,17 @@ tags:
 - launchApp
 - assertVisible: "Equipment, machinery & vehicles"
 
-# Switch to Listing mode and open My listings tab
-- tapOn: "Listing mode.*"
-- tapOn: "My listings.*"
+# Open Listings tab
+- tapOn: "Listings"
 - assertVisible: "[\\s\\S]*Your listings[\\s\\S]*"
 - assertVisible: "Add listing"
 
 # Open Add listing form and test empty-form validation (non-destructive)
+- waitForAnimationToEnd
 - tapOn: "Add listing"
-- assertVisible: "Equipment name"
+- extendedWaitUntil:
+    visible: "Equipment name"
+    timeout: 10000
 - assertVisible: "Description"
 - scrollUntilVisible:
     element: "Create listing"
@@ -26,7 +28,7 @@ tags:
     direction: UP
 - assertVisible: ".*(Add at least one photo|This field is required|Enter|required).*"
 
-# Cancel back to My listings without creating data
+# Cancel back to Listings without creating data
 - tapOn: "Back"
 - assertVisible: "[\\s\\S]*Your listings[\\s\\S]*"
-- tapOn: "Renting mode.*"
+- tapOn: "Explore"

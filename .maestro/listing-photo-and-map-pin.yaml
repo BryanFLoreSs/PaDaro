@@ -11,9 +11,9 @@ tags:
     visible: "Equipment, machinery & vehicles"
     timeout: 15000
 
-# Switch to Listing mode, open My listings and Add listing
-- tapOn: "Listing mode.*"
-- tapOn: "My listings.*"
+# Open Listings tab and Add listing
+- tapOn: "Listings"
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Add listing"
     timeout: 10000
@@ -52,4 +52,4 @@ tags:
 - extendedWaitUntil:
     visible: "[\\s\\S]*Your listings[\\s\\S]*"
     timeout: 10000
-- tapOn: "Renting mode.*"
+- tapOn: "Explore"

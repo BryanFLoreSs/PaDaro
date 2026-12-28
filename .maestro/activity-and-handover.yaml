@@ -8,28 +8,30 @@ tags:
 - launchApp
 - assertVisible: "Equipment, machinery & vehicles"
 
-# Open Requests tab and verify dashboard & filter chips
-- tapOn: "Requests.*"
-- assertVisible: "Rental dashboard[\\s\\S]*"
+# Open Activity tab and verify My requests & Owner inbox
+- tapOn: "Activity"
+- assertVisible: "My requests"
+- assertVisible: "Owner inbox"
+
+# Open Owner inbox and verify dashboard & filter chips
+- tapOn: "Owner inbox"
+- assertVisible: "Owner dashboard[\\s\\S]*"
 - tapOn: "Action needed.*"
 - tapOn: "All \\(.*"
 
-# Open first request into Handover Pass
+# Open first booking into Handover Pass
 - tapOn: "[\\s\\S]*Step [1-4] of 4[\\s\\S]*"
 - assertVisible: "Booked dates"
-- assertVisible: "Message owner"
+- assertVisible: "Message renter"
 
 # Open Booking Chat and verify empty/input UI, then navigate back
-- tapOn: "Message owner"
+- tapOn: "Message renter"
 - assertVisible: "Write a message.*"
 - assertVisible: "Send message"
 - tapOn: "Back"
 - assertVisible: "Booked dates"
 - tapOn: "Back"
-- assertVisible: "Rental dashboard[\\s\\S]*"
+- assertVisible: "Owner dashboard[\\s\\S]*"
 
-# Switch to Listing mode and open Owner Inbox tab
-- tapOn: "Listing mode.*"
-- tapOn: "Inbox.*"
-- assertVisible: "Listing dashboard[\\s\\S]*"
-- tapOn: "Renting mode.*"
+# Return to Explore tab
+- tapOn: "Explore"

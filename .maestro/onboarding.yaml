@@ -13,4 +13,4 @@ tags:
 - tapOn: "PaDaro rental rules[\\s\\S]*"
 - assertVisible: "PaDaro Rental Rules"
 - tapOn: "Scrim"
-- assertVisible: "Community & Account"
+- assertVisible: "Account & Support"

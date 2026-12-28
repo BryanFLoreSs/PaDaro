@@ -18,14 +18,14 @@ tags:
 - tapOn: "Scrim"
 - assertVisible: "Wallet & Rewards"
 
-# Switch to Listing mode and verify Add listing Offer type section
-- tapOn: "Explore.*"
-- tapOn: "Listing mode.*"
-- tapOn: "My listings.*"
+# Open Listings tab and verify Add listing rent-only pricing section
+- tapOn: "Listings"
+- waitForAnimationToEnd
 - tapOn: "Add listing"
 - scrollUntilVisible:
-    element: "Offer type.*"
+    element: "Daily rental rate \\(₱\\)"
     direction: DOWN
-- assertVisible: "Offer type.*"
+- assertVisible: "Daily rental rate \\(₱\\)"
+- assertVisible: "Refundable deposit \\(₱\\)"
 - tapOn: "Back"
-- tapOn: "Renting mode.*"
+- tapOn: "Explore"

@@ -13,9 +13,9 @@ tags:
 - assertVisible: "Wallet & Rewards"
 - assertVisible: "PaDaro Journey"
 
-# Scroll to Community & Account and toggle Dark mode
+# Scroll to Account & Support and toggle Dark mode
 - scrollUntilVisible:
-    element: "Community & Account"
+    element: "Appearance.*"
     direction: DOWN
 - assertVisible: "Appearance.*"
 - tapOn: "Appearance.*"

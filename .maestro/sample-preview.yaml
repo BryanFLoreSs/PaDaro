@@ -10,16 +10,16 @@ tags:
 - tapOn: "Enter sample preview"
 
 # Explore screen
-- assertVisible: ".*Tools near you.*"
+- assertVisible: ".*Equipment near you.*"
 - assertVisible: "Search equipment"
-- assertVisible: "DeWalt 18V Cordless Drill.*"
+- assertVisible: "Kubota L4018 4WD Tractor.*"
 
 # Open listing detail and return
-- tapOn: "DeWalt 18V Cordless Drill.*"
+- tapOn: "Kubota L4018 4WD Tractor.*"
 - assertVisible: "Equipment details"
 - assertVisible: "Request dates"
 - tapOn: "Back"
-- assertVisible: ".*Tools near you.*"
+- assertVisible: ".*Equipment near you.*"
 
 # Switch to My requests tab
 - tapOn: "My requests.*"
@@ -33,4 +33,4 @@ tags:
 
 # Return to Explore tab
 - tapOn: "Explore.*"
-- assertVisible: ".*Tools near you.*"
+- assertVisible: ".*Equipment near you.*"

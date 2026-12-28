@@ -45,14 +45,14 @@ PaDaro is organized as a multi-app repository (`README.md`, `AGENTS.md`):
 
 ### 4. Shared Backend (`supabase/`)
 - **Database & Auth:** Supabase managed PostgreSQL 17 with Row Level Security (RLS), Auth (password, Email OTP via Resend, Google/Facebook OAuth), and private Storage buckets (`equipment-photos`, `resident-ids`) (`README.md`, `supabase/config.toml`).
-- **Schema & Edge Functions:** 59 versioned SQL migrations (`supabase/migrations/*.sql`) and 7 Edge Functions (`create-paymongo-checkout`, `deliver-queued-emails`, `describe-listing-photo`, `paymongo-webhook`, `send-notification-email`, `send-otp-resend`, `send-push`) plus `_shared/` (`supabase/functions/`).
+- **Schema & Edge Functions:** 64 versioned SQL migrations (`supabase/migrations/*.sql`) and 10 Edge Functions (`cleanup-deleted-account-storage`, `create-paymongo-checkout`, `create-wallet-topup-checkout`, `deliver-queued-emails`, `describe-listing-photo`, `paymongo-return`, `paymongo-webhook`, `send-notification-email`, `send-otp-resend`, `send-push`) plus `_shared/` (`supabase/functions/`).
 
 ## Test Stack
 
 ### Mobile (`mobile/`)
 - **Unit & Widget Tests:**
   - **Framework:** `flutter_test` (SDK) (`mobile/pubspec.yaml`).
-  - **Test Directory:** `mobile/test/` (32 `*_test.dart` files).
+  - **Test Directory:** `mobile/test/` (35 `*_test.dart` files).
   - **Observed Execution (2026-12-23):** **Blocked locally** — `flutter` and `dart` binaries were not found on `PATH` or standard local SDK locations; `dart format`, `flutter analyze`, and `flutter test` could not run here.
 - **Mobile E2E Tests:**
   - **Framework:** Maestro (executed via `maestro` MCP server; CLI not installed on `PATH`).
@@ -60,8 +60,16 @@ PaDaro is organized as a multi-app repository (`README.md`, `AGENTS.md`):
   - **Observed Execution (2026-12-23):**
     - **Android (`192.168.1.5:36013`):** **Blocked** — `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user` (enable "Install via USB" in Developer Options).
     - **iOS Simulator (`5E4238CF-6E88-4615-94A4-FDFB49D7D6BC`):**
-      - `sample-preview.yaml`: **Passed** (21/21 commands executed in 15s — Welcome → Sample Preview Explore → Listing Detail → My requests → Owner → Explore).
-      - Remaining 8 authenticated/Supabase flows (`login.yaml`, `onboarding.yaml`, `explore-and-filters.yaml`, `listing-photo-and-map-pin.yaml`, `owner-listings.yaml`, `activity-and-handover.yaml`, `wallet-and-rewards.yaml`, `profile-and-theme.yaml`): **0/8 passed** on this Sample Preview build (`login.yaml` expects `"Sign in"`, the other 7 expect `"Equipment, machinery & vehicles"`).
+      - **2026-12-23 (Sample Preview build):** `sample-preview.yaml` **Passed** (21/21 commands in 15s); 8 live/authenticated flows **0/8** on Sample Preview build.
+      - **2026-12-26 (Live Supabase-configured build via `--dart-define-from-file`):** **8/8 live flows Passed** after updating stale selectors for the 5-tab UI (`Explore`, `Jobs`, `Listings`, `Activity`, `Profile`) and rent-only marketplace:
+        - `login.yaml` (32/32, 21s)
+        - `onboarding.yaml` (9/9, 22s)
+        - `explore-and-filters.yaml` (18/18, 19s — note: signed-in account had no third-party listings visible on Explore, so listing-detail navigation was not exercised on live data)
+        - `owner-listings.yaml` (17/17, 17s)
+        - `wallet-and-rewards.yaml` (19/19, 19s)
+        - `profile-and-theme.yaml` (20/20, 32s)
+        - `activity-and-handover.yaml` (21/21, 19s — exercised via `Activity` → `Owner inbox` active booking `#1`)
+        - `listing-photo-and-map-pin.yaml` (22/22, 36s)
 
 ### Admin Web (`admin-web/`)
 - **Unit Tests:**
@@ -82,11 +90,11 @@ PaDaro is organized as a multi-app repository (`README.md`, `AGENTS.md`):
 ### Backend / Database (`supabase/`)
 - **SQL & Concurrency Tests:**
   - **Framework:** `psql` + Bash harness (`supabase/tests/verify_postgres.sh`, `supabase/tests/concurrent_approvals.sh`).
-  - **Test Directory:** `supabase/tests/` (23 `.sql` files: 1 bootstrap + 22 test files, all registered in `supabase/tests/verify_postgres.sh`, plus 2 `.sh` scripts).
+  - **Test Directory:** `supabase/tests/` (25 `.sql` files: 1 bootstrap + 24 test files, all registered in `supabase/tests/verify_postgres.sh`, plus 2 `.sh` scripts).
   - **Observed Execution (2026-12-23):** **Blocked locally** — `psql` is available (`/opt/homebrew/opt/libpq/bin/psql`) and Docker CLI is installed, but connecting to `/var/run/docker.sock` failed with `permission denied` inside this environment, so an ephemeral `postgres:17-alpine` container could not be started (`bash -n supabase/tests/verify_postgres.sh` passed).
 - **Edge Functions (`supabase/functions/`):**
-  - **Framework:** Deno built-in `Deno.test` (`supabase/functions/_shared/email_template.test.ts`, `supabase/functions/_shared/paymongo_signature.test.ts`).
-  - **Observed Execution (2026-12-23):** **Unrun locally** — `deno` CLI not installed locally; wired into `.github/workflows/edge-functions.yml`.
+  - **Framework:** Deno built-in `Deno.test` (`supabase/functions/_shared/email_template.test.ts`, `supabase/functions/_shared/paymongo_signature.test.ts`, `supabase/functions/_shared/storage_cleanup.test.ts`).
+  - **Observed Execution (2026-12-27):** **Passed** — `deno check` + `deno test` passed all 11 `_shared` tests.
 
 ## CI/CD
 
@@ -107,14 +115,14 @@ GitHub Actions workflows in `.github/workflows/` trigger on `pull_request` and `
 4. **`.github/workflows/edge-functions.yml` (`Edge Function checks`):**
    - **Paths:** `supabase/functions/**`, `.github/workflows/edge-functions.yml`
    - **Runner:** `ubuntu-latest`, Deno `v2.x`
-   - **Steps:** `deno check` + `deno test` on `email_template` and `paymongo_signature`
+   - **Steps:** `deno check` + `deno test` on `email_template`, `paymongo_signature`, `storage_cleanup`, and `deno check` on `paymongo-return/index.ts`
 5. **`.github/workflows/qa-audit.yml` (`QA audit checks`):**
    - **Paths:** `supabase/tests/**`, `landing/**`, `.maestro/**`, `.agents/qa-project-context.md`, `scripts/qa-check.mjs`, `.github/workflows/qa-audit.yml`
    - **Runner:** `ubuntu-latest`, Node `22`
    - **Steps:** `node scripts/qa-check.mjs` (SQL test registry completeness, `landing/` pages & assets, `.maestro/*.yaml` hygiene, QA context completeness)
 6. **Remaining CI Gaps:**
    - Maestro flows (`.maestro/`) are not executed on an emulator in CI.
-   - `admin-web` has no ESLint step or browser E2E step in CI.
+   - `admin-web` Playwright E2E runs against mocked Supabase APIs rather than a live staging backend.
 
 ## Environments
 
@@ -146,7 +154,7 @@ Incident history and production telemetry are unavailable in the repository, so 
 | RLS policies & Admin/Moderator RBAC | Critical (Proposed) | Unauthorized data access or privilege escalation | `AGENTS.md` requires testing allowed & denied access; `admin_rbac_and_verification.sql`, `security_advisor_hardening.sql` |
 | ID verification & account deletion | Important (Proposed) | Compliance/privacy risk, blocked onboarding | Private `resident-ids` bucket, `account_deletion_requests.sql` |
 | Farm Jobs feature (`farm_jobs`) | Important (Proposed) | Silent SQL/RLS regressions | Covered by `supabase/tests/farm_jobs.sql` (now registered in `verify_postgres.sh`) and `admin_helpers.test.mjs` |
-| Admin Web UI & workflows | Monitor (Proposed) | Broken moderation/admin operations | `admin-web/src/lib/` helpers, formatters, notifications, and telemetry are unit-tested; React UI components have no unit/E2E tests |
+| Admin Web UI & workflows | Monitor (Proposed) | Broken moderation/admin operations | `admin-web/src/lib/` helpers, formatters, notifications, and telemetry are unit-tested; auth and portal RBAC flows are covered by Playwright E2E (`admin-web/e2e/`) |
 | Push notifications & email delivery | Monitor (Proposed) | Missed booking updates or OTP failures | Relies on external Firebase/Resend (`send-push`, `send-otp-resend`, `deliver-queued-emails`) |
 
 ## Team
@@ -165,8 +173,8 @@ Incident history and production telemetry are unavailable in the repository, so 
   - Database: `supabase/tests/*.sql` and `*.sh` (separate `supabase/tests/` directory, orchestrated by `verify_postgres.sh`).
 - **Formatting & Static Analysis:**
   - Mobile: `dart format --output=none --set-exit-if-changed lib test tool` and `flutter analyze` (`mobile.yml`, `AGENTS.md`).
-  - Admin Web: `admin-web/.eslintrc.json` exists (`eslint:recommended`, `plugin:react/recommended`), though not wired into `npm` scripts.
+  - Admin Web: `admin-web/.eslintrc.json` (`eslint:recommended`, `plugin:react/recommended`) wired via `npm run lint`.
 - **Selectors & Test Data:**
   - Mobile E2E (Maestro): Uses text/accessibility labels and `maestro_audit_a11y_ux_test.dart` for accessibility/UX checks.
-  - Admin Web E2E: No selector convention established yet (no browser E2E suite).
+  - Admin Web E2E: Playwright role/label/ID selectors in `admin-web/e2e/*.spec.mjs` against mocked Supabase REST/Auth routes.
   - Test Data: `AGENTS.md` mandates sample data only for development/recovery tests and keeping secrets/backups out of Git.
